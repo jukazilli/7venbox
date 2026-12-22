@@ -1,6 +1,6 @@
-# satortenet — Padrão de UX e UI (v0.1)
+# satortenet — Padrão de UX e UI (v0.2, R18)
 
-**22/12/2026 • Regras obrigatórias do proprietário; tokens e detalhes de implementação propostos para revisão.** Aplica-se a todos os sites e painel. Não é mockup nem licença para criar protótipos. Leia [produto](../product/PORTFOLIO.md) antes de desenhar.
+**22/12/2026 • Regras obrigatórias do proprietário; tokens e detalhes de implementação propostos para revisão.** Aplica-se a todos os sites e painel. Não é mockup nem licença para criar protótipos. Leia [produto](../product/PORTFOLIO.md), [protocolo de protótipo/handoff](PROTOTYPE_HANDOFF.md) e [qualidade de engenharia](../engineering/QUALITY_STANDARD.md) antes de desenhar. Regras adicionais R18 em §§7–8 são obrigatórias, tokens continuam candidatos até aprovação.
 
 ## 1. Princípios que não negociamos
 
@@ -22,7 +22,7 @@
 | Blog e metodologia abaixo/ao lado quando consultados, independente da ferramenta direta | Textos SEO com repetição de palavras-chave, CTA “Conheça nossa incrível ferramenta” no fluxo, cabeçalhos sobrepostos |
 | “Salvar neste dispositivo” se persistência local; “Entrar” só se usuário pediu recurso de conta | Login forçado, rótulo enganoso “Na nuvem”, sync não existente, capturar entrada pessoal sem decisão explícita |
 
-Copy em pt-BR natural, voz direta e respeitosa, preferência por verbo + objeto curto. Uma mensagem suficiente, não contar história. Texto só se fornece informação (identidade, navegação, tarefa, premissa importante, validação, status, acessibilidade, pedido legal aplicável). Ícone isolado só se reconhecível com nome acessível (ex.: fechar); ação não óbvia precisa label. Nunca depender de cor isolada. Usuários não precisam conhecer o sistema.
+Copy em pt-BR natural, voz direta e respeitosa, preferência por verbo + objeto curto. Uma mensagem suficiente, não contar história. Texto só se fornece informação (identidade, navegação, tarefa, premissa importante, validação, status, acessibilidade, pedido legal aplicável). Botão é **somente texto ou somente ícone**, nunca ambos (R18). Ícone isolado só se reconhecível com nome acessível (ex.: fechar); ação não óbvia deve ser botão de texto sem ícone. Nunca depender de cor isolada. Usuários não precisam conhecer o sistema.
 
 ## 3. Sistema visual reutilizável (tokens candidatos)
 
@@ -102,11 +102,54 @@ Animação não deve impedir clique, digitação, leitores de tela ou causar lat
 | UX02 | Pessoa entra direto por busca e executa sem depender de landing/login/tutorial; comparar com benchmark. 4/5 ensaio exploratório quando houver 5 pessoas; reportar honestamente |
 | UX03 | Contraste e foco adequados, navegação apenas teclado, labels persistentes, erro/resultado anunciado com contenção, estado não depende de cor; WCAG 2.2 AA como meta; axe/lighthouse não substituem teste manual |
 | UX04 | 320–1440px, zoom 200%, entrada pt-BR, sem clipping/overflow indevido, ações de toque, ordem de leitura, estado preservado na navegação |
-| UX05 | Loading/skeleton somente real, sem flash ou shift relevante, estados de erro/indisponibilidade/atualização testados; prefers-reduced-motion respeitado |
+| UX05 | Produção: loading/skeleton somente real, sem flash ou shift relevante, estados de erro/indisponibilidade/atualização testados; prefers-reduced-motion respeitado. Protótipo mock: estado de espera remoto selecionado explicitamente no inspetor, sem timers/espera falsa. |
 | UX06 | Sem cópia que ensina a própria UI, passos redundantes, badges/numeração decorativos, botões grandes textuais ou language de sistema; revisão por humano |
 | UX07 | Conteúdo útil e original fora do caminho crítico. Nenhum anúncio no protótipo. Em produção, espaço reservado estável e anúncios claramente separados de botões/downloads/resultados; sem CTA enganoso |
 | UX08 | Medir LCP, INP e CLS em mobile/desktop; meta de p75 em campo LCP ≤2,5 s, INP ≤200 ms, CLS ≤0,1 ([web.dev Vitals](https://web.dev/articles/vitals)); laboratório apenas prévia; orçamento de JS inicial proposto ≤100 KB gzip por rota simples, fontes WOFF2 só necessárias, medir QR/PDF sob demanda. Não garantir até campo |
-| UX09 | Testar inputs inválidos, replanejamento, cópia, export real, voltar, restauração voluntária e apagar rascunho; sem dados do usuário em URL/analytics/log. Prévia protegida; não criar placeholder de funcionalidade |
+| UX09 | Mock HTML: navegar por estados inválido, replanejar, copiar/exportar e retornar com fixtures, sem operação real. Produção: testar inputs inválidos, replanejamento, cópia, export real, voltar, restauração voluntária e apagar rascunho; sem dados do usuário em URL/analytics/log, sem placeholder de funcionalidade. Prévia não pública. |
 | UX10 | Revisar paleta, Poppins, tipo, movimento e componentes em conjunto com proprietário e usuários antes de aprovar UI. Nenhuma tela oficial até PRD fechado |
 
 **Decisões:** orientações do proprietário são vinculantes. Fonte Poppins, paleta/tokens, espaçamento e tempos são especificação proposta para teste e aprovação, NÃO identidade visual já aprovada. Não começar alta fidelidade a partir deste documento sem PRD e teste conceitual.
+
+
+## 7. Regras R18 de linguagem, iconografia e design sem preenchimento artificial
+
+**Obrigatórias para ChatGPT e Gemini, em protótipo e produção.** Não usar padrões genéricos só por serem frequentes em sites gerados por IA; testar se cada elemento ajuda a tarefa. Não significa proibir todo card, cor ou animação: somente usar quando houver finalidade. Traduzir preferência estética em decisões auditáveis.
+
+### Do e don't vinculantes
+
+| Tema | Fazer | Não fazer |
+|---|---|---|
+| Ações | Botão de texto curto para ação verbal ("Salvar", "Baixar PDF", "Entrar"); botão exclusivamente de ícone para ação universal como fechar, editar quando inequívoco; alvo de toque, nome acessível e estado | Misturar texto e ícone no mesmo botão, inclusive spinner+label, setinha/check+label e botão de social login inventado; emoji como ícone. Texto em aria-label/tooltip acessível não é texto visual do botão. |
+| Navegação | Tab bar ou navegação lateral com rótulos textuais curtos, links sem aparência de botão para contexto, seleção visível e acessível; ícone isolado só se inequívoco. Tabs de texto por default, não misturar modalidades em controles equivalentes a botão | Labels mais ícones em tabs que funcionam como botões, badges/números/ícones vazios para decorar navegação, página inicial obrigatória para quem vem de busca |
+| Ícones | Biblioteca Lucide, família consistente, stroke 2 e 20–24px sugeridos conforme token, cor por currentColor, ícone auditável e semântico na função correta; exemplos X, ChevronDown, CalendarDays, Clock, Download, Search quando inequívocos. Produção React usa `lucide-react`; em HTML único usar SVG oficial Lucide incorporado, sem forçar React/CDN para desenhar. Ver catálogo/versão/licença no build. | Star, Stars, Sparkles, Sparkle e equivalentes/variantes de estrelinha, brilho, emoji de estrela ou enfeite de IA, varinha/brilhos sem significado, biblioteca mista, ícone aleatório em cada card ou título. Sem estrelas, inclusive avaliações, até eventual exceção explícita futura. |
+| Tipografia/copy | Poppins e níveis aprovados; texto apenas quando acrescenta informação necessária à tarefa, navegação, resultado, unidade, premissa, erro, consentimento/segurança, autoria ou artigo útil. Frases curtas, voz humana pt-BR, verbo claro. Pontuação por ponto, vírgula ou dois-pontos. | Travessões (U+2014) ou meia-risca (U+2013) usados como pontuação editorial na copy de interface; instrução que explica botão/rolagem/tela, linguagem técnica ("payload", "fetch", "request", "autenticação inválida", "entidade", "tenant"). Sem headings redundantes, subtítulos óbvios, slogan inútil, "Tudo em um só lugar" e "Simplifique seu dia" sem informação. Hífen ortográfico, sinal matemático menos, intervalo numérico e citações legais/texto de terceiros não devem ser corrompidos. |
+| Composição | Layout direto, respiro intencional, foco principal claro, poucos níveis, uso de conteúdo e hierarquia antes de decorar; alinhamento e espaçamento tokens. Cards quando agrupam de fato. Superfície vazia é espaço em branco válido. | Preencher toda área vazia com texto, ícones, CTA ou painéis; hero gigante em utilitário, card sobre card, grade com todos elementos igual peso, badges e eyebrow decorativos, gradientes neon, excesso de glassmorphism/sombras, ilustração genérica sem propósito, números decorativos, botões grandes explicativos. |
+| Estados | Erro ao lado do campo, feedback discreto real; manter dados quando seguro, permitir voltar/corrigir, resultado legítimo, skeleton só em espera real remota. Protótipo: estados simulados explicitamente pelo inspetor, sem espera ou lógica real. | Sucesso fictício em produção, loading ornamental, porcentagem inventada, erro técnico, modal de congratulação, copy excessiva por estado. |
+| Conteúdo | Em artigo editorial ou etapa de risco, informação suficiente, fontes, autoria, premissas, avisos e consentimento necessários. Acessibilidade inclui nomes/descrições não visuais. | Excluir instrução indispensável ou informação do blog para perseguir minimalismo, encher interface utilitária de SEO, esconder unidade/risco; aplicar limite visual do botão como proibição de nome acessível. |
+
+Componente Button: proposta de contrato discriminado `text` (label visível obrigatório, sem slot/glyph de ícone) ou `icon` (um ícone, accessibleName obrigatório, sem label visível); estados disabled/loading/destructive de acordo com variante. Botão textual em loading usa texto adequado, por exemplo "Salvando", sem spinner visual junto; variante ícone substitui por indicador único quando necessário e atualiza accessibleName/busy. Links e tabs são navegacionais e usam texto-only como padrão; ícones informativos fora de controles podem acompanhar texto somente quando significado/estado real exige, não como decoração. Field pode ter affordance de limpar/mostrar senha em um botão independente icon-only com nome acessível; não confundir rótulo do campo com texto do botão. Se ícone não compreensível, usar texto, não inventar tooltip como única pista.
+
+### Auditoria antes de apresentar qualquer tela
+
+1. Ler AGENTS, PRD, história de usuário, público, releases, arquitetura, UX e handoff. Identificar 2–3 tarefas mentais, ação principal, resultado e justificativa de cada elemento. Verificar se há tela nova ou efeito fora de escopo; se houver dúvida, não improvisar.
+2. Passada por hierarquia: quem entra entende sem tutorial onde está e qual ação; título/valor primário, rótulo/unidade, agrupamento, alinhamento e ordem de leitura consistentes; revisar componentes, fonte, peso, contraste, cor semântica; sem paleta inédita por tela.
+3. Passada por texto: perguntar "Se remover esta frase, a pessoa perde informação, contexto, segurança ou capacidade de agir?". Se não, remover. Procurar travessões, linguagem de sistema, títulos/repetições, superlativos, instruções óbvias. Preservar fontes, premissas, acessibilidade, jurídico e editorial útil.
+4. Passada por ações/iconografia: identificar botão misto, ícone sem função, estrela/brilho, inconsistência Lucide, ação ambígua ou pequena, tooltip indispensável, contraste/foco/roles. Corrigir antes de apresentar.
+5. Passada por fluxo e estado: navegação/voltar, erros/vazios, simulação de login/conta e permissões onde aplicável, mobile/desktop, variantes/estado de carregamento simulado e real distinguidos. Cada ação visual de protótipo leva a um estado, não operação real.
+6. Registrar checklist, screen/estado, dispositivo, revisão, problemas e pendências. Não afirmar que foi testado se houve apenas leitura de HTML. Se falha, corrigir e verificar novamente; apresentar ao proprietário para revisão visual, não aprovar em nome dele.
+
+## 8. Aceites adicionais UX11–UX18 (R18)
+
+| ID | Verificação |
+|---|---|
+| UX11 | Cada Button e ação equivalente satisfaz modalidade única: somente texto ou somente ícone. Sem emoji, seta/status/loading ao lado do label no mesmo botão. Icon-only com accessibleName, foco e alvo de toque; ação ambígua text-only. |
+| UX12 | Lucide oficial consistente, nomes reais e função semântica, sem Star/Stars/Sparkles/Sparkle ou variações decorativas/estrelas, sem ícone de preenchimento. HTML sem dependência runtime; React usa lucide-react. |
+| UX13 | Copy humana pt-BR, sem travessão/meia-risca como pontuação na interface, jargão ou texto explicando UI, sem redundância e filler. Marcar texto necessário e não remover premissas, erro, conteúdo editorial, consentimento ou acessibilidade. |
+| UX14 | Estética minimalista com respiro, não adicionar ornamento/hero/cards/badges/bordas/sombras/gradientes/ilustração ou texto apenas para preencher espaço. Uma ação/résultado principal, 2–3 tarefas mentais e hierarquia. |
+| UX15 | Tokens/componentes e fontes reutilizados por catálogo, paleta controlada e estados responsivos, sem estilos avulsos injustificados. Testar flows e viewport no navegador real quando disponível. |
+| UX16 | Cada tela/estado do HTML vinculado a US/rota/role/release/fixture; navegação mock completa, sem cálculo real, persistência, rede, auth, ads ou export real. Estado de espera remoto apenas selecionável para revisão; nenhuma falsa prova de implementação. |
+| UX17 | Aprovação explícita do proprietário, versão congelada em Git, manifest e referência de commit; revisão de fidelidade em Gemini e QA final, mudanças somente com nova decisão/versionamento. |
+| UX18 | Checklist executado e evidência antes de entregar; verificações de lint/AST/visual/a11y propostas na engenharia quando houver app, revisão humana de pertinência do texto/ícones e densidade, registrar N/D e divergências. Não autoaprovar. |
+
+Referências: [Lucide React](https://lucide.dev/guide/react/), [Lucide oficial para JS/HTML](https://lucide.dev/guide/lucide), [lista de packages](https://lucide.dev/packages), [handoff](PROTOTYPE_HANDOFF.md), [engenharia](../engineering/QUALITY_STANDARD.md). Docs Lucide consultadas 22/12/2026; confirmar nomes e versões no momento de implementação. R18 não aprovou paleta específica nem iniciou design/código.
