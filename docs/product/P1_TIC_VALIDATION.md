@@ -140,3 +140,7 @@ Propriedades: soma de minutos/alocação = esforço planejado quando concluído;
 - Gate M1: proprietário revisa resultado real N, resolve escolha D-R19-01 3 vs 5, nome/rota, critérios/limites e design; se sem pessoas, sinalizar bloqueio e optar explicitamente por estudo conceitual com revalidação futura. Não avançar para protótipo sem gate. 
 - Registro R19: nenhum teste realizado neste protocolo; cases são critérios, não asserts de software nem evidência E3/E4. Sem convite, protótipo ou código criado; nenhum gasto.
 
+
+## Registro R20 (22/12/2026)
+
+[R20 §4](../research/rodada-20/README.md) verificou 18 exemplos aritméticos isolados (18 coincidências observadas) e calendário dos exemplos dez/2026; R12-A12 restante 180 min **antes** de 28, após alocação 0. Isso não é teste de produto ou validação completa de oráculos, propriedades, parser, calendário ou interface. [R20 §3](../research/rodada-20/README.md) examinou as 25 jornadas sem participantes (N=0), sem novos benchmarks. D-R20-07 requer decisão explícita de conflito vs lacuna e export antes do gate B2. Protocolo M1/M2/QA real preservado; N=0 não é aprovação. Próximo gate G0/G1 mediante aceite do proprietário.
