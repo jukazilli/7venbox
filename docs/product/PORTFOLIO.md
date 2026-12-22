@@ -121,3 +121,7 @@ Continuar o catálogo R08 (O51–O60): enxoval de bebê (lista de itens, orçame
 
 
 **Atualização R18 (22/12/2026):** [Prototipação visual e handoff Gemini](../research/rodada-18/README.md) é metodologia obrigatória de todos os produtos. ChatGPT prepara PRD/UX e HTML único por versão, mock-only navegável, sem lógica de produto; proprietário refina e aprova versão/commit, Gemini implementa release autorizado com [UX/UI](../design/UX_UI_STANDARD.md) e [qualidade de código](../engineering/QUALITY_STANDARD.md). Jornadas integrais por escopo/release, código não copia mock, revisão comparativa e testes reais. Não altera escopo ou gates do portfólio.
+
+## Atualização R19 (22/12/2026)
+
+P1 Tic: [PRD consolidado v0.6 proposto](P1_TIC_PRD_CONSOLIDADO.md), [jornadas e rastreabilidade](P1_TIC_JOURNEYS.md) e [validação/QA](P1_TIC_VALIDATION.md) elaborados para M0/M1; [registro R19](../research/rodada-19/README.md). Sem aceite de lançamento: três módulos recomendados vs cinco ainda em decisão. N=0, não houve design HTML, código ou despesas. P2/P3 mantêm escopo anterior; metodologia R18 e padrão editorial/UX transversais preservados.
