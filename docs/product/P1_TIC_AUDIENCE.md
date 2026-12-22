@@ -4,6 +4,8 @@
 
 > **Addendum R14:** [modularidade e hipótese de Escalas](../research/rodada-14/README.md) explora tab bar com URLs próprias e quinto módulo (T12/T13) de simulação local de escala em discovery separado, T14 workspace persistente backlog. Personas E/F/G e novas histórias/aceites no R14; não alterar exclusões da proposta R13 T10/T11 de capacidade agregada nem promover P0.
 
+> **Addendum R15:** [conta pessoal/organizações](P1_TIC_ACCOUNTS_ORGS.md) adiciona proto-personas H (colaborador convidado), I (editor), J (owner decisor B2B), histórias T15–T21 e critérios, [editorial](EDITORIAL_SEO.md) C01–C07. N=0, hipóteses não validadas; conta opcional, export sem login, org premium futura.
+
 ## 1. Decisão de produto: uma marca, tarefas separadas
 
 **Público amplo, foco por tarefa.** A primeira proposta R12 atende cálculo individual; estender utilidade a pequenos negócios e equipes não exige transformar visitante em conta empresarial. Usar o mesmo motor (minutos, calendário, capacidade, diferença) e um caminho contextual separado (“Capacidade de equipe”). Nada de exigir escolher “pessoal ou empresarial” antes de fazer uma conta, nem empilhar os formulários numa mesma tela. Rotas no host Tic; nenhum subdomínio, novo produto ou SaaS aprovado. Ferramentas 1–3 mantêm limites, UX e prioridade; quarta é candidata a experimento e só entra no P0 em futura decisão após os gates. Não modificar T08/T09 históricos (backlog/exclusões).
