@@ -112,3 +112,6 @@ Continuar o catálogo R08 (O51–O60): enxoval de bebê (lista de itens, orçame
 5. Gate de qualidade após protótipo: 100% casos críticos e 4/5 conseguem concluir sem instrução corretiva quando houver 5 usuários. Reportar tamanho e limites; uma vantagem real frente ao baseline. Se não passar, iterar hipótese; reconsiderar produto se persistir. Sem requisito de tráfego imaginário, sem prometer receita.
 
 **Próximo trabalho após R15:** validar tarefas R12–R14 e novas histórias R15 com públicos, SEO/agenda, conta/exports e premium separado; revisar PRD e UX antes de desenho. P2/P3 depois via metodologia; R10 apenas prova histórica, sem interface aprovada.
+
+
+**Atualização R16 (22/12/2026):** o proprietário acrescentou aquisição nos feeds Google Discover e Microsoft Edge/MSN como diretriz de todos os produtos. Aplicar [R16](../research/rodada-16/README.md) e [Editorial/SEO](EDITORIAL_SEO.md) desde a fundação: imagem original/licenciada, metadados e transparência, RSS e Bing/IndexNow pós-release, relatório por canal, pauta relevante e revisão humana. MSN Partner Hub depende de convite/aceite e regras próprias, não é o índice do Bing. Canais complementares, sem promessa de alcance, receita ou aprovação. Não amplia P0 das ferramentas, não dispensa discovery, gates de PRD/UX/infra, e não autoriza publicação/integração real. 
