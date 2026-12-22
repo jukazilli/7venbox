@@ -29,3 +29,7 @@ Consolidação consulta decisões e fontes R08–R18, preserva IDs T*, US*, C* e
 4. M3/M4: contratos/ADRs, autorização e implementação Gemini; revisões Q01–10 e QA real. Sem copiar HTML para produto. M5/M6 dependem de QA/autorização/lançamento real.
 
 **Evidência:** R19 consolida documentos, não acrescenta observações E1/E2/E3, entrevistas, testes de interface ou testes de código. N=0. P2/P3 sem alteração de escopo. Nenhum gasto.
+
+## Atualização R20 (22/12/2026)
+
+Proprietário autorizou estudo conceitual, realizado em [R20](../rodada-20/README.md). 25 jornadas revisadas no papel, 18 conferências aritméticas isoladas, D-R20-01–12 propostos. N=0; M1 empírico pendente, sem aprovação final de PRD/HTML/release. Recomendar cinco módulos na visão de UX e três no primeiro lançamento; aguardar decisão G0 antes de G1. Preservar R19 e R18.
