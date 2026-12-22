@@ -38,3 +38,8 @@ Manter links e status separadamente por afirmação, não atribuir E3 a uma pers
 - [ ] Hipóteses/testes, N, critérios de decisão, riscos, próxima ação, responsável (proprietário para aceite).
 - [ ] Sem promover hipótese a fato, sem promover escopo experimental a aprovado, sem protótipo automático.
 - [ ] Commit/push e verificação remota; histórico preservado/linkado.
+
+
+## 5. Complemento obrigatório R18: protótipo visual e implementação
+
+A metodologia passa a seguir [R18](../research/rodada-18/README.md), [Protocolo HTML e handoff](../design/PROTOTYPE_HANDOFF.md) e [Qualidade de engenharia](../engineering/QUALITY_STANDARD.md). Depois do PRD/revisão UX e autorização, ChatGPT desenha jornada e gera **um HTML visual navegável por versão, mock-only**, com dados fictícios e estados selecionáveis, sem motor, servidor, auth real, persistência ou export real. A etapa 5 acima avalia compreensão/navegação por tarefas simuladas, não correção de cálculo, segurança ou adoção de produção; oráculos e testes funcionais seguem para engenharia. Cobrir início, rotas, erros/estados, login/conta, ferramentas guest, perfil/org/blog/admin segundo escopos aprovados de cada release. Aprovação explícita do proprietário, versão e hash no Git, manifest/US/rotas/estados/fixtures e checklist UX01–18. Gemini lê docs/HTML aprovado e implementa código novo, modular e sustentável somente com gate/autorização, Q01–Q10 reais, sem copiar HTML mock ou improvisar regra. ChatGPT apoia QA, Juliano aprova. Caso não haja participantes/ambiente, indicar N/ND; simulação não é evidência E2 funcional. Preservar discovery E0–E4 e todos os gates de gastos/publicação. Não iniciar protótipo ou código por este addendum.
