@@ -118,3 +118,6 @@ Continuar o catálogo R08 (O51–O60): enxoval de bebê (lista de itens, orçame
 
 
 **Atualização R17 (22/12/2026):** [Plano de execução Tic/Satortenet](../research/rodada-17/README.md) propõe encerrar exploração ampla e passar a PRD consolidado/validação focada, revisão UX e desenvolvimento incremental mediante aceites. Free 1.0 candidato: Horas/Dias/Prazos, blog/SEO/agenda, export livre e feedback; Capacidade/Escalas próximas por validação B2B, com opção de lançamento conjunto por decisão do proprietário e QA. Conta, MCP e organizações premium com gates independentes. Nenhum escopo/PRD/design/deploy ou custo aprovado por R17. P2/P3 permanecem no discovery próprio e fundação reutilizável evolui com Tic.
+
+
+**Atualização R18 (22/12/2026):** [Prototipação visual e handoff Gemini](../research/rodada-18/README.md) é metodologia obrigatória de todos os produtos. ChatGPT prepara PRD/UX e HTML único por versão, mock-only navegável, sem lógica de produto; proprietário refina e aprova versão/commit, Gemini implementa release autorizado com [UX/UI](../design/UX_UI_STANDARD.md) e [qualidade de código](../engineering/QUALITY_STANDARD.md). Jornadas integrais por escopo/release, código não copia mock, revisão comparativa e testes reais. Não altera escopo ou gates do portfólio.
