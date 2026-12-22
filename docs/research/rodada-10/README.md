@@ -1,5 +1,7 @@
 # 7VENBOX — Rodada 10: arquitetura e protótipo P1
 
+> **Nota de supersessão (22/12/2026, Rodada 11):** o proprietário solicitou retornar à definição de produto antes dos protótipos. A marca pública é `satortenet`, um único domínio raiz com subdomínios por produto (titularidade e registro ainda não confirmados), painel privado e blog por produto. A prova HTML abaixo é um registro técnico histórico, **não design oficial nem autorização para novos protótipos**. Consulte [revisão R11](../rodada-11/README.md), [PRDs propostos](../../product/PORTFOLIO.md), [padrão UX/UI](../../design/UX_UI_STANDARD.md) e [arquitetura vigente proposta](../../architecture/SATORTENET.md). Mantemos o conteúdo original abaixo para rastreabilidade.
+
 **Data:** 22/12/2026 · **Estado:** arquitetura direcionada pelo proprietário; prova de jornada local concluída quanto à lógica, navegador pendente. Não é versão de produção, campanha, lançamento ou marca aprovada.
 
 ## 1. Decisões e continuidade
