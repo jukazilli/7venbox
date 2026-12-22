@@ -133,3 +133,7 @@ A partir do inventário R19 + esta revisão, criar arquitetura de informação, 
 - Riscos antes de engenharia: política de conflito/export (B2), limites, domínio/nome, datasets de feriado, auth/privacidade, custos, gates de editorial/distribuição e publicação, premium e MCP. Não precisam de configuração enquanto se desenha conceito; não mascarar dependência como implementada.
 - Status: estudo conceitual concluído; aguarda aceite do proprietário e decisão de escopo para G0/G1, sem protótipo, código do produto, infra, publicação, campanha ou despesa. R$0 adicional. P2/P3 sem escopo alterado.
 
+
+## Atualização R21 (22/12/2026)
+
+Juliano autorizou avançar para G1 após proposta de cinco módulos na visão de UX com prioridade inicial três. [R21](../rodada-21/README.md): design system/tokens/IA candidatos, contraste numérico conferido; sem protótipo ou teste humano. G1 aguarda aceite de direção visual e escopo R22. D-R20 e validação empírica pendentes conforme gate; não declarar lançamento autorizado.
