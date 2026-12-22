@@ -2,6 +2,8 @@
 
 **22/12/2026 · ADR R11 — proposta técnica vinculada às diretrizes do proprietário; não provisionada.** Substitui em R10 a premissa de um domínio comprado por produto. Mantém Cloudflare-first, Neon PostgreSQL, baixo custo, static-first, sem anúncio/deploy sem autorização.
 
+> **ADR adicional R15 (22/12/2026):** ver [R15](../research/rodada-15/README.md), [Editorial/SEO, CMS, agendamento e MCP](../product/EDITORIAL_SEO.md), [Tic conta/exports/organizações](../product/P1_TIC_ACCOUNTS_ORGS.md). Diretrizes: blog motor de aquisição com agendamento pelo painel e MCP autenticado sujeito à disponibilidade do cliente, publicações só revisões aprovadas; ferramentas abertas e export PDF/XLSX/WhatsApp sem conta, histórico explicitamente salvo com conta, workspace premium por org com convites e acesso privado. Cloudflare-first/Neon e admin separado mantidos. Novo plano explicita separação público/identidade/tenant/editorial, cache privado/noindex, Neon Auth Organization parcial e roles/entitlements server-side; /o/{slug}/escalas candidato (URL do proprietário era /{slug}/escalas). Publicação cron UTC + CI versionada e quotas, não novo serviço provisionado. T14+ e auth dependem gate; este addendum prevalece sobre premissas históricas de adiar conta/agenda indefinidamente, não autoriza implementação ou gasto.
+
 ## 1. Separação de nomes e domínios
 
 - Repositório e codinome interno: `jukazilli/7venbox`.
