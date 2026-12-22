@@ -15,3 +15,9 @@
 A. Documentar IA, comparar fonte R23, não confundir mock com produção. B. Criar HTML v02 autônomo versionado, não sobrescrever v01. C. Rodar testes estruturais, fixtures e navegação; QA visual quando navegador disponível; N=0 até ensaio humano. D. Disponibilizar prévia privada de avaliação (mesma modalidade solicitada antes), verificar URL/dados fictícios, Git. Não criar infraestrutura Satortenet/Cloudflare/Neon, domínio, conta, campanhas ou publicação pública. G3 exige aprovação expressa do proprietário depois de navegar.
 
 Relatório de execução e limitações em [v02/MANIFEST.md](../../design/prototypes/tic/v02/MANIFEST.md) e [v02/REVIEW.md](../../design/prototypes/tic/v02/REVIEW.md) após construção.
+
+## Resultado da construção e revisão
+
+- Candidato v02 entregue na [prévia privada](https://tic-prototipo-v02.juliano-zilli.chatgpt.site), sem lançamento público. HTML autônomo registrado em [prototype.html](../../design/prototypes/tic/v02/prototype.html), commit `6d6beb364b59ecef4ffbcd7276e2cefd7c7a516b`.
+- Foram verificados 141 estados/49 famílias (124 estados preservados e 17 adicionais), 43 asserts de VM e navegação amostrada em desktop. A correção de helper de markup do v01 foi validada; os detalhes estão no [manifesto](../../design/prototypes/tic/v02/MANIFEST.md) e [relatório QA](../../design/prototypes/tic/v02/REVIEW.md).
+- G3 pendente: revisão de Juliano, ensaios humanos (N=0), QA mobile/zoom/acessibilidade completo; demanda dos nomes ainda sem novos volumes comprovados. Cenários e dados são fictícios e não são aceites de escopo. Não provisionamos infraestrutura Satortenet nem serviços reais.
