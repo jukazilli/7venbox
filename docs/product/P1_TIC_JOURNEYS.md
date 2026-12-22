@@ -157,3 +157,7 @@ G0: validar produto, decidir escopo e aceitar PRD/revisar UX antes de qualquer t
 ## Revisão conceitual R20 (22/12/2026)
 
 Leitura obrigatória: [R20 §§2–5](../research/rodada-20/README.md), walkthrough das 25 jornadas existentes por tarefa mental, saída/recuperação e risco (C/A/D), sem teste visual ou humano. Refinamentos para hub, modos/unidades, calendário, prazo, capacidade, escala, export, feedback, CMS e dependências futuras propostos D-R20-01–12. Para G1 avaliar hierarquia, visão dia/semana mobile, detalhe contextual e 2–3 tarefas mentais; não tratar inventário como obrigatoriedade de criar 49 telas independentes. Escopo e design ainda não aprovados. Consultar matriz US e critérios R19, manter IDs; M1 empírico N=0.
+
+## R21 — direção de composição (22/12/2026)
+
+[IA Tic](../design/P1_TIC_INFORMATION_ARCHITECTURE.md) agrupa todas as 49 superfícies em 20 sequências conceituais, inclui nav por papel/release e esquema responsivo para Prazos, Escalas e editor. [Design system](../design/SATORTENET_DESIGN_SYSTEM.md) candidato G1. Não duplicar 49 páginas por família, manifest R22 detalha estado/US/fixture/role/release individual e defer quando requisito futuro pendente. N=0 e sem visual de app testado. Consultar [R21](../research/rodada-21/README.md).
