@@ -4,6 +4,8 @@
 
 A carteira de três experimentos aprovada na R09 permanece; o que efetivamente entra em cada software, os nomes públicos e o valor competitivo ainda precisam de validação. Os volume/KD são de fontes terceiras, não tráfego nem dados diretos do Keyword Planner. Ver [R08](../research/rodada-08/README.md), [R09](../research/rodada-09/README.md) e [R11](../research/rodada-11/README.md). P0 = mínimo lançável candidato após todos os gates, não produto pronto. P1+ = fase posterior. Os códigos P1/P2/P3 identificam pilotos, não prioridades de features. A organização em subdomínios substitui a proposta de domínios separados na R10.
 
+> **Atualização R12 (22/12/2026):** [discovery P1](../research/rodada-12/README.md) e [PRD P1 v0.3 proposto](P1_TIC_PRD.md) são a referência mais recente para Tic. O v0.2 abaixo permanece registro histórico; quando houver conflito de proposta P1, consultar v0.3 (ainda não aprovada). T04 integra o P0 candidato; Dias Úteis já oferece jornada variável e cálculo reverso por horas. Diferencial é hipótese de jornada/replanejamento, não existência da função. Validação com usuários N=0; não criar protótipo. P2/P3 e as diretrizes de portfólio permanecem inalterados.
+
 ## Marca, nomenclatura e papéis
 
 **Marca aprovada pelo proprietário:** `satortenet` (wordmark em minúsculas; grafia exibida a validar na identidade). Origem narrativa: inspiração no quadrado de Sator e na ideia de múltiplas combinações/ferramentas com propósito comum. Não afirmar propriedades matemáticas/históricas não investigadas. `7venbox` permanece nome interno/Git.
@@ -103,4 +105,4 @@ Continuar o catálogo R08 (O51–O60): enxoval de bebê (lista de itens, orçame
 4. Aplicar [padrão UX](../design/UX_UI_STANDARD.md), mapa de fluxo conceitual e testar compreensão antes de alta fidelidade. Só desenhar/prototipar depois de aprovação expressa; nenhuma publicação/gasto. 
 5. Gate de qualidade após protótipo: 100% casos críticos e 4/5 conseguem concluir sem instrução corretiva quando houver 5 usuários. Reportar tamanho e limites; uma vantagem real frente ao baseline. Se não passar, iterar hipótese; reconsiderar produto se persistir. Sem requisito de tráfego imaginário, sem prometer receita.
 
-**Próximo trabalho após R11:** deep discovery por P1 (Tic apenas nome candidato); tarefa de prazo, soma/duração e deslocamento de dias; fontes de calendário e benchmark reproduzível. P2 e P3 em seguida; manter pesquisa e aprovação antes do desenho. A R10 fica somente como prova técnica de parte da aritmética, sem reaproveitamento automático de interface.
+**Próximo trabalho após R12:** concluir validação de valor P1 (Tic apenas nome candidato), tarefa comparável A01→A02 e entrevistas com público, curadoria de calendário, revisão do PRD v0.3 e UX antes de autorizar desenho. P2/P3 em descoberta subsequente; R10 continua prova histórica, não escopo/interface aprovada.
