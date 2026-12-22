@@ -174,3 +174,7 @@ Feedback: privado útil/não útil e sugestão opcional, distinto de comentário
 ## Addendum R20 (22/12/2026)
 
 O proprietário autorizou a revisão conceitual dos cinco módulos após R19. Consulte [R20](../research/rodada-20/README.md), especialmente §§2–5 (25 walkthroughs documentais, 18 conferências aritméticas isoladas coincidentes, 12 decisões D-R20 propostas). N=0 e M1 empírico pendente. D-R20-01 propõe visão de UX cinco módulos, Free 1.0 três, B1/B2 incrementos; decisão de lançamento e aceite G0 pendentes. D-R20-07 explicita tensão export de lacunas/conflitos, requer aceite antes de finalizar design B2; não substituir requisito R14 por suposição. Próxima entrega, após aceite, G1 design system e arquitetura de informação. R18 obrigatório; nenhuma UI, código ou infra autorizada. Este complemento não muda requisitos aprovados nem apaga o histórico R19.
+
+## Addendum R21 (22/12/2026)
+
+Proprietário autorizou estudo de design conceitual após R20 para cinco módulos, prioridade de roadmap F três, B1/B2 gates posteriores. N=0. [Design system candidato](../design/SATORTENET_DESIGN_SYSTEM.md), [IA Tic](../design/P1_TIC_INFORMATION_ARCHITECTURE.md) e [R21](../research/rodada-21/README.md) preparados, G1 aguarda aceite. Sem alteração de regras de negócio, decisão de lançamento final ou aprovação de HTML/engenharia. D-R20-07 e PRD específicos A/O/M permanecem gates. Próximo R22 mock-only quando autorizado.
