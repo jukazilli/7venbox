@@ -161,3 +161,7 @@ Leitura obrigatória: [R20 §§2–5](../research/rodada-20/README.md), walkthro
 ## R21 — direção de composição (22/12/2026)
 
 [IA Tic](../design/P1_TIC_INFORMATION_ARCHITECTURE.md) agrupa todas as 49 superfícies em 20 sequências conceituais, inclui nav por papel/release e esquema responsivo para Prazos, Escalas e editor. [Design system](../design/SATORTENET_DESIGN_SYSTEM.md) candidato G1. Não duplicar 49 páginas por família, manifest R22 detalha estado/US/fixture/role/release individual e defer quando requisito futuro pendente. N=0 e sem visual de app testado. Consultar [R21](../research/rodada-21/README.md).
+
+## R22 — candidato a revisão
+
+[Manifesto v01](../design/prototypes/tic/v01/MANIFEST.md) mapeia as 49 famílias em 124 estados do [HTML mock-only](../design/prototypes/tic/v01/prototype.html); não significa cobertura integral de casos extremos ou aceite final. [Review](../design/prototypes/tic/v01/REVIEW.md), N=0, browser bloqueado. Proprietário revisa antes de congelar. Regras futuras condicionadas aos gates, nenhum código funcional.
