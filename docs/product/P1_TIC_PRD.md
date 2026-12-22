@@ -3,6 +3,8 @@
 **22/12/2026 · 7venbox / satortenet · R12 · PROPOSTA, NÃO APROVADA.**  
 Leitura obrigatória: [R12: evidências e limitações](../research/rodada-12/README.md), [portfólio](PORTFOLIO.md), [UX/UI](../design/UX_UI_STANDARD.md), [arquitetura](../architecture/SATORTENET.md). Este documento detalha e, se aceito, substitui apenas o pré-PRD P1 v0.2; A01–A07 e T-A08–T-A11 permanecem. P2/P3 inalterados. Nenhum wireframe/código/deploy autorizado.
 
+> **Addendum R13 (22/12/2026):** ler [públicos, proto-personas, histórias de usuário e hipótese empresarial v0.4](P1_TIC_AUDIENCE.md) com [R13](../research/rodada-13/README.md) e [metodologia](DISCOVERY_METHOD.md). A base v0.3 (T01–T07) não foi alterada; T10/T11 é experimento de capacidade semanal agregada, separado por rota, requer validação e aceite antes de considerar P0. T09 continua excluindo gestão de equipes, escalas individuais, folha/CLT e prazos legais. Não interpretar proposta como aprovação ou escopo de implementação.
+
 ## 1. Problema, hipótese e critério de investimento
 
 "Tenho X horas de trabalho, tenho Y horas livres e uma entrega: quando consigo concluir? E se perder uma tarde?" A alternativa hoje combina conta, calendário e planilha, ou calculadoras de prazo já existentes. **Não é um mercado vazio**: Dias Úteis calcula horas e data reversa com calendário/jornada, CalculaRápido já oferece viabilidade e Freelance Match margem. Visu e QMIX resolvem tarefas de aquisição. Não afirmar novidade de nenhuma feature isolada. A aposta é reduzir reentrada, complexidade e erros numa previsão individual explicável, com alterações e déficit na mesma jornada. Se não demonstrar vantagem ou necessidade recorrente, reformular/pausar P1, sem tentar compensar com mais calculadoras.
