@@ -125,3 +125,7 @@ Continuar o catálogo R08 (O51–O60): enxoval de bebê (lista de itens, orçame
 ## Atualização R19 (22/12/2026)
 
 P1 Tic: [PRD consolidado v0.6 proposto](P1_TIC_PRD_CONSOLIDADO.md), [jornadas e rastreabilidade](P1_TIC_JOURNEYS.md) e [validação/QA](P1_TIC_VALIDATION.md) elaborados para M0/M1; [registro R19](../research/rodada-19/README.md). Sem aceite de lançamento: três módulos recomendados vs cinco ainda em decisão. N=0, não houve design HTML, código ou despesas. P2/P3 mantêm escopo anterior; metodologia R18 e padrão editorial/UX transversais preservados.
+
+## Atualização R20 (22/12/2026)
+
+P1 Tic: [revisão conceitual do produto](../research/rodada-20/README.md) concluída em documentação, autorizada após R19; 25 jornadas, N=0, 18 conferências aritméticas isoladas e 12 refinamentos propostos. Aceite G0 pendente; design system/arquitetura de informação próxima etapa, sem HTML ou desenvolvimento. Recomendar visão de UX cinco módulos e Free inicial três, B1/B2 condicionado. P2/P3 inalterados.
