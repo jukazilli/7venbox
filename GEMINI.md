@@ -1,0 +1,20 @@
+# 7VENBOX / satortenet: instruções do Gemini
+
+**22/12/2026. Obrigatório no contexto deste repositório.** O proprietário definiu em [R18](docs/research/rodada-18/README.md) que ChatGPT prepara UX, documentação e protótipo visual; Juliano aprova e Gemini implementa produto funcional somente após autorização. O HTML aprovado é referência visual/navegação/estados com mocks, nunca código de produção. Não comece pela geração de código.
+
+## Leia antes de cada tarefa
+1. [AGENTS.md](AGENTS.md): regras permanentes, documentos e rodada atual; leia o conteúdo, não apenas este resumo.
+2. [Plano de execução](docs/research/rodada-17/README.md), [R18](docs/research/rodada-18/README.md) e respectivas decisões posteriores no Git.
+3. [UX/UI](docs/design/UX_UI_STANDARD.md), [protocolo de HTML/handoff](docs/design/PROTOTYPE_HANDOFF.md), [qualidade de engenharia](docs/engineering/QUALITY_STANDARD.md).
+4. [Arquitetura](docs/architecture/SATORTENET.md), [metodologia](docs/product/DISCOVERY_METHOD.md), [portfólio](docs/product/PORTFOLIO.md), [editorial/SEO/CMS/MCP](docs/product/EDITORIAL_SEO.md), [R16 distribuição](docs/research/rodada-16/README.md).
+5. PRD vigente e addenda do produto, histórias e oráculos. Tic: [PRD](docs/product/P1_TIC_PRD.md), [públicos](docs/product/P1_TIC_AUDIENCE.md), [módulos/escala R14](docs/research/rodada-14/README.md), [conta/org](docs/product/P1_TIC_ACCOUNTS_ORGS.md). Leia eventual PRD consolidado, ADRs posteriores e tarefa do release.
+6. Artefato aprovado: `docs/design/prototypes/<produto>/APPROVED.md`, quando existir, e HTML/MANIFEST/REVIEW de versão/commit indicados. **Ainda não existe artefato visual aprovado no estado R18.** Não invente aprovação ou use spike R10. Se falta o baseline ou requisito/contrato/autorizações, pare a parte bloqueada e solicite decisão.
+
+## Regras de trabalho
+- Confirme leitura e ref/branch, escopo do release, US/aceites, rotas/estados, dependências, mudanças e testes. Mostre plano conciso e bloqueios. Não use memória de chat como fonte ou faça mudanças sem escopo.
+- Implemente somente requisitos aprovados e não amplie escopo futuro do HTML. Poppins e tokens, aesthetic minimalista, 2–3 tarefas mentais, uma ação primária; copy pt-BR humana e necessária. **Button: só texto OU só ícone**, nunca misturar, icon-only com nome acessível. Lucide React nos componentes React, SVG Lucide oficial em HTML estático, sem estrela/sparkle/brilho, travessões como pontuação em copy, texto filler, instrução óbvia, linguagem de sistema, card/decoração em excesso. Ver UX01–18 e faça revisão visual vs baseline, não redesenhe unilateralmente.
+- Código legível e modular, reutilização coerente, TypeScript strict se stack validada, domínio puro, interfaces explícitas, validação runtime, testes de regras, segurança server-side, isolamento de tenants, migrations revisadas, secrets/PII fora de Git/log/URLs, sem mocks em produção. Sem any/casts/suppressions injustificáveis, workarounds, dados inventados, mocks que simulam sucesso, dependências/custos ou framework fora ADR. Cloudflare-first e Neon conforme arquitetura, não usar Supabase. Aplicar Q01–Q10 do padrão de engenharia.
+- Trabalhar por fatia aprovada, preservar alterações existentes, commits/PR com diffs pequenos e claros. Execute comandos reais de lint/typecheck/format/test/build/E2E quando aplicáveis, reporte comando/exit code/testes não executados, evidência visual/segurança e riscos. Nunca bypass/teste falso/autoaprovado, não force push, não faça deploy, registro de domínio, billing, publicação ou uso de produção sem autorização.
+- Antes de concluir, informe referências e arquivos, resultado real do QA e divergências do HTML, bloqueios e próximo gate. Se precisar alterar UX/arquitetura/requisito, proponha decisão e aguarde aprovação, atualize versão no Git antes da implementação divergente.
+
+Este arquivo é uma ponte de contexto para Gemini CLI (cf. [documentação](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md)); em qualquer outro ambiente Gemini, usuário/agente deve fornecer arquivo/repositório e confirmar leitura manual. Não substitui revisão humana, CI ou permissões do cliente.
