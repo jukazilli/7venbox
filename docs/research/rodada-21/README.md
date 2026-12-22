@@ -27,3 +27,7 @@ Leitura realizada no main nesta rodada: AGENTS/GEMINI, R17–20, PRD consolidado
 ## Próximo gate
 
 Aceite de direção visual e IA G1 por Juliano, incluindo decisão de escopo para HTML mestre. Proposta: criar R22 HTML navegável mock-only com F público completo e painel editorial F, B1/B2 visão futura por inspetor; A/O/M com estados de fluxo apenas se requisitos definidos, extensão específica ou deferido no manifest; preservar jornada ponta a ponta sem inventar preço/auth/cobrança/integração. Resolver política de conflito/export B2 para mock final. Nenhum motor, backend, export real, envio, rede, ads ou persistência. Revisar todos estados/rotas/fixtures e UX01–18 antes de apresentar, iterar com proprietário e congelar somente com aceite G3; Gemini só depois de G4. Não reabrir pesquisa ampla - próximo passo protótipo após direção aprovada. P2/P3 sem mudança de escopo. 
+
+## Atualização R22
+
+O proprietário aprovou direção G1 para prototipação. [v01 HTML candidato](../../design/prototypes/tic/v01/prototype.html), [manifesto](../../design/prototypes/tic/v01/MANIFEST.md), [review](../../design/prototypes/tic/v01/REVIEW.md) criados em [R22](../rodada-22/README.md). Não há aprovação G3, browser bloqueado, N=0, implementação real não autorizada. Próximo revisão visual/navegação e refinamento.
