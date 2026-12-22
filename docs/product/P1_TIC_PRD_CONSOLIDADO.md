@@ -161,7 +161,7 @@ Feedback: privado útil/não útil e sugestão opcional, distinto de comentário
 | D-R19-04 | Exclusão R12 de login/gestão/escala P0 continua; R13–15 T10–20 reconhecem evolução distinta, não P0 automático | Escopo faseado, T08/T09 não reusados |
 | D-R19-05 | Preferir calendário manual como base; perfil nacional verificado condicional, limites técnicos R12/R13 candidatos | Fonte/ano, limites e teste pendentes |
 | D-R19-06 | Org prefixo /o/{slug}/escalas, não exemplo sem prefixo; auth Neon candidata, roles/entitlements app-managed | Decisão final ADR e segurança antes do Business |
-| D-R19-07 | R18 texto-only nas tabs/ações supera sugestão antiga R14/R11 label+ícone em controles; HTML apenas visual, spike R10 histórico | Regra expressa vinculante. 
+| D-R19-07 | R18 texto-only nas tabs/ações supera sugestão antiga R14/R11 label+ícone em controles; HTML apenas visual, spike R10 histórico | Regra expressa vinculante. |
 | D-R19-08 | 1 HTML mestre por versão e jornada futura apenas com requisitos definidos; painel simulado no mesmo artefato (host real distinto) | Regra R18, sem artefato aprovado agora |
 | D-R19-09 | Blog/agenda, RSS/SEO desde Free, MCP remoto posterior, MSN futuro, AdSense após autorização | Diretriz R15/R16 mais ordem proposta R17 |
 | D-R19-10 | Nome Tic e domínio candidato; paleta Poppins/tokens propostos a aprovar; auth/custo/stack, release e design final não aprovados | Pendente |
