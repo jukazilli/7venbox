@@ -153,3 +153,7 @@ G0: validar produto, decidir escopo e aceitar PRD/revisar UX antes de qualquer t
 - Validação manual e navegador real quando disponível (320/360/390/768/1024/1440, zoom 200%, teclado, foco, contraste, a11y/reduced-motion; UX01–18). Testes de pessoas medem compreender o resultado e localizar ação, não correção funcional do mock. Não usar botão misto, estrela/brilho, travessão na microcopy, filler. 
 - G3 proprietário aprova tela/fluxo/versão com status explícito, guardar HTML e MANIFEST/REVIEW/APPROVED com commit Git; se divergência futura, nova versão e aceite. G4 handoff para Gemini com contratos/ADRs/testes; G5 QA produção real comparando artefato, dados/segurança e função. R19 nenhum HTML/screenshot/UI/teste/aprovação gerados.
 
+
+## Revisão conceitual R20 (22/12/2026)
+
+Leitura obrigatória: [R20 §§2–5](../research/rodada-20/README.md), walkthrough das 25 jornadas existentes por tarefa mental, saída/recuperação e risco (C/A/D), sem teste visual ou humano. Refinamentos para hub, modos/unidades, calendário, prazo, capacidade, escala, export, feedback, CMS e dependências futuras propostos D-R20-01–12. Para G1 avaliar hierarquia, visão dia/semana mobile, detalhe contextual e 2–3 tarefas mentais; não tratar inventário como obrigatoriedade de criar 49 telas independentes. Escopo e design ainda não aprovados. Consultar matriz US e critérios R19, manter IDs; M1 empírico N=0.
