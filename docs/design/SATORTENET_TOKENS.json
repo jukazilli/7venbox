@@ -1,0 +1,147 @@
+{
+  "version": "0.1.0",
+  "status": "candidate-R21",
+  "scope": "satortenet shared, Tic pilot; design reference only",
+  "color": {
+    "bg": "#F7F8F7",
+    "surface": "#FFFFFF",
+    "text": "#162724",
+    "muted": "#52625E",
+    "accent": "#176B58",
+    "hover": "#115647",
+    "pressed": "#0D4438",
+    "soft": "#E9F2EE",
+    "border": "#75857D",
+    "decorative": "#DCE5E0",
+    "focus": "#176B58",
+    "success": "#236B45",
+    "successBg": "#E8F5ED",
+    "warning": "#8A4F12",
+    "warningBg": "#FFF3DD",
+    "error": "#A12E3C",
+    "errorBg": "#FDEEF0",
+    "disabledText": "#52625E",
+    "disabledBg": "#E4EAE7",
+    "skeleton": "#E4EAE7"
+  },
+  "typography": {
+    "family": "Poppins, system-ui, sans-serif",
+    "weights": [
+      400,
+      500,
+      600
+    ],
+    "styles": {
+      "result": {
+        "desktop": 48,
+        "mobile": 36,
+        "lineHeight": 1.15,
+        "weight": 600
+      },
+      "h1": {
+        "desktop": 32,
+        "mobile": 28,
+        "lineHeight": 1.25,
+        "weight": 600
+      },
+      "h2": {
+        "desktop": 24,
+        "mobile": 22,
+        "lineHeight": 1.35,
+        "weight": 600
+      },
+      "h3": {
+        "desktop": 18,
+        "mobile": 18,
+        "lineHeight": 1.4,
+        "weight": 600
+      },
+      "body": {
+        "desktop": 16,
+        "mobile": 16,
+        "lineHeight": 1.55,
+        "weight": 400
+      },
+      "article": {
+        "desktop": 17,
+        "mobile": 16,
+        "lineHeight": 1.7,
+        "weight": 400
+      },
+      "label": {
+        "desktop": 14,
+        "mobile": 14,
+        "lineHeight": 1.4,
+        "weight": 500
+      },
+      "button": {
+        "desktop": 14,
+        "mobile": 14,
+        "lineHeight": 1.4,
+        "weight": 600
+      },
+      "caption": {
+        "desktop": 13,
+        "mobile": 13,
+        "lineHeight": 1.45,
+        "weight": 400
+      }
+    }
+  },
+  "spacePx": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64
+  ],
+  "radiusPx": {
+    "field": 10,
+    "button": 10,
+    "surface": 14,
+    "dialog": 16,
+    "focus": 8,
+    "full": 999
+  },
+  "layoutPx": {
+    "minViewport": 320,
+    "breakpointTablet": 768,
+    "breakpointDesktop": 1024,
+    "breakpointWide": 1280,
+    "maxTool": 1120,
+    "maxReading": 720,
+    "maxForm": 560,
+    "gutterMobile": 16,
+    "gutterTablet": 24,
+    "gutterDesktop": 32,
+    "headerHeight": 64,
+    "tabHeight": 64,
+    "touchTargetMin": 44,
+    "controlHeight": 48,
+    "focusWidth": 2,
+    "focusOffset": 2
+  },
+  "motion": {
+    "feedbackMs": 120,
+    "disclosureMs": 180,
+    "routeMs": 200,
+    "dialogMs": 180,
+    "reducedMs": 0,
+    "ease": "cubic-bezier(0.2, 0, 0, 1)",
+    "skeletonDelayMs": 200
+  },
+  "rules": {
+    "theme": "light-first",
+    "singleAccent": true,
+    "buttonContent": "text-only or icon-only",
+    "iconSet": "Lucide",
+    "productOverrides": "only after review",
+    "prototype": "mock-only; no network, persistence, business logic or external actions"
+  }
+}
