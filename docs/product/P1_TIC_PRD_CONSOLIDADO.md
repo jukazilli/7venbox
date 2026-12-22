@@ -170,3 +170,7 @@ Feedback: privado útil/não útil e sugestão opcional, distinto de comentário
 | D-R19-13 | Sem entrevistas novas, testes técnicos, configuração, campanha ou publicação; R19 documento proposto, N=0 | Verificado por escopo da rodada |
 
 **Próximo:** M1 validar problemas e tarefas, revisar os pontos de D-R19, obter decisão do proprietário sobre primeiro lançamento e gate conceitual/design antes de criar qualquer HTML. Todos os documentos/IDs anteriores continuam consultáveis e vinculados. Nenhum custo adicional autorizado, gasto R$0.
+
+## Addendum R20 (22/12/2026)
+
+O proprietário autorizou a revisão conceitual dos cinco módulos após R19. Consulte [R20](../research/rodada-20/README.md), especialmente §§2–5 (25 walkthroughs documentais, 18 conferências aritméticas isoladas coincidentes, 12 decisões D-R20 propostas). N=0 e M1 empírico pendente. D-R20-01 propõe visão de UX cinco módulos, Free 1.0 três, B1/B2 incrementos; decisão de lançamento e aceite G0 pendentes. D-R20-07 explicita tensão export de lacunas/conflitos, requer aceite antes de finalizar design B2; não substituir requisito R14 por suposição. Próxima entrega, após aceite, G1 design system e arquitetura de informação. R18 obrigatório; nenhuma UI, código ou infra autorizada. Este complemento não muda requisitos aprovados nem apaga o histórico R19.
