@@ -127,3 +127,7 @@ Cada artigo deve responder tarefa original, exemplo testado, revisão/fontes, li
 
 
 > **Addendum R18 (22/12/2026):** [Metodologia R18](../research/rodada-18/README.md), [handoff](../design/PROTOTYPE_HANDOFF.md), [UX v0.2](../design/UX_UI_STANDARD.md) e [qualidade de engenharia](../engineering/QUALITY_STANDARD.md) são vinculantes. Consolidar PRD/US/rotas/fixtures/estados e página inicial na próxima entrega, mapear jornadas de visita/search/guest, conta/auth e histórico futuros, org/roles premium, blog/feedback e admin editorial por release. Depois de aprovação/revisão UX, ChatGPT cria HTML único navegável mock-only, sem cálculos/auth/backend/export reais; proprietário refina/aprova versão/commit. Gemini implementa produto funcional segundo baseline e contratos/ADR/gates autorizados; oráculos funcionais R12–R16 permanecem exigidos em código. UX01–18/Q01–10. Mock completo não implica lançamento de todo escopo; R17 3 vs 5 segue decisão. Nenhum novo protótipo ou código nesta rodada.
+
+## Ponte R19 (22/12/2026)
+
+O [PRD consolidado v0.6 proposto](P1_TIC_PRD_CONSOLIDADO.md), as [jornadas e rastreabilidade](P1_TIC_JOURNEYS.md) e o [protocolo de validação e QA](P1_TIC_VALIDATION.md) reúnem R12–R18. Começar por R19 e consultar este documento histórico para regras detalhadas/oráculos e IDs preservados. Não interpretar a consolidação como aceite; decisões D-R19 e gates pendentes em [R19](../research/rodada-19/README.md). N=0, nenhum HTML ou código aprovado.
