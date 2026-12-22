@@ -153,3 +153,7 @@ Componente Button: proposta de contrato discriminado `text` (label visível obri
 | UX18 | Checklist executado e evidência antes de entregar; verificações de lint/AST/visual/a11y propostas na engenharia quando houver app, revisão humana de pertinência do texto/ícones e densidade, registrar N/D e divergências. Não autoaprovar. |
 
 Referências: [Lucide React](https://lucide.dev/guide/react/), [Lucide oficial para JS/HTML](https://lucide.dev/guide/lucide), [lista de packages](https://lucide.dev/packages), [handoff](PROTOTYPE_HANDOFF.md), [engenharia](../engineering/QUALITY_STANDARD.md). Docs Lucide consultadas 22/12/2026; confirmar nomes e versões no momento de implementação. R18 não aprovou paleta específica nem iniciou design/código.
+
+## Atualização R21 (22/12/2026)
+
+[Design system Satortenet v0.1](SATORTENET_DESIGN_SYSTEM.md), [tokens documentais](SATORTENET_TOKENS.json) e [IA Tic](P1_TIC_INFORMATION_ARCHITECTURE.md) elaborados como candidatos G1. Proposta de ajustar apenas contorno funcional #84938E→#75857D, após detectar 2,81:1 em fundo accent-soft; 27/27 combinações testadas numericamente após ajuste. Poppins 400/500/600, regras UX01–18 preservadas; tokens ainda aguardam aceite de direção, não UI final nem biblioteca implementada. Testar fonte/acessibilidade/navegação no HTML real posteriormente; não afirmar conformidade completa. Ver [R21](../research/rodada-21/README.md).
