@@ -1,0 +1,3 @@
+# Tic V07 candidato — manifesto
+
+23/12/2026 · R38. [V06](../v06/prototype.html) preservada. [prototype.html](prototype.html) 360312 bytes, SHA-256 `84c5bb4b3f8a016ee1ddc8d3a06bf9014170ba43514dff0d997f5ff1a116a499`, blob `ec87c3c66b91be96450817fa6f2792453e9e1e07`. 165/165 estados históricos presentes; 106 corpos inalterados, 59 redesenhados, 3 novos (168 ao todo). [R38](../../../../research/rodada-38/README.md) e [R37](../../../../research/rodada-37/README.md) são direção, QA e limites. [Portal V06](../../satortenet/v06/prototype.html) conectado. Prévia privada com deploy succeeded: https://tic-v07-calculadoras-r38.juliano-zilli.chatgpt.site. Mock de fixtures, sem cálculo real, N=0; mobile/zoom/a11y integral pendentes. G3/G4 pendentes, sem APPROVED.md.
