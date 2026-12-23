@@ -162,3 +162,6 @@ Aplicar [R26 §§3–6](../research/rodada-26/README.md) e UX19–21 aos compone
 ## Addendum R29 — contrato de linguagem e componente
 
 [Content Design Standard](CONTENT_DESIGN_STANDARD.md) e UX22–25 passam a integrar o catálogo. DS-P02/P03: nome humano do efeito e acessibilidade; DS-P04/P06: label persistente, unidade e formato contextual, não depender de placeholder; DS-C05/C10: estado/erro com correção e informação não redundante; DS-T02/T03: resultados e integração por intenção, valor e unidade, não jargão. Aplicar ficha de linguagem por ocorrência, tarefa/persona e estado, inclusive consentimento e feedback. Sem novas cores, ícones, biblioteca ou UI automática; nomes concretos precisam de validação. [R29](../research/rodada-29/README.md).
+
+## Complemento R31 — hero do hub
+Em 23/12/2026 o proprietário explicitou hero grande na home pública do Tic, seguido imediatamente pelas ferramentas. Esta decisão supera apenas a antiga restrição de hero no hub; mantém ToolPage sem hero de marketing, baixo esforço mental, Poppins, acessibilidade, texto necessário, identidade e tokens. Dimensões, Bento/micro-previews, tratamento da navbar, equipes e rotas por intenção são direções candidatas, não baseline aprovado. Consultar [R31](../research/rodada-31/README.md). Não alterar protótipo V04, PRD ou engenharia por este complemento sem gate.
