@@ -189,3 +189,17 @@ Aplicar [Content Design Standard](CONTENT_DESIGN_STANDARD.md) antes de desenhar 
 | UX25 | Validar compreensão e primeira ação por tarefa, sem instruir onde clicar; medir conclusão, erros e recuperação, interpretação do resultado e efeito do CTA. Meta exploratória 4/5 por segmento se N≥5; declarar N/ND, retestar falhas críticas, não tratar auditoria/benchmark como teste com usuários. |
 
 Ficha de microcopy integrada à ficha de interação R25 e continuidade R26; aplicar ao portfólio. [R29](../research/rodada-29/README.md) registra auditoria/candidatas do Tic, não alteração aprovada do V03. R18, UX01–25 e gates continuam obrigatórios.
+
+
+## Addendum R37 — Calculadoras orientadas à tarefa e à resposta (23/12/2026)
+
+Feedback do proprietário sobre V06: reduzir botões dispersos, painéis aninhados, termos confusos; explorar perguntas que terminem numa resposta. [R37](../research/rodada-37/README.md) contém auditoria de código, evidências, alternativas de layout, matriz por proto-persona/história, microcopy e protocolo de comparação. Aplicar como critério de revisão transversal, sem impor wizard, renumerar UX01–25 ou aprovar novos requisitos de negócio.
+
+| ID | Aceite adicional |
+|---|---|
+| UX26 | Intenção primeiro: cada rota/tarefa tem pergunta focal e resposta correspondente, vinculadas à história/persona e oráculo. Justificar todo campo e controle visível; perguntar o necessário, reaproveitar dado sem reentrada e empregar linguagem familiar com precisão. Testar vocabulário/primeira ação; não criar tarefa a partir de termo SEO. |
+| UX27 | Formulário direto, sequência vertical e hierarquia plana por padrão; agrupar campos semanticamente relacionados, não aninhar painéis decorativos ou mostrar resultado vazio concorrente. Revelar opções secundárias apenas quando pertinentes, sem esconder premissas, erros, acessibilidade ou escolha que muda o cálculo. Fluxo guiado quando complexidade real exigir, voltar sem perda, sem wizard compulsório para tarefa curta. Tabelas/workspaces para repetição/edição, não aplicar formulário a Escalas por uniformidade. |
+| UX28 | Responder primeiro com valor/unidade e significado, premissas visíveis, detalhes sob demanda, uma ação dominante e ações contextuais agrupadas depois de resultado válido. Não permitir uso/export do resultado obsoleto; manter editar/recalcular, voltar, undo quando pertinente, export sem login nos releases aplicáveis e integração explícita com origem/destino. Não usar skeleton para cálculo local imediato. |
+| UX29 | Antes da revisão do proprietário, auditar cada estado vazio/preenchido/resultado/erro; contar grupos mentais, superfícies e controles visíveis antes/depois, medir comparação de tarefa V06/V07 e alternativa quando participantes disponíveis (acerto primeiro clique, conclusão, compreensão, reentrada, recuperação, tempo). Preservar oráculos, unidades, acessibilidade, fluxos existentes, QA mobile/zoom/teclado e ausência de interferência de ads. Seguir UX25: N=0 não é validação; metas exploratórias e casos críticos R37 §5. |
+
+Direção específica R37 é candidata; nenhuma mudança de V06, portal, Escalas, PRD, release, G3/G4 ou engenharia nesta rodada. Validação real de público continua pendente.
