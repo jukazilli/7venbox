@@ -26,3 +26,6 @@ Ler [Content Design Standard](docs/design/CONTENT_DESIGN_STANDARD.md) e UX22–2
 
 ## Complemento R30 — Horas
 V04 candidato demonstra três modos, controles de duração, conversão bidirecional, estado sem resultado obsoleto, passagem de esforço positivo e retorno. Não reproduzir lookup de fixtures como motor; validar regras de domínio, unidades, precisão, horários, pausas, calendário e bordas conforme PRD e QA após aprovação/autorização. R30 não é autorização para Gemini. G3/G4 pendentes.
+
+## Complemento R31 — revisão de produto e home
+Consultar [R31](docs/research/rodada-31/README.md) e AGENTS antes de tarefa Tic. O proprietário definiu hero na home com ferramentas logo depois (exceção apenas no hub); Poppins, regras de botões e Content Design continuam. Horas V04 candidato não valida utilidade; jornada multi-dia, saída, rotas por intenção e micro-previews são hipóteses, não escopo de engenharia aprovado. Não criar V05, motor real, mudar PRD ou layout final sem nova aprovação. G3/G4 pendentes.
