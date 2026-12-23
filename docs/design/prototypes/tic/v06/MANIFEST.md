@@ -1,0 +1,3 @@
+# Tic V06 candidato — manifesto
+
+23/12/2026 · R36. [V05](../v05/prototype.html) preservado. [prototype.html](prototype.html), 326583 bytes, SHA-256 `f6ab3adee1c8239002fe6e2804f9e0d74abeb6e96ea39cca3a50c0e1984290b1`, blob `a977e56d9bec7f36b964407f2d13e980f387e9b0`. 165/165 corpos de templates e fluxos mock mantidos; visual azul/neutro compartilhado com portal, link do logotipo da satortenet na navegação pública, footer monumental na home. [R36](../../../../research/rodada-36/README.md) detalha QA e decisões. [Portal Satortenet V05](../../satortenet/v05/prototype.html). Prévia privada conjunta https://satortenet-portal-tic-r36.juliano-zilli.chatgpt.site. Sem aprovação de produção, engine real, ads ou dados. G3/G4 pendentes.
