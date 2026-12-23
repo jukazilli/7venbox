@@ -157,3 +157,8 @@ R18 UX01–18 e Q01–10 obrigatórios; inspeção documental desta rodada cobre
 ## Addendum R26 — semântica de controles e continuidade
 
 Aplicar [R26 §§3–6](../research/rodada-26/README.md) e UX19–21 aos componentes DS existentes sem alterar seus IDs/tokens aprovados/candidatos. DS-P02 Button (ação) e DS-P03 IconButton (ação com nome acessível) não se confundem com Icon de apoio, status ou identidade (sem alvo independente); DS-P01 Link navega; DS-P04/P06 preservam affordances de input/seletor nativos; DS-C05/C10 informam erro/status, não fingem CTA; DS-T02/T03 organizam resultado/ação contextual e transferência explícita. Inventário semântico por ocorrência/release, sem SVG vazio, emoji ou glifo substituindo ícone de ação, sem pseudo-botão estático; símbolos matemáticos e indicadores nativos legítimos permanecem. Validar catálogo e versão Lucide na engenharia; não criar biblioteca nova nesta rodada. CTA text-only para ações ambíguas, icon-only quando efeito inequívoco; não misturar no botão. Não alterar arquitetura/PRD, tokens ou UI candidata pelo addendum.
+
+
+## Addendum R29 — contrato de linguagem e componente
+
+[Content Design Standard](CONTENT_DESIGN_STANDARD.md) e UX22–25 passam a integrar o catálogo. DS-P02/P03: nome humano do efeito e acessibilidade; DS-P04/P06: label persistente, unidade e formato contextual, não depender de placeholder; DS-C05/C10: estado/erro com correção e informação não redundante; DS-T02/T03: resultados e integração por intenção, valor e unidade, não jargão. Aplicar ficha de linguagem por ocorrência, tarefa/persona e estado, inclusive consentimento e feedback. Sem novas cores, ícones, biblioteca ou UI automática; nomes concretos precisam de validação. [R29](../research/rodada-29/README.md).
