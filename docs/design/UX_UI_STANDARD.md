@@ -175,3 +175,17 @@ Complemento obrigatório solicitado pelo proprietário. Acrescenta UX19–21 sem
 | UX21 | Inventário de cada ícone e falsa affordance nas superfícies avaliadas: ação/navegação/apoio/status/identidade/nativo; função e semântica, destino/efeito, nome, foco/alvo/toque e contraste. Não usar glifos/emojis/CSS/SVG vazios no lugar de ícone de controle ou elemento estático parecendo botão. Não remover sinais matemáticos, controles nativos, texto ou status legítimos; ícone não interativo não tem hover/foco/cursor de botão. Lucide oficial, UX11–12 preservados; botão texto OU ícone, nunca misturado. |
 
 Aplicar UX01–21 a novos protótipos/refinamentos e QA/handoff, com evidências e limitações por superfície; sem alegar conformidade retroativa de V02 ou teste inexistente. Pesquisa e contrato precedem autorização do HTML. Decisões concretas de produto em R26 continuam candidatas, respeitados PRD, fases e privacidade.
+
+
+## Addendum R29 — Content Design e reconhecimento da tarefa (22/12/2026)
+
+Aplicar [Content Design Standard](CONTENT_DESIGN_STANDARD.md) antes de desenhar e ao revisar campos, termos, resultados, CTAs, mensagens e integrações. Complementa obrigatoriamente UX01–21, sem renumerar nem enfraquecer regras existentes.
+
+| ID | Aceite |
+|---|---|
+| UX22 | Vocabulário por tarefa/persona, intenção familiar e precisão semântica; uma entidade/ação com mesma denominação no contexto; termo técnico necessário contextualizado. Fonte/hipótese registrada; SEO não cria poluição textual. |
+| UX23 | Campos e controles reconhecíveis, label persistente e unidade/premissa necessárias, escolha por intenção, ações descrevem efeito; corrigir UI antes de escrever tutorial. Não esconder premissa, consentimento ou acessibilidade. |
+| UX24 | Resultado, estados e erros claros e recuperáveis, distinguir planejado/realizado/estimado, zero/vazio, aproximação, limites; preservar valor, contexto e retorno; linguagem humana e status verdadeiro. |
+| UX25 | Validar compreensão e primeira ação por tarefa, sem instruir onde clicar; medir conclusão, erros e recuperação, interpretação do resultado e efeito do CTA. Meta exploratória 4/5 por segmento se N≥5; declarar N/ND, retestar falhas críticas, não tratar auditoria/benchmark como teste com usuários. |
+
+Ficha de microcopy integrada à ficha de interação R25 e continuidade R26; aplicar ao portfólio. [R29](../research/rodada-29/README.md) registra auditoria/candidatas do Tic, não alteração aprovada do V03. R18, UX01–25 e gates continuam obrigatórios.
