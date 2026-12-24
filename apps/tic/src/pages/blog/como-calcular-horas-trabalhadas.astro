@@ -1,0 +1,156 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ARTICLES, SITE_URL } from '../../content/articles.ts';
+
+const article = ARTICLES[0];
+if (!article) {
+  throw new Error('Artigo de exemplo não encontrado.');
+}
+
+const articleUrl = `${SITE_URL}/blog/${article.slug}`;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    image: [`${SITE_URL}${article.coverImage}`],
+    datePublished: article.publishedAtIso,
+    dateModified: article.updatedAtIso,
+    author: {
+      '@type': 'Organization',
+      name: article.author,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'satortenet',
+      url: SITE_URL,
+    },
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': articleUrl,
+    },
+    inLanguage: 'pt-BR',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+      { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${article.title} | Tic`}
+  description={article.description}
+  canonicalPath={`/blog/${article.slug}`}
+  ogType="article"
+  ogImage={article.coverImage}
+  activeNav="blog"
+  jsonLd={jsonLd}
+>
+  <article class="tic-reading">
+    <nav class="tic-breadcrumb" aria-label="Caminho de navegação">
+      <a href="/blog">Blog</a>
+      <span aria-hidden="true">/</span>
+      <span>{article.category}</span>
+    </nav>
+
+    <h1 class="tic-h1">{article.title}</h1>
+    <p class="tic-article-meta">
+      {article.author} · {article.reviewer} · Publicado em{' '}
+      <time datetime={article.publishedAtIso}>{article.publishedLabel}</time>
+    </p>
+
+    <img
+      class="tic-article-cover"
+      src={article.coverImage}
+      alt={article.coverAlt}
+      width="1600"
+      height="900"
+    />
+    <p class="tic-article-caption">{article.coverRights}</p>
+
+    <div class="tic-article-body">
+      <p>
+        Calcular horas trabalhadas parece simples até aparecer um intervalo, uma jornada que passa
+        da meia-noite ou uma planilha em horas decimais. O segredo para evitar erros é converter
+        tudo para minutos inteiros antes de somar ou subtrair.
+      </p>
+
+      <h2>1. Exemplo de um dia com intervalo</h2>
+      <p>
+        Suponha entrada às 08:30, saída às 17:45 e pausa de 01:00. Entre 08:30 e 17:45 há 9 horas e
+        15 minutos (555 minutos). Descontando 60 minutos de pausa, o tempo líquido é de 495 minutos,
+        ou <strong>8h 15min</strong> (8,25 h decimais).
+      </p>
+
+      <h2>2. Turno que atravessa a meia-noite</h2>
+      <p>
+        Em um período das 22:00 às 06:00 do dia seguinte com 60 minutos de intervalo, somamos 24
+        horas (1.440 minutos) ao horário de saída: 06:00 + 24h = 30:00. Subtraindo 22:00 temos 8
+        horas brutas (480 minutos). Descontando 1 hora de pausa, restam <strong>7h</strong>{' '}
+        líquidas.
+      </p>
+
+      <h2>3. Cuidado com horas decimais</h2>
+      <p>
+        A confusão mais comum acontece ao ler <strong>7,30 h</strong> como 7h 30min. Como uma hora
+        tem 60 minutos, a parte decimal representa fração da hora:
+      </p>
+
+      <div class="tic-table-wrap">
+        <table class="tic-table">
+          <thead>
+            <tr>
+              <th>Horas decimais</th>
+              <th>Cálculo em minutos</th>
+              <th>Horas e minutos</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>7,30 h</td>
+              <td>7 × 60 + 0,30 × 60 = 438 min</td>
+              <td>7h 18min</td>
+            </tr>
+            <tr>
+              <td>7,50 h</td>
+              <td>7 × 60 + 0,50 × 60 = 450 min</td>
+              <td>7h 30min</td>
+            </tr>
+            <tr>
+              <td>8,25 h</td>
+              <td>8 × 60 + 0,25 × 60 = 495 min</td>
+              <td>8h 15min</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>4. Somar e subtrair acima de 24 horas</h2>
+      <p>
+        Para somar 12h 45min + 15h 45min e subtrair 1h 20min, trabalhe em minutos: 765 + 945 = 1.710
+        minutos; subtraindo 80 minutos restam 1.630 minutos, ou <strong>27h 10min</strong>{' '}
+        (aproximadamente 27,17 h decimais).
+      </p>
+
+      <h2>Limites deste guia</h2>
+      <p>
+        Este artigo apresenta apenas aritmética nominal de tempo. Adicional noturno, hora reduzida,
+        tolerância de ponto, DSR e banco de horas seguem regras trabalhistas específicas e acordos
+        coletivos que devem ser conferidos com a legislação vigente ou profissional habilitado.
+      </p>
+
+      <div class="tic-article-cta">
+        <p><strong>Precisa conferir seus próprios horários?</strong></p>
+        <p>Use a calculadora gratuita direto no navegador, sem cadastro e com exportação local.</p>
+        <a class="tic-btn tic-btn--primary" href={article.ctaHref}>{article.ctaLabel}</a>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

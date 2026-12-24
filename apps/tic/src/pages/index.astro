@@ -1,0 +1,152 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ARTICLES, SITE_URL } from '../content/articles.ts';
+
+const featuredArticle = ARTICLES[0];
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Tic',
+  url: SITE_URL,
+  inLanguage: 'pt-BR',
+  description: 'Calculadoras gratuitas de horas trabalhadas, soma de durações e conversão de tempo.',
+};
+---
+
+<BaseLayout
+  title="Tic | Calculadora de horas gratuita"
+  description="Calcule horas trabalhadas em um ou vários dias, some durações, meça intervalos noturnos e converta horas decimais sem cadastro."
+  canonicalPath="/"
+  activeNav="home"
+  jsonLd={jsonLd}
+>
+  <section class="tic-hero">
+    <h1 class="tic-hero__title">Calculadoras de horas</h1>
+    <p class="tic-hero__subtitle">
+      Calcule horas trabalhadas, some durações, meça intervalos entre horários e converta horas
+      decimais gratuitamente, direto no navegador.
+    </p>
+  </section>
+
+  <section aria-label="Ferramentas disponíveis">
+    <div class="tic-home-grid">
+      <a class="tic-tool-card" href="/calculadora-de-horas">
+        <div class="tic-tool-card__symbol" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <h2>Horas trabalhadas</h2>
+        <p>Informe entrada, saída e intervalo de um ou vários dias, até 10 dias no período.</p>
+        <span class="tic-tool-card__cta">Abrir ferramenta</span>
+      </a>
+
+      <a class="tic-tool-card" href="/calculadora-de-horas?modo=somar">
+        <div class="tic-tool-card__symbol" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 12h14"></path>
+            <path d="M12 5v14"></path>
+          </svg>
+        </div>
+        <h2>Somar e subtrair</h2>
+        <p>Some ou subtraia até 100 durações, com suporte a totais acima de 24h e negativos.</p>
+        <span class="tic-tool-card__cta">Abrir ferramenta</span>
+      </a>
+
+      <a class="tic-tool-card" href="/calculadora-de-horas?modo=intervalo">
+        <div class="tic-tool-card__symbol" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </div>
+        <h2>Entre horários</h2>
+        <p>Calcule o tempo bruto e líquido entre dois relógios, incluindo virada de meia-noite.</p>
+        <span class="tic-tool-card__cta">Abrir ferramenta</span>
+      </a>
+
+      <a class="tic-tool-card" href="/calculadora-de-horas?modo=converter">
+        <div class="tic-tool-card__symbol" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m16 3 4 4-4 4"></path>
+            <path d="M20 7H4"></path>
+            <path d="m8 21-4-4 4-4"></path>
+            <path d="M4 17h16"></path>
+          </svg>
+        </div>
+        <h2>Converter horas</h2>
+        <p>Converta horas decimais para horas e minutos, e vice-versa, com arredondamento claro.</p>
+        <span class="tic-tool-card__cta">Abrir ferramenta</span>
+      </a>
+    </div>
+  </section>
+
+  {
+    featuredArticle && (
+      <section class="tic-section" aria-labelledby="blog-heading">
+        <div class="tic-section__head">
+          <h2 id="blog-heading" class="tic-h2">
+            Nosso blog
+          </h2>
+          <a class="tic-btn tic-btn--tertiary" href="/blog">
+            Ver todos os artigos
+          </a>
+        </div>
+        <a class="tic-article-card" href={`/blog/${featuredArticle.slug}`}>
+          <img
+            class="tic-article-card__img"
+            src={featuredArticle.coverImage}
+            alt={featuredArticle.coverAlt}
+            width="1600"
+            height="900"
+            loading="lazy"
+          />
+          <div>
+            <p class="tic-article-card__meta">
+              {featuredArticle.category} · {featuredArticle.publishedLabel}
+            </p>
+            <h3>{featuredArticle.title}</h3>
+            <p>{featuredArticle.description}</p>
+          </div>
+        </a>
+      </section>
+    )
+  }
+</BaseLayout>

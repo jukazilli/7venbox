@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ARTICLES } from '../../content/articles.ts';
+---
+
+<BaseLayout
+  title="Blog | Tic"
+  description="Guias práticos e exemplos verificáveis para calcular horas trabalhadas, intervalos, turnos noturnos e horas decimais."
+  canonicalPath="/blog"
+  activeNav="blog"
+>
+  <section class="tic-hero">
+    <h1 class="tic-hero__title">Nosso blog</h1>
+    <p class="tic-hero__subtitle">
+      Guias curtos, diretos e com exemplos aritméticos conferidos para ajudar no cálculo do seu
+      tempo.
+    </p>
+  </section>
+
+  <section aria-label="Artigos publicados" style="display: grid; gap: var(--space-4);">
+    {
+      ARTICLES.map((article) => (
+        <a class="tic-article-card" href={`/blog/${article.slug}`}>
+          <img
+            class="tic-article-card__img"
+            src={article.coverImage}
+            alt={article.coverAlt}
+            width="1600"
+            height="900"
+          />
+          <div>
+            <p class="tic-article-card__meta">
+              {article.category} · {article.publishedLabel}
+            </p>
+            <h3>{article.title}</h3>
+            <p>{article.description}</p>
+          </div>
+        </a>
+      ))
+    }
+  </section>
+</BaseLayout>

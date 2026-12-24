@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { HoursCalculatorApp } from '../components/HoursCalculatorApp.tsx';
+---
+
+<BaseLayout
+  title="Calculadora de horas trabalhadas | Tic"
+  description="Calcule horas trabalhadas em um ou vários dias, some e subtraia durações, desconte pausas, calcule virada de meia-noite e converta horas decimais."
+  canonicalPath="/calculadora-de-horas"
+  activeNav="hours"
+>
+  <HoursCalculatorApp client:load />
+
+  <section class="tic-method" aria-labelledby="method-heading">
+    <h2 id="method-heading" class="tic-h2">Como o cálculo funciona</h2>
+    <p>
+      Os cálculos usam minutos inteiros e horários nominais de 24 horas (HH:MM), executados
+      integralmente no seu navegador sem cadastro nem envio dos valores informados.
+    </p>
+    <ul>
+      <li>
+        <strong>Horas trabalhadas:</strong> aceita de 1 a 10 dias. A virada de meia-noite exige
+        confirmação explícita e o intervalo em branco equivale a 00:00.
+      </li>
+      <li>
+        <strong>Somar e subtrair:</strong> aceita até 100 durações não negativas. O total final pode
+        ultrapassar 24 horas ou ficar negativo.
+      </li>
+      <li>
+        <strong>Horas decimais:</strong> aceita vírgula ou ponto com até 4 casas decimais e
+        arredonda uma única vez ao minuto inteiro mais próximo. Exemplo: 7,30 h equivale a 7h 18min.
+      </li>
+      <li>
+        <strong>Exportação local:</strong> baixe o resultado atual em PDF, Excel (.xlsx) ou CSV, ou
+        copie o resumo para compartilhar. Alterar ou invalidar um campo remove a exportação antiga.
+      </li>
+    </ul>
+    <p>
+      Atenção: resultados nominais não substituem apuração de ponto eletrônico, regras de jornada
+      legal, CLT, acordos coletivos ou folha de pagamento.
+    </p>
+    <p>
+      Quer ver exemplos passo a passo?{' '}
+      <a href="/blog/como-calcular-horas-trabalhadas">
+        Leia o guia de como calcular horas trabalhadas
+      </a>
+      .
+    </p>
+  </section>
+</BaseLayout>

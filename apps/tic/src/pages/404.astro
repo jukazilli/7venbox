@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Página não encontrada | Tic"
+  description="O endereço solicitado não foi encontrado."
+  canonicalPath="/404"
+  robots="noindex,nofollow"
+>
+  <section class="tic-reading" style="padding: var(--space-10) 0;">
+    <h1 class="tic-h1">Página não encontrada</h1>
+    <p class="tic-muted" style="margin: var(--space-3) 0 var(--space-6);">
+      O endereço que você acessou não existe ou foi movido.
+    </p>
+    <div style="display: flex; gap: var(--space-3); flex-wrap: wrap;">
+      <a class="tic-btn tic-btn--primary" href="/calculadora-de-horas">
+        Abrir calculadora de horas
+      </a>
+      <a class="tic-btn tic-btn--secondary" href="/">Voltar para o início</a>
+    </div>
+  </section>
+</BaseLayout>

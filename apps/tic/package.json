@@ -1,0 +1,31 @@
+{
+  "name": "@7venbox/tic",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 4321",
+    "typecheck": "astro check && tsc --project tsconfig.json",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@7venbox/design-tokens": "workspace:*",
+    "@7venbox/tic-domain": "workspace:*",
+    "@7venbox/ui": "workspace:*",
+    "@astrojs/react": "^4.4.2",
+    "astro": "^5.16.6",
+    "jspdf": "^3.0.4",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "write-excel-file": "^4.1.23"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.6",
+    "@axe-core/playwright": "^4.11.0",
+    "@playwright/test": "^1.57.0",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3"
+  }
+}

@@ -10,8 +10,8 @@
   "scripts": {
     "dev": "pnpm --filter @7venbox/tic dev",
     "build": "pnpm -r build",
-    "format": "prettier --write --no-error-on-unmatched-pattern \"apps/**/*.{ts,tsx,astro,css,json,md}\" \"packages/**/*.{ts,tsx,css,json,md}\" \"*.{json,mjs,ts,yaml,md}\"",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern \"apps/**/*.{ts,tsx,astro,css,json,md}\" \"packages/**/*.{ts,tsx,css,json,md}\" \"*.{json,mjs,ts,yaml,md}\"",
+    "format": "prettier --write --no-error-on-unmatched-pattern \"apps/**/*.{ts,tsx,css,json,md}\" \"packages/**/*.{ts,tsx,css,json,md}\" \"*.{json,mjs,ts,yaml,md}\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern \"apps/**/*.{ts,tsx,css,json,md}\" \"packages/**/*.{ts,tsx,css,json,md}\" \"*.{json,mjs,ts,yaml,md}\"",
     "lint": "eslint --no-error-on-unmatched-pattern \"apps/**/*.{ts,tsx,mjs}\" \"packages/**/*.{ts,tsx,mjs}\" \"eslint.config.mjs\" \"vitest.config.ts\"",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
