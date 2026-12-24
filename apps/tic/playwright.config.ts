@@ -7,7 +7,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:4321',
+    baseURL: 'http://127.0.0.1:4322',
     trace: 'retain-on-failure',
     acceptDownloads: true,
   },
@@ -18,8 +18,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm preview',
-    url: 'http://127.0.0.1:4321/',
+    command: 'pnpm preview -- --port 4322',
+    url: 'http://127.0.0.1:4322/',
     reuseExistingServer: false,
     timeout: 30_000,
   },

@@ -1,6 +1,18 @@
 ---
+import { EditorialShowcase, type EditorialArticleSummary } from '@7venbox/ui';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { ARTICLES, SITE_URL } from '../content/articles.ts';
+
+const editorialArticles: readonly EditorialArticleSummary[] = ARTICLES.map((article) => ({
+  slug: article.slug,
+  href: `/blog/${article.slug}`,
+  title: article.title,
+  description: article.description,
+  category: article.category,
+  publishedLabel: article.publishedLabel,
+  coverImage: article.coverImage,
+  coverAlt: article.coverAlt,
+}));
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -9,13 +21,13 @@ const jsonLd = {
   url: SITE_URL,
   inLanguage: 'pt-BR',
   description:
-    'Calculadoras gratuitas de horas trabalhadas, dias úteis e corridos e planejamento de prazos por disponibilidade.',
+    'Calculadoras gratuitas de horas trabalhadas, dias úteis e corridos, prazos, capacidade de equipe e planejador de escalas.',
 };
 ---
 
 <BaseLayout
   title="Tic | Calculadoras de horas, dias e prazos"
-  description="Calcule horas trabalhadas, conte dias úteis e corridos e planeje suas entregas por horas disponíveis, gratuitamente e sem cadastro."
+  description="Calcule horas trabalhadas, conte dias úteis, planeje entregas, compare capacidade de equipe e organize escalas gratuitamente sem cadastro."
   canonicalPath="/"
   activeNav="home"
   jsonLd={jsonLd}
@@ -28,7 +40,7 @@ const jsonLd = {
     </p>
   </section>
 
-  <section aria-label="Ferramentas disponíveis">
+  <section aria-label="Ferramentas individuais">
     <div class="tic-home-grid">
       <a class="tic-tool-card" href="/calculadora-de-horas">
         <div class="tic-tool-card__symbol" aria-hidden="true">
@@ -100,33 +112,67 @@ const jsonLd = {
     </div>
   </section>
 
+  <section class="tic-team-section" aria-labelledby="teams-heading">
+    <h2 id="teams-heading" class="tic-h3">Para equipes</h2>
+    <div class="tic-team-grid">
+      <a class="tic-tool-card" href="/calculadora-de-capacidade">
+        <div class="tic-tool-card__symbol" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
+        <h2>Calculadora de capacidade de equipe</h2>
+        <p>Compare as horas necessárias com a disponibilidade efetiva e cenários A e B.</p>
+        <span class="tic-tool-card__cta">Abrir ferramenta</span>
+      </a>
+
+      <a class="tic-tool-card" href="/planejador-de-escalas">
+        <div class="tic-tool-card__symbol" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+            <path d="M16 2v4"></path>
+            <path d="M8 2v4"></path>
+            <path d="M3 10h18"></path>
+            <path d="M8 14h4"></path>
+            <path d="M12 18h4"></path>
+          </svg>
+        </div>
+        <h2>Planejador de escalas de trabalho</h2>
+        <p>Organize turnos, pausas, folgas e identifique períodos sem cobertura em etapas guiadas.</p>
+        <span class="tic-tool-card__cta">Abrir ferramenta</span>
+      </a>
+    </div>
+  </section>
+
   <section class="tic-section" aria-labelledby="blog-heading">
-    <div class="tic-section__head">
-      <h2 id="blog-heading" class="tic-h2">Nosso blog</h2>
-      <a class="tic-btn tic-btn--tertiary" href="/blog">Ver todos os artigos</a>
-    </div>
-    <div style="display: grid; gap: var(--space-4);">
-      {
-        ARTICLES.map((article) => (
-          <a class="tic-article-card" href={`/blog/${article.slug}`}>
-            <img
-              class="tic-article-card__img"
-              src={article.coverImage}
-              alt={article.coverAlt}
-              width="1600"
-              height="900"
-              loading="lazy"
-            />
-            <div>
-              <p class="tic-article-card__meta">
-                {article.category} · {article.publishedLabel}
-              </p>
-              <h3>{article.title}</h3>
-              <p>{article.description}</p>
-            </div>
-          </a>
-        ))
-      }
-    </div>
+    <EditorialShowcase
+      heading="Nosso blog"
+      headingId="blog-heading"
+      viewAllHref="/blog"
+      viewAllLabel="Ver todos os artigos"
+      sidebarHeading="Para você ler"
+      articles={editorialArticles}
+    />
   </section>
 </BaseLayout>

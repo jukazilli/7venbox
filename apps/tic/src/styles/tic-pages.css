@@ -283,3 +283,151 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Team tools section on hub */
+.tic-team-section {
+  margin-top: var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tic-team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+/* Schedule wizard helpers */
+.sat-choice-grid {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.sat-choice-grid legend {
+  margin-bottom: var(--space-3);
+}
+
+.sat-choice-card {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--tic-line);
+  background: var(--tic-surface);
+  cursor: pointer;
+}
+
+.sat-choice-card--active {
+  border-color: var(--tic-accent);
+  background: var(--tic-soft);
+}
+
+.sat-choice-card input {
+  margin-top: 0.25rem;
+  accent-color: var(--tic-accent);
+}
+
+.sat-choice-card > span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tic-inline-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.tic-inline-row > .tic-field {
+  flex: 1 1 14rem;
+}
+
+.sat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.sat-list__item,
+.sat-shift-card,
+.sat-date-block {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-field);
+  background: var(--tic-surface);
+}
+
+.sat-date-block {
+  background: var(--tic-bg);
+}
+
+.sat-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sat-assign-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sat-assign-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--tic-line);
+}
+
+.sat-assign-item:last-child {
+  border-bottom: 0;
+}
+
+.sat-col-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.sat-mobile-date-pick {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sat-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .tic-team-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sat-mobile-date-pick {
+    display: block;
+  }
+
+  .sat-avail-table .sat-col-desktop {
+    display: none;
+  }
+}

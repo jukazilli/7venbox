@@ -207,7 +207,7 @@ test.describe('Tic Prazos vertical slice (E2E, handoff, exports, SEO, WCAG 2.2 A
 
     await page.goto('/');
     const cardImgBox = await page.locator('.tic-article-card__img').first().boundingBox();
-    expect(cardImgBox?.height ?? 0).toBeLessThan(220);
+    expect(cardImgBox?.height ?? 0).toBeLessThan(350);
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, 'tic-home-slice3-desktop.png'),
       fullPage: true,

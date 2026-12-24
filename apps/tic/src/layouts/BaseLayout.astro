@@ -96,6 +96,12 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
               >
                 Capacidade
               </a>
+              <a
+                href="/planejador-de-escalas"
+                aria-current={activeNav === 'schedule' ? 'page' : undefined}
+              >
+                Escalas
+              </a>
               <a href="/blog" aria-current={activeNav === 'blog' ? 'page' : undefined}>
                 Blog
               </a>
@@ -117,7 +123,7 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
               satortenet
             </a>
             <p class="tic-footer__meta">
-              Tic · Tempo e planejamento · Horas, Dias, Prazos e Capacidade
+              Tic · Tempo e planejamento · Horas, Dias, Prazos, Capacidade e Escalas
             </p>
           </div>
           <div class="tic-footer__links">
@@ -125,6 +131,7 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
             <a href="/contador-de-dias">Contador de dias</a>
             <a href="/planejador-de-prazos">Planejador de prazos</a>
             <a href="/calculadora-de-capacidade">Capacidade de equipe</a>
+            <a href="/planejador-de-escalas">Escalas de trabalho</a>
             <a href="/blog">Blog</a>
             <a href="/blog/feed.xml">Feed RSS</a>
           </div>

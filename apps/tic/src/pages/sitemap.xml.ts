@@ -7,6 +7,8 @@ export const GET: APIRoute = () => {
     { path: '/calculadora-de-horas', lastmod: '2026-12-24' },
     { path: '/contador-de-dias', lastmod: '2026-12-24' },
     { path: '/planejador-de-prazos', lastmod: '2026-12-24' },
+    { path: '/calculadora-de-capacidade', lastmod: '2026-12-24' },
+    { path: '/planejador-de-escalas', lastmod: '2026-12-24' },
     { path: '/blog', lastmod: '2026-12-24' },
   ];
 

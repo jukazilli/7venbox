@@ -30,9 +30,10 @@
   padding: 0 var(--space-8);
   min-height: var(--header-height);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-6);
+  gap: var(--space-2) var(--space-6);
 }
 
 .tic-brand {
@@ -53,8 +54,9 @@
 
 .tic-header__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-6);
+  gap: 0 var(--space-6);
 }
 
 .tic-header__nav a {
@@ -944,8 +946,16 @@
 /* Mobile adjustments */
 @media (max-width: 767px) {
   .tic-header__inner {
-    padding: 0 var(--space-4);
-    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .tic-header__nav {
+    gap: 0 var(--space-3);
+  }
+
+  .tic-header__nav a {
+    font-size: 0.875rem;
   }
 
   .tic-main {
@@ -1175,6 +1185,8 @@
 }
 
 .sat-search-box__input {
+  width: 100%;
+  min-width: 0;
   padding-left: calc(var(--space-3) + 1.5rem);
 }
 
@@ -1395,6 +1407,10 @@
 }
 
 .sat-wizard__title:focus {
+  outline: none;
+}
+
+.sat-wizard__title:focus-visible {
   outline: 2px solid var(--tic-focus);
   outline-offset: 4px;
   border-radius: 4px;

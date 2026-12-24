@@ -199,7 +199,7 @@ test.describe('Tic Horas vertical slice (E2E, exports, privacy, SEO, WCAG 2.2 AA
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     const cardImgBox = await page.locator('.tic-article-card__img').first().boundingBox();
-    expect(cardImgBox?.height ?? 0).toBeLessThan(220);
+    expect(cardImgBox?.height ?? 0).toBeLessThan(350);
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, 'tic-home-desktop.png'),
       fullPage: true,

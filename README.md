@@ -4,25 +4,29 @@ Repositório do portfólio **satortenet** (`7venbox` é o codinome interno). Mer
 
 ## Estado atual
 
-- **Núcleo público Free 1.0 implementado localmente (3 módulos):**
-  - **1ª fatia — Horas (`T01/T02` + `workhours`):** Horas trabalhadas (1 a 10 dias), Somar e subtrair, Entre horários e Converter horas em `/calculadora-de-horas`, com transferência explícita e opcional (`sessionStorage`) de totais positivos para Prazos (`US-T01-B`).
-  - **2ª fatia — Dias (`T03/T04` + calendário civil versionado):** Contar dias úteis e corridos (extremidades configuráveis, 9 feriados nacionais fixos 2026–2027, dias da semana e bloqueios manuais) e Encontrar uma data em `/contador-de-dias`.
-  - **3ª fatia — Prazos (`T05/T06`):** alocação cronológica por disponibilidade diária/semanal, margem percentual, data limite com folga/déficit e ajustes por data com desfazer em `/planejador-de-prazos`.
-  - **`T15` (transversal):** exportação local sob demanda (CSV UTF-8 BOM `;` com proteção contra formula injection, `.xlsx` real, PDF A4, cópia de resumo e link WhatsApp com fallback honesto).
-  - **Editorial & SEO:** `/`, `/calculadora-de-horas`, `/contador-de-dias`, `/planejador-de-prazos`, `/blog`, `/blog/como-calcular-horas-trabalhadas`, `/blog/diferenca-entre-dias-corridos-e-dias-uteis`, `/blog/como-estimar-prazo-por-horas-disponiveis`, `/blog/feed.xml`, `/sitemap.xml`, `/robots.txt` e `/404`.
+- **5 módulos públicos implementados localmente no Tic:**
+  - **Horas (`T01/T02` + `workhours`):** `/calculadora-de-horas` com transferência opt-in (`sessionStorage`) para Prazos.
+  - **Dias (`T03/T04` + calendário civil versionado):** `/contador-de-dias` (extremidades, 9 feriados nacionais fixos 2026–2027, bloqueios manuais e deslocamento de datas).
+  - **Prazos (`T05/T06`):** `/planejador-de-prazos` (alocação por disponibilidade, margem percentual, ajustes por dia com desfazer e cobertura `2026–2027`).
+  - **Capacidade (`T10/T11`):** `/calculadora-de-capacidade` (capacidade nominal vs ausências vs reserva operacional, comparação A/B e transferência opt-in com Escalas).
+  - **Escalas (`R45/R46` com `WizardShell`):** `/planejador-de-escalas` (assistente acessível em 6 etapas, modos datas especiais / semana / cobertura 24h, pausas fixas ou flexíveis, heurística determinística, fixar/desafixar/desfazer e zero `localStorage` de nomes).
+- **Exportação local (`T15`):** CSV UTF-8 BOM `;` com proteção contra formula injection, `.xlsx` real, PDF A4, cópia e link WhatsApp (lazy-loaded).
+- **Blog editorial padrão BBC reutilizável (`@7venbox/ui`):** `EditorialShowcase` (destaque + secundários + `Para você ler`) e `EditorialBlogDirectory` (busca normalizada e filtro por categoria) aplicados em `/` e `/blog` com 5 artigos completos, `sitemap.xml`, `feed.xml` e `robots.txt`.
+- **Modelagem de Login, Sessão e Tenancy (`ADR-002` + `@7venbox/auth-core`):** contratos OIDC + PKCE (`S256`), cookies host-only `__Host-`, CSRF, isolamento de audiência por produto, RBAC multi-tenant, convites de uso único e DDL Neon PostgreSQL com `ENABLE/FORCE ROW LEVEL SECURITY` (pronto para provisionamento futuro).
 - **Artefatos históricos congelados:** `docs/design/prototypes/` e `docs/design/reference/` não são importados pela aplicação de produção.
-- **Fora do escopo atual:** Capacidade (`T10/T11`), Escalas (Wizard R46), conta única Satortenet, organizações, CMS/painel, MCP, AdSense, DNS, provisionamento Cloudflare/Neon e deploy público.
+- **Fora do escopo provisionado:** Cloudflare Workers/DNS, Neon PostgreSQL ativo, UI pública de login/conta, organizações em produção, CMS/painel, MCP, AdSense e deploy público.
 
 ## Estrutura
 
 ```text
 apps/
-  tic/                    # Astro SSG + island React de Horas + exports locais + blog/SEO
+  tic/                    # Astro SSG + islands React (5 ferramentas) + blog BBC + SEO
 packages/
+  auth-core/              # Contratos OIDC/PKCE, cookies __Host-, RBAC e DDL Neon RLS (ADR-002)
   design-tokens/          # Tokens canônicos R36-R46 (azul Tic #2F5BEA) + Poppins WOFF2 local
-  ui/                     # Primitivas e compostos acessíveis (Button text | icon, Field, Disclosure, ResultSummary, ExportPanel)
-  tic-domain/             # Motor puro tipado (sem DOM/React/rede/storage) + builders de export
-docs/                     # PRDs, contratos, ADR-001, protótipos e referências congeladas
+  ui/                     # Primitivas, EditorialShowcase, EditorialBlogDirectory e WizardShell
+  tic-domain/             # Motores puros tipados: horas, dias, prazos, capacidade e escalas R46
+docs/                     # PRDs, contratos, ADR-001, ADR-002, protótipos e referências congeladas
 ```
 
 ## Requisitos e comandos
@@ -32,19 +36,15 @@ docs/                     # PRDs, contratos, ADR-001, protótipos e referências
 
 ```sh
 pnpm install
-pnpm dev              # Inicia servidor local de desenvolvimento do Tic
+pnpm dev              # Inicia servidor local de desenvolvimento do Tic (porta 4321)
 pnpm check            # format:check + lint + typecheck + test + build
 pnpm test             # Testes unitários/contratos (Vitest)
-pnpm test:e2e         # Testes E2E, downloads reais, responsividade e axe WCAG 2.2 AA (Playwright)
+pnpm test:e2e         # Testes E2E, downloads reais, responsividade e axe WCAG 2.2 AA (porta 4322)
 pnpm test:reference   # Reexecuta os testes históricos de referência R40/R46
 ```
-
-## Variáveis de ambiente
-
-Nenhum segredo ou serviço externo é necessário para executar a alfa local de Horas. Consulte `.env.example`.
 
 ## Limitações conhecidas
 
 - `N=0` usuários reais externos; validação de usabilidade continua pendente.
-- Cálculos aritméticos nominais não substituem apuração de ponto, jornada legal, CLT, acordos coletivos ou folha de pagamento.
-- Nenhuma publicação, DNS ou cobrança está ativa.
+- Cálculos e escalas não substituem apuração de ponto, jornada legal, CLT, acordos coletivos ou folha de pagamento.
+- Nenhuma publicação, DNS, banco de dados remoto ou cobrança está ativa.

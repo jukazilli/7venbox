@@ -124,6 +124,16 @@ export function TicToolSidebar({ activeModule, activeMode, onSelectMode }: TicTo
             <span>Capacidade</span>
           </a>
         )}
+
+        <a
+          className="tic-side__link"
+          href="/planejador-de-escalas"
+          aria-current={activeModule === 'schedule' ? 'page' : undefined}
+          style={{ gap: '0.5rem' }}
+        >
+          <AllowedIcon name="CalendarRange" size={18} />
+          <span>Escalas de trabalho</span>
+        </a>
       </nav>
     </aside>
   );
