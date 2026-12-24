@@ -1,0 +1,2 @@
+# Tic V09 — executable reference
+Run `node domain.test.mjs` (Node, zero dependencies). `domain.mjs` is a pure deterministic specification, embedded in the HTML for evaluation. Production must derive typed domain modules and tests, not import a giant HTML script. Business contract: `docs/product/P1_TIC_RULES_R40.md`. Identity, consent and evaluation contract: `docs/architecture/ACCOUNT_INTEGRATIONS_FEEDBACK_R40.md`.
