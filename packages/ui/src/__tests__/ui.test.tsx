@@ -1,7 +1,16 @@
 import { createDefaultCalendar } from '@7venbox/tic-domain';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Button, CalendarOptions, Disclosure, Field, ResultSummary } from '../index.ts';
+import {
+  Button,
+  CalendarOptions,
+  Disclosure,
+  EditorialBlogDirectory,
+  EditorialShowcase,
+  Field,
+  ResultSummary,
+  type EditorialArticleSummary,
+} from '../index.ts';
 
 describe('UI primitives contracts (UX11, UX12, UX13, UX23)', () => {
   it('renders text-only Button without embedded SVG icons', () => {
@@ -82,5 +91,67 @@ describe('UI primitives contracts (UX11, UX12, UX13, UX23)', () => {
     expect(html).toContain('Adicionar data');
     expect(html).not.toContain('\u2014');
     expect(html).not.toContain('\u2013');
+  });
+
+  it('renders BBC-style EditorialShowcase preserving DOM order (1 lead, 2 secondary, rail)', () => {
+    const sample: EditorialArticleSummary[] = [1, 2, 3, 4, 5].map((n) => ({
+      slug: `artigo-${n}`,
+      href: `/blog/artigo-${n}`,
+      title: `Artigo editorial ${n}`,
+      description: `Resumo do artigo ${n}.`,
+      category: n % 2 === 0 ? 'Dias' : 'Horas',
+      publishedLabel: '24 dez. 2026',
+      coverImage: `/images/artigo-${n}.svg`,
+      coverAlt: `Capa ${n}`,
+    }));
+
+    const html = renderToStaticMarkup(
+      <EditorialShowcase heading="Nosso blog" viewAllHref="/blog" articles={sample} />,
+    );
+    expect(html).toContain('Para você ler');
+    expect(html).toContain('sat-editorial-card--lead');
+    const pos1 = html.indexOf('Artigo editorial 1');
+    const pos2 = html.indexOf('Artigo editorial 2');
+    const pos3 = html.indexOf('Artigo editorial 3');
+    const pos4 = html.indexOf('Artigo editorial 4');
+    const pos5 = html.indexOf('Artigo editorial 5');
+    expect(pos1).toBeGreaterThan(-1);
+    expect(pos1).toBeLessThan(pos2);
+    expect(pos2).toBeLessThan(pos3);
+    expect(pos3).toBeLessThan(pos4);
+    expect(pos4).toBeLessThan(pos5);
+  });
+
+  it('renders EditorialBlogDirectory with accessible search, category pills and aria-live', () => {
+    const sample: EditorialArticleSummary[] = [
+      {
+        slug: 'horas-1',
+        href: '/blog/horas-1',
+        title: 'Como calcular horas',
+        description: 'Guia prático de horas.',
+        category: 'Horas',
+        publishedLabel: '24 dez. 2026',
+        coverImage: '/images/horas.svg',
+        coverAlt: 'Capa horas',
+      },
+      {
+        slug: 'dias-1',
+        href: '/blog/dias-1',
+        title: 'Dias úteis e corridos',
+        description: 'Guia de calendário.',
+        category: 'Dias',
+        publishedLabel: '24 dez. 2026',
+        coverImage: '/images/dias.svg',
+        coverAlt: 'Capa dias',
+      },
+    ];
+
+    const html = renderToStaticMarkup(<EditorialBlogDirectory articles={sample} />);
+    expect(html).toContain('for="sat-blog-search"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('Todos');
+    expect(html).toContain('Horas');
+    expect(html).toContain('Dias');
   });
 });

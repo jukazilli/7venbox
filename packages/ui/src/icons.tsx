@@ -1,17 +1,25 @@
 import type { ComponentType } from 'react';
 import {
+  AlertTriangle,
   CalendarCheck,
   CalendarDays,
+  CalendarRange,
+  Check,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Clock,
   Copy,
   Download,
+  Lock,
   Minus,
   Plus,
+  Search,
   Share2,
   Trash2,
   Undo2,
+  Unlock,
+  Users,
   X,
 } from 'lucide-react';
 
@@ -19,19 +27,27 @@ import {
  * Strict Lucide icon allowlist compliant with UX12 (no decorative Star/Sparkles).
  */
 export type AllowedIconName =
+  | 'AlertTriangle'
   | 'CalendarCheck'
   | 'CalendarDays'
+  | 'CalendarRange'
+  | 'Check'
   | 'X'
   | 'Plus'
   | 'Minus'
   | 'ChevronDown'
   | 'ChevronLeft'
+  | 'ChevronRight'
   | 'Clock'
   | 'Copy'
   | 'Download'
+  | 'Lock'
+  | 'Search'
   | 'Share2'
   | 'Trash2'
-  | 'Undo2';
+  | 'Undo2'
+  | 'Unlock'
+  | 'Users';
 
 interface IconProps {
   readonly className?: string;
@@ -41,19 +57,27 @@ interface IconProps {
 }
 
 const ICON_MAP: Record<AllowedIconName, ComponentType<IconProps>> = {
+  AlertTriangle,
   CalendarCheck,
   CalendarDays,
+  CalendarRange,
+  Check,
   X,
   Plus,
   Minus,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Clock,
   Copy,
   Download,
+  Lock,
+  Search,
   Share2,
   Trash2,
   Undo2,
+  Unlock,
+  Users,
 };
 
 export interface AllowedIconProps {
