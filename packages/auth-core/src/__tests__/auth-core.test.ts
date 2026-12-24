@@ -1,0 +1,193 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  AuthDomainError,
+  assertPersonalActivityOwner,
+  buildClearHostOnlySessionCookie,
+  buildHostOnlySessionCookie,
+  canConsumeInvite,
+  canPerformOrgAction,
+  createPkcePair,
+  evaluateSessionState,
+  generateOpaqueToken,
+  hashOpaqueToken,
+  validateCsrfOrigin,
+  validateReturnTo,
+  verifyPkceChallenge,
+  type InviteRecord,
+  type ProductSession,
+  type TenantMembership,
+} from '../index.ts';
+
+describe('auth-core security, sessions, RBAC and Neon RLS DDL (ADR-002)', () => {
+  const allowedOrigins = ['https://tic.satortenet.com', 'https://conta.satortenet.com'];
+
+  it('creates and verifies PKCE S256 pairs and hashes opaque tokens', async () => {
+    const pair = await createPkcePair();
+    expect(pair.codeChallengeMethod).toBe('S256');
+    expect(await verifyPkceChallenge(pair.codeVerifier, pair.codeChallenge)).toBe(true);
+    expect(await verifyPkceChallenge('x'.repeat(43), pair.codeChallenge)).toBe(false);
+
+    const token = generateOpaqueToken(32);
+    const hash = await hashOpaqueToken(token);
+    expect(hash.length).toBeGreaterThanOrEqual(43);
+    expect(hash).not.toBe(token);
+  });
+
+  it('prevents open redirects in return_to validation', () => {
+    expect(validateReturnTo('/minhas-atividades', allowedOrigins)).toBe('/minhas-atividades');
+    expect(
+      validateReturnTo('https://tic.satortenet.com/planejador-de-prazos', allowedOrigins),
+    ).toBe('https://tic.satortenet.com/planejador-de-prazos');
+    expect(validateReturnTo('https://evil.example/phish', allowedOrigins)).toBe('/');
+    expect(validateReturnTo('//evil.example/phish', allowedOrigins)).toBe('/');
+    expect(validateReturnTo('javascript:alert(1)', allowedOrigins)).toBe('/');
+    expect(validateReturnTo('https://tic.satortenet.com\\@evil.example', allowedOrigins)).toBe('/');
+  });
+
+  it('builds strict __Host- host-only cookies without Domain attribute', () => {
+    const token = generateOpaqueToken(32);
+    const cookie = buildHostOnlySessionCookie(token, 3600);
+    expect(cookie).toContain('__Host-satortenet_session=');
+    expect(cookie).toContain('Path=/');
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('Secure');
+    expect(cookie).toContain('SameSite=Lax');
+    expect(cookie).not.toMatch(/Domain=/i);
+
+    const clearCookie = buildClearHostOnlySessionCookie();
+    expect(clearCookie).toContain('Max-Age=0');
+    expect(clearCookie).not.toMatch(/Domain=/i);
+
+    expect(() => buildHostOnlySessionCookie('short', 3600)).toThrow(AuthDomainError);
+    expect(() => buildHostOnlySessionCookie(token, 3600, 'satortenet_session')).toThrow(
+      AuthDomainError,
+    );
+  });
+
+  it('validates CSRF origins and Sec-Fetch-Site headers', () => {
+    expect(validateCsrfOrigin('https://tic.satortenet.com', allowedOrigins, 'same-origin')).toBe(
+      true,
+    );
+    expect(validateCsrfOrigin('https://evil.example', allowedOrigins, 'same-origin')).toBe(false);
+    expect(validateCsrfOrigin('https://tic.satortenet.com', allowedOrigins, 'cross-site')).toBe(
+      false,
+    );
+    expect(validateCsrfOrigin(null, allowedOrigins, 'same-origin')).toBe(false);
+  });
+
+  it('evaluates session audience, revocation and expiration strictly', () => {
+    const base: ProductSession = {
+      id: 'sess-1',
+      userId: 'user-1',
+      productId: 'tic',
+      tokenHash: 'h'.repeat(43),
+      issuedAtIso: '2026-12-24T12:00:00Z',
+      expiresAtIso: '2026-12-24T14:00:00Z',
+      revokedAtIso: null,
+    };
+
+    expect(evaluateSessionState(null, 'tic', '2026-12-24T13:00:00Z')).toBe('anonymous');
+    expect(evaluateSessionState(base, 'tic', '2026-12-24T13:00:00Z')).toBe('authenticated');
+    expect(evaluateSessionState(base, 'festi', '2026-12-24T13:00:00Z')).toBe('wrong_audience');
+    expect(evaluateSessionState(base, 'painel', '2026-12-24T13:00:00Z')).toBe('wrong_audience');
+    expect(evaluateSessionState(base, 'tic', '2026-12-24T15:00:00Z')).toBe('expired');
+    expect(
+      evaluateSessionState(
+        { ...base, revokedAtIso: '2026-12-24T12:30:00Z' },
+        'tic',
+        '2026-12-24T13:00:00Z',
+      ),
+    ).toBe('revoked');
+  });
+
+  it('enforces cross-tenant RBAC and personal activity ownership', () => {
+    const owner: TenantMembership = {
+      orgId: 'org-a',
+      userId: 'u1',
+      role: 'owner',
+      status: 'active',
+    };
+    const admin: TenantMembership = {
+      orgId: 'org-a',
+      userId: 'u2',
+      role: 'admin',
+      status: 'active',
+    };
+    const member: TenantMembership = {
+      orgId: 'org-a',
+      userId: 'u3',
+      role: 'member',
+      status: 'active',
+    };
+    const revokedAdmin: TenantMembership = { ...admin, status: 'revoked' };
+
+    expect(canPerformOrgAction(owner, 'org-a', 'org:manage_billing')).toBe(true);
+    expect(canPerformOrgAction(owner, 'org-b', 'org:manage_billing')).toBe(false);
+    expect(canPerformOrgAction(admin, 'org-a', 'org:publish_schedule')).toBe(true);
+    expect(canPerformOrgAction(admin, 'org-a', 'org:manage_billing')).toBe(false);
+    expect(canPerformOrgAction(admin, 'org-a', 'org:transfer_ownership')).toBe(false);
+    expect(canPerformOrgAction(member, 'org-a', 'org:read_published_schedule')).toBe(true);
+    expect(canPerformOrgAction(member, 'org-a', 'org:read_draft_schedule')).toBe(false);
+    expect(canPerformOrgAction(revokedAdmin, 'org-a', 'org:publish_schedule')).toBe(false);
+
+    expect(() => assertPersonalActivityOwner('u1', 'u1')).not.toThrow();
+    expect(() => assertPersonalActivityOwner('u1', 'u2')).toThrow(AuthDomainError);
+  });
+
+  it('validates single-use organization invites with verified email', () => {
+    const invite: InviteRecord = {
+      id: 'inv-1',
+      orgId: 'org-a',
+      email: 'Pessoa@Exemplo.invalid',
+      role: 'member',
+      tokenHash: 't'.repeat(43),
+      status: 'pending',
+      expiresAtIso: '2026-12-31T00:00:00Z',
+      invitedByUserId: 'u1',
+    };
+
+    expect(
+      canConsumeInvite(invite, 'pessoa@exemplo.invalid', true, '2026-12-25T00:00:00Z'),
+    ).toEqual({
+      allowed: true,
+      reason: null,
+    });
+    expect(
+      canConsumeInvite(invite, 'pessoa@exemplo.invalid', false, '2026-12-25T00:00:00Z').allowed,
+    ).toBe(false);
+    expect(
+      canConsumeInvite(invite, 'outra@exemplo.invalid', true, '2026-12-25T00:00:00Z').allowed,
+    ).toBe(false);
+    expect(
+      canConsumeInvite(invite, 'pessoa@exemplo.invalid', true, '2027-01-02T00:00:00Z').allowed,
+    ).toBe(false);
+    expect(
+      canConsumeInvite(
+        { ...invite, status: 'revoked' },
+        'pessoa@exemplo.invalid',
+        true,
+        '2026-12-25T00:00:00Z',
+      ).allowed,
+    ).toBe(false);
+  });
+
+  it('ships Neon PostgreSQL DDL with FORCE ROW LEVEL SECURITY and no Supabase references', () => {
+    const sqlPath = path.resolve(
+      process.cwd(),
+      'packages/auth-core/sql/001_identity_session_tenancy.sql',
+    );
+    const sql = fs.readFileSync(sqlPath, 'utf8');
+    expect(sql).toContain('ENABLE ROW LEVEL SECURITY');
+    expect(sql).toContain('FORCE ROW LEVEL SECURITY');
+    expect(sql).toContain("current_setting('app.current_user_id', true)");
+    expect(sql).toContain("current_setting('app.current_org_id', true)");
+    expect(sql).toContain('UNIQUE (product_id, tool_id, actor_key)');
+    const sqlWithoutComments = sql
+      .split(/\r?\n/)
+      .filter((line) => !line.trimStart().startsWith('--'))
+      .join('\n');
+    expect(sqlWithoutComments.toLowerCase()).not.toContain('supabase');
+  });
+});

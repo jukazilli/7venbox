@@ -1,0 +1,37 @@
+export {
+  assertPersonalActivityOwner,
+  canConsumeInvite,
+  canPerformOrgAction,
+  evaluateSessionState,
+  type InviteAcceptanceResult,
+} from './authorization.ts';
+export {
+  AuthDomainError,
+  HOST_ONLY_SESSION_COOKIE_NAME,
+  buildClearHostOnlySessionCookie,
+  buildHostOnlySessionCookie,
+  createPkcePair,
+  generateOpaqueToken,
+  hashOpaqueToken,
+  validateCsrfOrigin,
+  validateReturnTo,
+  verifyPkceChallenge,
+  type AuthDomainErrorCode,
+  type PkcePair,
+} from './security.ts';
+export type {
+  AuditEventInput,
+  AuthUser,
+  IntegrationGrant,
+  InviteRecord,
+  InviteStatus,
+  MembershipStatus,
+  OidcProviderConfig,
+  OrgAction,
+  OrgRole,
+  ProductId,
+  ProductSession,
+  SessionRepositoryPort,
+  SessionState,
+  TenantMembership,
+} from './types.ts';
