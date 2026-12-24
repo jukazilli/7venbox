@@ -71,6 +71,20 @@ export {
   type WeeklyMinutesProfile,
 } from './deadline.ts';
 export {
+  MAX_CAPACITY_MINUTES,
+  MAX_GROUP_PEOPLE,
+  MAX_PERSON_WEEK_MINUTES,
+  calculateCapacity,
+  calculateGroupAvailability,
+  compareCapacityScenarios,
+  type CapacityInput,
+  type CapacityResult,
+  type CompareCapacityInput,
+  type CompareCapacityResult,
+  type GroupAvailabilityInput,
+  type GroupAvailabilityResult,
+} from './capacity.ts';
+export {
   RULE_VERSION,
   buildCsvContent,
   buildPlainTextSummary,
