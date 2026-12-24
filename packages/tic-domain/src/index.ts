@@ -62,6 +62,15 @@ export {
   type ShiftKind,
 } from './days.ts';
 export {
+  MAX_EFFORT_MINUTES,
+  calculateDeadline,
+  type CalculateDeadlineInput,
+  type CalculateDeadlineResult,
+  type DayOverride,
+  type DeadlineAllocationRow,
+  type WeeklyMinutesProfile,
+} from './deadline.ts';
+export {
   RULE_VERSION,
   buildCsvContent,
   buildPlainTextSummary,

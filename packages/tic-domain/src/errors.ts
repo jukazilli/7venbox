@@ -13,7 +13,9 @@ export type DomainErrorCode =
   | 'DATE_RANGE_TOO_LONG'
   | 'HOLIDAY_COVERAGE_UNAVAILABLE'
   | 'NO_USEFUL_WEEKDAY'
-  | 'SHIFT_HORIZON_EXCEEDED';
+  | 'SHIFT_HORIZON_EXCEEDED'
+  | 'CLOSED_DAY_OVERRIDE_REQUIRED'
+  | 'INVALID_DEADLINE_INPUT';
 
 export class DomainError extends Error {
   public readonly code: DomainErrorCode;
