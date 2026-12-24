@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Cobertura 24 horas dividida em três turnos de 8 horas com duas pessoas simultâneas">
+  <rect width="1600" height="900" fill="#F7F7F8" />
+  <rect x="190" y="130" width="1220" height="640" rx="28" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="3" />
+  <text x="262" y="220" font-family="Poppins, Arial, sans-serif" font-size="38" font-weight="600" fill="#18181B">tic.</text>
+  <text x="262" y="294" font-family="Poppins, Arial, sans-serif" font-size="34" font-weight="600" fill="#18181B">Cobertura 24h sem lacunas (2 simultâneas)</text>
+
+  <rect x="262" y="366" width="340" height="190" rx="18" fill="#EEF2FF" stroke="#2F5BEA" stroke-width="3" />
+  <text x="298" y="428" font-family="Poppins, Arial, sans-serif" font-size="26" font-weight="600" fill="#2F5BEA">00:00 às 08:00</text>
+  <text x="298" y="478" font-family="Poppins, Arial, sans-serif" font-size="22" fill="#18181B">Pausa flexível 1h</text>
+  <text x="298" y="520" font-family="Poppins, Arial, sans-serif" font-size="22" font-weight="600" fill="#236B45">Coberto · 2 pessoas</text>
+
+  <rect x="630" y="366" width="340" height="190" rx="18" fill="#2F5BEA" />
+  <text x="666" y="428" font-family="Poppins, Arial, sans-serif" font-size="26" font-weight="600" fill="#FFFFFF">08:00 às 16:00</text>
+  <text x="666" y="478" font-family="Poppins, Arial, sans-serif" font-size="22" fill="#EEF2FF">Pausa flexível 1h</text>
+  <text x="666" y="520" font-family="Poppins, Arial, sans-serif" font-size="22" font-weight="600" fill="#FFFFFF">Coberto · 2 pessoas</text>
+
+  <rect x="998" y="366" width="340" height="190" rx="18" fill="#EEF2FF" stroke="#2F5BEA" stroke-width="3" />
+  <text x="1034" y="428" font-family="Poppins, Arial, sans-serif" font-size="26" font-weight="600" fill="#2F5BEA">16:00 às 00:00</text>
+  <text x="1034" y="478" font-family="Poppins, Arial, sans-serif" font-size="22" fill="#18181B">Pausa flexível 1h</text>
+  <text x="1034" y="520" font-family="Poppins, Arial, sans-serif" font-size="22" font-weight="600" fill="#236B45">Coberto · 2 pessoas</text>
+
+  <rect x="262" y="616" width="1076" height="84" rx="16" fill="#E8F5ED" />
+  <text x="304" y="669" font-family="Poppins, Arial, sans-serif" font-size="28" font-weight="600" fill="#236B45">10 pessoas · 70h líquidas · 0 min de déficit</text>
+</svg>

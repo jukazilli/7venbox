@@ -19,6 +19,24 @@ export const SITE_URL = 'https://tic.satortenet.com';
 
 export const ARTICLES: readonly ArticleMetadata[] = [
   {
+    slug: 'como-organizar-escala-de-trabalho-sem-lacunas',
+    title: 'Como organizar escalas de trabalho e cobertura 24h sem lacunas',
+    description:
+      'Entenda como combinar disponibilidade, pausas flexíveis e regras de descanso para evitar horários descobertos em datas especiais e turnos.',
+    category: 'Escalas',
+    author: 'Redação Tic',
+    reviewer: 'Revisão editorial Tic',
+    publishedAtIso: '2026-12-24',
+    updatedAtIso: '2026-12-24',
+    publishedLabel: '24 dez. 2026',
+    coverImage: '/images/como-organizar-escala-de-trabalho-sem-lacunas.svg',
+    coverAlt:
+      'Ilustração editorial mostrando cobertura de 24 horas em três turnos de 8 horas com pausas flexíveis e duas pessoas simultâneas.',
+    coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
+    ctaHref: '/planejador-de-escalas',
+    ctaLabel: 'Abrir planejador de escalas',
+  },
+  {
     slug: 'capacidade-de-equipe-horas-necessarias-e-disponiveis',
     title: 'Capacidade de equipe: horas necessárias, ausências e saldo efetivo',
     description:

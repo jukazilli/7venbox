@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ARTICLES, SITE_URL } from '../../content/articles.ts';
+
+const article = ARTICLES.find(
+  (item) => item.slug === 'como-organizar-escala-de-trabalho-sem-lacunas',
+);
+if (!article) {
+  throw new Error('Artigo de escalas não encontrado.');
+}
+
+const articleUrl = `${SITE_URL}/blog/${article.slug}`;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    image: [`${SITE_URL}${article.coverImage}`],
+    datePublished: article.publishedAtIso,
+    dateModified: article.updatedAtIso,
+    author: { '@type': 'Organization', name: article.author },
+    publisher: { '@type': 'Organization', name: 'satortenet', url: SITE_URL },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
+    inLanguage: 'pt-BR',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+      { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${article.title} | Tic`}
+  description={article.description}
+  canonicalPath={`/blog/${article.slug}`}
+  ogType="article"
+  ogImage={article.coverImage}
+  activeNav="blog"
+  jsonLd={jsonLd}
+>
+  <article class="tic-reading">
+    <nav class="tic-breadcrumb" aria-label="Caminho de navegação">
+      <a href="/blog">Blog</a>
+      <span aria-hidden="true">/</span>
+      <span>{article.category}</span>
+    </nav>
+
+    <h1 class="tic-h1">{article.title}</h1>
+    <p class="tic-article-meta">
+      {article.author} · {article.reviewer} · Publicado em{' '}
+      <time datetime={article.publishedAtIso}>{article.publishedLabel}</time>
+    </p>
+
+    <img
+      class="tic-article-cover"
+      src={article.coverImage}
+      alt={article.coverAlt}
+      width="1600"
+      height="900"
+    />
+    <p class="tic-article-caption">{article.coverRights}</p>
+
+    <div class="tic-article-body">
+      <p>
+        Uma escala pode somar o número exato de horas da semana e ainda deixar períodos inteiros sem
+        ninguém presente. Organizar turnos sem lacunas exige olhar para disponibilidade, pausas e
+        simultaneidade ao mesmo tempo.
+      </p>
+
+      <h2>1. Comece pelo formato e pelas datas</h2>
+      <p>
+        Em datas especiais (como vésperas e feriados), a prioridade costuma ser o rodízio entre
+        datas seguidas. Na semana de trabalho, modelos como 5x2 ou 12x36 impõem limites claros de
+        dias e descanso mínimo. Já em cobertura por turnos, o foco é manter um número mínimo de
+        pessoas ativas em cada faixa horária.
+      </p>
+
+      <h2>2. Pausas fixas vs flexíveis</h2>
+      <p>
+        Quando duas pessoas saem juntas para uma pausa fixa de 1 hora, a faixa fica descoberta se
+        não houver substituição. Com pausas flexíveis em uma janela ampla, o planejador pode
+        escalonar o descanso e manter a cobertura contínua.
+      </p>
+
+      <h2>3. Fixar escolhas antes de recalcular</h2>
+      <p>
+        Ajustar uma única pessoa não deveria desmontar o restante da equipe. Fixar atribuições
+        confirmadas permite recalcular apenas as vagas livres, mantendo transparência sobre o que
+        foi alterado.
+      </p>
+
+      <h2>Limites deste guia</h2>
+      <p>
+        Os exemplos e regras do planejador são referências operacionais de planejamento e não
+        substituem análise trabalhista, convenção coletiva ou orientação jurídica.
+      </p>
+
+      <div class="tic-article-cta">
+        <p><strong>Quer montar sua escala passo a passo?</strong></p>
+        <p>Use o assistente guiado para datas especiais, semana 5x2 ou cobertura 24 horas.</p>
+        <a class="tic-btn tic-btn--primary" href={article.ctaHref}>{article.ctaLabel}</a>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ScheduleWizardApp } from '../components/ScheduleWizardApp.tsx';
+---
+
+<BaseLayout
+  title="Planejador de escalas de trabalho | Tic"
+  description="Monte escalas para datas especiais, semana de trabalho ou cobertura 24h com regras de descanso, pausas e ajuste manual em etapas guiadas."
+  canonicalPath="/planejador-de-escalas"
+  activeNav="schedule"
+  hideChrome={true}
+>
+  <ScheduleWizardApp client:load />
+
+  <section
+    class="tic-method"
+    style="max-width: 68rem; margin: 0 auto; padding: var(--space-8) var(--space-6) var(--space-12);"
+    aria-labelledby="schedule-method-heading"
+  >
+    <h2 id="schedule-method-heading" class="tic-h2">Como o planejador de escalas funciona</h2>
+    <p>
+      O assistente em 6 etapas organiza datas, jornadas, disponibilidade da equipe e regras de
+      descanso em memória, sem salvar nomes em cookies ou armazenamento local do navegador.
+    </p>
+    <ul>
+      <li>
+        <strong>Modos:</strong> datas especiais (feriados/eventos), semana de trabalho (5x2, 12x36,
+        4x2, 2x2 ou livre) e cobertura por turnos com validação de pessoas simultâneas.
+      </li>
+      <li>
+        <strong>Motor determinístico:</strong> utiliza heurística limitada para balancear carga e
+        respeitar limites; não garante solução ótima nem certificação trabalhista.
+      </li>
+      <li>
+        <strong>Revisão e ajustes:</strong> você pode fixar pessoas, remover atribuições com opção
+        de desfazer e recalcular preservando as escolhas fixadas.
+      </li>
+    </ul>
+    <p>
+      Quer entender como evitar lacunas por faixa de horário?{' '}
+      <a href="/blog/como-organizar-escala-de-trabalho-sem-lacunas"
+        >Leia o guia sobre organização de escalas</a
+      >.
+    </p>
+  </section>
+</BaseLayout>
