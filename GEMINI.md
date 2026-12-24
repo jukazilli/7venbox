@@ -2,7 +2,10 @@
 
 **23/12/2026. Obrigatório no contexto deste repositório.** O proprietário definiu em [R18](docs/research/rodada-18/README.md) que ChatGPT prepara UX, documentação e protótipo visual; Juliano aprova e Gemini implementa produto funcional somente após autorização. O HTML aprovado é referência visual/navegação/estados com mocks, nunca código de produção. Não comece pela geração de código.
 
-## R42 — discovery pendente de aprovação
+## R43 — candidato atual para escalas
+Juliano autorizou a direção R42 para protótipo. Ler [R43](docs/research/rodada-43/README.md), [contrato](docs/product/P1_TIC_SCHEDULE_R43.md), [HTML V11](docs/design/prototypes/tic/v11/MANIFEST.md) e [motor e testes](docs/design/reference/tic/v11/schedule.mjs). Portar sem copiar o HTML monolítico quando houver autorização de produto; solver heurístico de referência, sem garantia ótima e sem certificação jurídica. Nenhuma autorização de produção ou dependência nova; G3/G4 pendentes.
+
+## R42 — discovery histórico
 Ler [R42](docs/research/rodada-42/README.md) antes de qualquer evolução de escalas. Não implementar ainda: proposta de configuração adaptativa, replicação seletiva, modos de operação independentes dos ciclos individuais, oráculos 24/31 e cobertura de 24h, validação temporal e investigação open source. Não assumir que solver ou biblioteca são aprovados; manter R40/R41 e gates até decisão do proprietário.
 
 ## R41 — candidato UX atual
