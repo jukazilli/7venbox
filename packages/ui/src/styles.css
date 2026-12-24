@@ -857,6 +857,56 @@
   }
 }
 
+/* Variable weekly hours grid & explicit opt-in handoff banner (Prazos T05/T06) */
+.tic-weekly-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.tic-handoff-banner {
+  background: var(--tic-soft);
+  border: 1px solid var(--tic-accent);
+  border-radius: var(--radius-surface);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tic-handoff-banner__text {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--tic-text);
+}
+
+.tic-handoff-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.tic-override-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tic-override-list__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-field);
+  background: var(--tic-bg);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (min-width: 1080px) {
   .tic-workspace {
     grid-template-columns: 14.5rem minmax(0, 1fr);
