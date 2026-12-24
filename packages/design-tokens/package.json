@@ -1,0 +1,13 @@
+{
+  "name": "@7venbox/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./fonts.css": "./fonts.css"
+  },
+  "dependencies": {
+    "@fontsource/poppins": "^5.2.8"
+  }
+}

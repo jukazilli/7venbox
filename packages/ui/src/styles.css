@@ -1,0 +1,828 @@
+/* Shared Tic / Satortenet UI primitives and layout styles (ADR-001, UX01-UX29). */
+
+.tic-skip {
+  position: absolute;
+  left: var(--space-3);
+  top: -120px;
+  background: var(--tic-surface);
+  color: var(--tic-text);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--tic-border);
+  border-radius: var(--radius-button);
+  z-index: 100;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tic-skip:focus {
+  top: var(--space-2);
+}
+
+/* Header & footer shell */
+.tic-header {
+  background: var(--tic-surface);
+  border-bottom: 1px solid var(--tic-line);
+}
+
+.tic-header__inner {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 0 var(--space-8);
+  min-height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.tic-brand {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.07em;
+  text-decoration: none;
+  color: var(--tic-text);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tic-brand__dot {
+  color: var(--tic-accent);
+}
+
+.tic-header__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.tic-header__nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--tic-muted);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--motion-ease);
+}
+
+.tic-header__nav a[aria-current='page'] {
+  color: var(--tic-accent);
+  font-weight: 600;
+}
+
+.tic-header__nav a[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--tic-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tic-header__nav a:hover {
+    color: var(--tic-accent);
+  }
+}
+
+.tic-main {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-8) var(--space-16);
+  min-height: 60vh;
+}
+
+.tic-footer {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-8) var(--space-10);
+  border-top: 1px solid var(--tic-line);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.tic-footer__brand {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--tic-text);
+  text-decoration: none;
+}
+
+.tic-footer__meta {
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+  margin-top: var(--space-1);
+}
+
+.tic-footer__links {
+  display: flex;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+}
+
+.tic-footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  font-size: 0.875rem;
+  color: var(--tic-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tic-footer__links a:hover {
+    color: var(--tic-accent);
+  }
+}
+
+/* Typography helpers */
+.tic-h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--tic-text);
+}
+
+.tic-h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--tic-text);
+}
+
+.tic-h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--tic-text);
+}
+
+.tic-muted {
+  color: var(--tic-muted);
+}
+
+/* Buttons (UX11: strictly text-only or icon-only) */
+.tic-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) var(--motion-ease),
+    border-color var(--motion-feedback) var(--motion-ease),
+    color var(--motion-feedback) var(--motion-ease);
+}
+
+.tic-btn--primary {
+  background-color: var(--tic-accent);
+  color: var(--sn-white);
+}
+
+.tic-btn--primary:active:not(:disabled) {
+  background-color: var(--tic-pressed);
+}
+
+.tic-btn--secondary {
+  background-color: var(--tic-surface);
+  color: var(--tic-accent);
+  border-color: var(--tic-border);
+}
+
+.tic-btn--secondary:active:not(:disabled) {
+  background-color: var(--tic-soft);
+}
+
+.tic-btn--tertiary {
+  background-color: transparent;
+  color: var(--tic-accent);
+  padding: 0.625rem 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tic-btn--danger {
+  background-color: var(--tic-error);
+  color: var(--sn-white);
+}
+
+.tic-btn--icon {
+  width: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding: 0;
+  border-color: var(--tic-line);
+  background-color: var(--tic-surface);
+  color: var(--tic-muted);
+}
+
+.tic-btn--full {
+  width: 100%;
+}
+
+.tic-btn:disabled {
+  background-color: var(--tic-disabled-bg);
+  color: var(--tic-disabled-text);
+  border-color: var(--tic-line);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tic-btn--primary:hover:not(:disabled) {
+    background-color: var(--tic-hover);
+  }
+
+  .tic-btn--secondary:hover:not(:disabled) {
+    background-color: var(--tic-soft);
+    border-color: var(--tic-accent);
+  }
+
+  .tic-btn--tertiary:hover:not(:disabled) {
+    color: var(--tic-hover);
+  }
+
+  .tic-btn--icon:hover:not(:disabled) {
+    background-color: var(--tic-soft);
+    color: var(--tic-accent);
+    border-color: var(--tic-accent);
+  }
+}
+
+/* Fields */
+.tic-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tic-field--compact .tic-field__label {
+  font-size: 0.8125rem;
+}
+
+.tic-field__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--tic-text);
+}
+
+.tic-field__unit {
+  font-weight: 400;
+  color: var(--tic-muted);
+}
+
+.tic-field__input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--tic-border);
+  border-radius: var(--radius-field);
+  background-color: var(--tic-surface);
+  color: var(--tic-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tic-field__input--invalid {
+  border-color: var(--tic-error);
+  background-color: var(--tic-error-bg);
+}
+
+.tic-field__hint {
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+}
+
+.tic-field__error {
+  font-size: 0.8125rem;
+  color: var(--tic-error);
+  font-weight: 500;
+}
+
+.tic-select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--tic-border);
+  border-radius: var(--radius-field);
+  background-color: var(--tic-surface);
+  color: var(--tic-text);
+}
+
+.tic-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  font-size: 0.875rem;
+  color: var(--tic-text);
+  cursor: pointer;
+}
+
+.tic-check input[type='checkbox'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--tic-accent);
+  cursor: pointer;
+}
+
+/* Disclosure (native details + Lucide ChevronDown) */
+.tic-disclosure {
+  border-top: 1px solid var(--tic-line);
+  margin-top: var(--space-4);
+}
+
+.tic-disclosure__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-target-min);
+  padding: var(--space-3) 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--tic-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.tic-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.tic-disclosure__chevron {
+  flex: none;
+  color: var(--tic-muted);
+  transition: transform var(--motion-disclosure) var(--motion-ease);
+}
+
+.tic-disclosure[open] > .tic-disclosure__summary .tic-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+.tic-disclosure__body {
+  padding-bottom: var(--space-4);
+}
+
+/* Result summary (dominant answer) */
+.tic-result {
+  background: var(--tic-surface);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-surface);
+  padding: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.tic-result__label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--tic-muted);
+}
+
+.tic-result__value {
+  font-size: 3rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--tic-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tic-result__context {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--tic-muted);
+}
+
+.tic-result__actions {
+  margin-top: var(--space-4);
+}
+
+.tic-facts {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tic-facts__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--tic-line);
+}
+
+.tic-facts__row:last-child {
+  border-bottom: 0;
+}
+
+.tic-facts__row dt {
+  font-size: 0.875rem;
+  color: var(--tic-muted);
+}
+
+.tic-facts__row dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Export panel */
+.tic-export {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tic-export__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tic-export__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+}
+
+.tic-status {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-field);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.tic-status--success {
+  background: var(--tic-success-bg);
+  color: var(--tic-success);
+}
+
+.tic-status--error {
+  background: var(--tic-error-bg);
+  color: var(--tic-error);
+}
+
+.tic-status--neutral {
+  background: var(--tic-soft);
+  color: var(--tic-text);
+}
+
+/* Tool workspace layout (Tic V13 R41 sidebar on desktop >= 1080px, mode strip on mobile) */
+.tic-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.tic-side {
+  display: none;
+}
+
+.tic-side__heading {
+  margin: 0 0 var(--space-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tic-muted);
+}
+
+.tic-side__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tic-side__group-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tic-text);
+}
+
+.tic-side__subnav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-2);
+}
+
+.tic-side__link {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-field);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--tic-muted);
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tic-side__link[aria-current='page'] {
+  background: var(--tic-soft);
+  color: var(--tic-accent);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tic-side__link:hover {
+    background: var(--tic-soft);
+    color: var(--tic-accent);
+  }
+}
+
+.tic-mobile-modes {
+  margin-top: var(--space-4);
+}
+
+.tic-mode-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tic-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--tic-line);
+  background: var(--tic-surface);
+  color: var(--tic-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tic-mode-pill[aria-current='page'] {
+  background: var(--tic-soft);
+  border-color: var(--tic-accent);
+  color: var(--tic-accent);
+  font-weight: 600;
+}
+
+.tic-tool-shell {
+  max-width: 44rem;
+  min-width: 0;
+}
+
+.tic-tool-shell--wide {
+  max-width: 54rem;
+}
+
+.tic-tool-head {
+  margin-bottom: var(--space-6);
+}
+
+.tic-tool-head__question {
+  margin: var(--space-2) 0 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--tic-muted);
+}
+
+.tic-form-surface {
+  background: var(--tic-surface);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-surface);
+  padding: var(--space-6);
+}
+
+.tic-form-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tic-field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.tic-field-triple {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.tic-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.tic-utility-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tic-line);
+}
+
+.tic-limit-note {
+  margin: var(--space-3) 0 0;
+  font-size: 0.875rem;
+  color: var(--tic-warning);
+}
+
+.tic-premise {
+  margin: var(--space-4) 0 0;
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+}
+
+/* Multi-day workhours rows */
+.tic-work-rows {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tic-work-columns {
+  display: none;
+}
+
+.tic-work-row {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tic-work-row--multi {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tic-line);
+}
+
+.tic-work-row__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tic-work-row__total {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tic-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sum/subtract duration rows */
+.tic-sum-row {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1fr) var(--touch-target-min);
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.tic-sum-row--first {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--touch-target-min);
+}
+
+/* Bidirectional mode switch */
+.tic-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  background: var(--tic-soft);
+  padding: var(--space-1);
+  border-radius: 0.75rem;
+  margin-bottom: var(--space-4);
+}
+
+.tic-segmented__item {
+  flex: 1 1 12rem;
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--tic-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tic-segmented__item[aria-pressed='true'] {
+  background: var(--tic-surface);
+  border-color: var(--tic-line);
+  color: var(--tic-accent);
+  font-weight: 600;
+}
+
+@media (min-width: 1080px) {
+  .tic-workspace {
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    gap: var(--space-10);
+  }
+
+  .tic-side {
+    display: block;
+    position: sticky;
+    top: var(--space-6);
+  }
+
+  .tic-mobile-modes {
+    display: none;
+  }
+
+  .tic-work-columns {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) 5.5rem var(--touch-target-min);
+    gap: var(--space-3);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--tic-muted);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--tic-line);
+  }
+
+  .tic-work-columns__fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
+/* Mobile adjustments */
+@media (max-width: 767px) {
+  .tic-header__inner {
+    padding: 0 var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .tic-main {
+    padding: var(--space-8) var(--space-4) var(--space-12);
+  }
+
+  .tic-footer {
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+
+  .tic-h1 {
+    font-size: 1.75rem;
+  }
+
+  .tic-form-surface,
+  .tic-result {
+    padding: var(--space-4);
+  }
+
+  .tic-result__value {
+    font-size: 2.25rem;
+  }
+
+  .tic-field-pair,
+  .tic-field-triple {
+    grid-template-columns: 1fr;
+  }
+
+  .tic-sum-row,
+  .tic-sum-row--first {
+    grid-template-columns: 1fr 1fr;
+  }
+}
