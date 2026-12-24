@@ -4,13 +4,14 @@ Repositório do portfólio **satortenet** (`7venbox` é o codinome interno). Mer
 
 ## Estado atual
 
-- **Fatias implementadas localmente:**
-  - **1ª fatia — Horas (`T01/T02` + `workhours`):** Horas trabalhadas (1 a 10 dias), Somar e subtrair, Entre horários e Converter horas em `/calculadora-de-horas`.
+- **Núcleo público Free 1.0 implementado localmente (3 módulos):**
+  - **1ª fatia — Horas (`T01/T02` + `workhours`):** Horas trabalhadas (1 a 10 dias), Somar e subtrair, Entre horários e Converter horas em `/calculadora-de-horas`, com transferência explícita e opcional (`sessionStorage`) de totais positivos para Prazos (`US-T01-B`).
   - **2ª fatia — Dias (`T03/T04` + calendário civil versionado):** Contar dias úteis e corridos (extremidades configuráveis, 9 feriados nacionais fixos 2026–2027, dias da semana e bloqueios manuais) e Encontrar uma data em `/contador-de-dias`.
+  - **3ª fatia — Prazos (`T05/T06`):** alocação cronológica por disponibilidade diária/semanal, margem percentual, data limite com folga/déficit e ajustes por data com desfazer em `/planejador-de-prazos`.
   - **`T15` (transversal):** exportação local sob demanda (CSV UTF-8 BOM `;` com proteção contra formula injection, `.xlsx` real, PDF A4, cópia de resumo e link WhatsApp com fallback honesto).
-  - **Editorial & SEO:** `/`, `/calculadora-de-horas`, `/contador-de-dias`, `/blog`, `/blog/como-calcular-horas-trabalhadas`, `/blog/diferenca-entre-dias-corridos-e-dias-uteis`, `/blog/feed.xml`, `/sitemap.xml`, `/robots.txt` e `/404`.
+  - **Editorial & SEO:** `/`, `/calculadora-de-horas`, `/contador-de-dias`, `/planejador-de-prazos`, `/blog`, `/blog/como-calcular-horas-trabalhadas`, `/blog/diferenca-entre-dias-corridos-e-dias-uteis`, `/blog/como-estimar-prazo-por-horas-disponiveis`, `/blog/feed.xml`, `/sitemap.xml`, `/robots.txt` e `/404`.
 - **Artefatos históricos congelados:** `docs/design/prototypes/` e `docs/design/reference/` não são importados pela aplicação de produção.
-- **Fora do escopo atual:** Prazos (`T05/T06`), Capacidade (`T10/T11`), Escalas (Wizard R46), conta única Satortenet, organizações, CMS/painel, MCP, AdSense, DNS, provisionamento Cloudflare/Neon e deploy público.
+- **Fora do escopo atual:** Capacidade (`T10/T11`), Escalas (Wizard R46), conta única Satortenet, organizações, CMS/painel, MCP, AdSense, DNS, provisionamento Cloudflare/Neon e deploy público.
 
 ## Estrutura
 

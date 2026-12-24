@@ -14,6 +14,7 @@ import {
 } from '@7venbox/tic-domain';
 import { Button, ExportPanel, Field, ResultSummary } from '@7venbox/ui';
 import { hoursExportHandlers } from '../lib/exporters.ts';
+import { saveEffortHandoff } from '../lib/handoff.ts';
 import { TicToolSidebar } from './TicToolSidebar.tsx';
 
 export type HoursMode = 'trabalhadas' | 'somar' | 'intervalo' | 'converter';
@@ -305,6 +306,14 @@ export function HoursCalculatorApp() {
       return copy;
     });
     setRemovedSumRow(null);
+  }
+
+  function transferEffortToDeadline(minutes: number, sourceLabel: string): void {
+    if (minutes <= 0) {
+      return;
+    }
+    saveEffortHandoff({ minutes, sourceLabel });
+    window.location.assign('/planejador-de-prazos');
   }
 
   const canRepeatLastDay =
@@ -600,7 +609,26 @@ export function HoursCalculatorApp() {
                       { label: 'Dias', value: String(workRows.length) },
                       { label: 'Horas decimais', value: `${workEval.period.decimalHours} h` },
                     ]}
-                    actions={<ExportPanel snapshot={workSnapshot} handlers={hoursExportHandlers} />}
+                    actions={
+                      <>
+                        <ExportPanel snapshot={workSnapshot} handlers={hoursExportHandlers} />
+                        {workEval.period.netMinutes > 0 ? (
+                          <div className="tic-actions-row">
+                            <Button
+                              content="text"
+                              variant="tertiary"
+                              label="Usar este tempo para estimar um prazo"
+                              onClick={() =>
+                                transferEffortToDeadline(
+                                  workEval.period?.netMinutes ?? 0,
+                                  'Horas trabalhadas',
+                                )
+                              }
+                            />
+                          </div>
+                        ) : null}
+                      </>
+                    }
                   />
                 ) : null}
               </div>
@@ -779,7 +807,26 @@ export function HoursCalculatorApp() {
                       { label: 'Total em minutos', value: `${sumEval.result.totalMinutes} min` },
                       { label: 'Linhas consideradas', value: String(sumRows.length) },
                     ]}
-                    actions={<ExportPanel snapshot={sumSnapshot} handlers={hoursExportHandlers} />}
+                    actions={
+                      <>
+                        <ExportPanel snapshot={sumSnapshot} handlers={hoursExportHandlers} />
+                        {sumEval.result.positiveForTransfer ? (
+                          <div className="tic-actions-row">
+                            <Button
+                              content="text"
+                              variant="tertiary"
+                              label="Usar este tempo para estimar um prazo"
+                              onClick={() =>
+                                transferEffortToDeadline(
+                                  sumEval.result?.positiveForTransfer ?? 0,
+                                  'Somar e subtrair',
+                                )
+                              }
+                            />
+                          </div>
+                        ) : null}
+                      </>
+                    }
                   />
                 ) : null}
               </div>
@@ -883,7 +930,24 @@ export function HoursCalculatorApp() {
                       { label: 'Horas decimais', value: `${intervalEval.result.decimalHours} h` },
                     ]}
                     actions={
-                      <ExportPanel snapshot={intervalSnapshot} handlers={hoursExportHandlers} />
+                      <>
+                        <ExportPanel snapshot={intervalSnapshot} handlers={hoursExportHandlers} />
+                        {intervalEval.result.netMinutes > 0 ? (
+                          <div className="tic-actions-row">
+                            <Button
+                              content="text"
+                              variant="tertiary"
+                              label="Usar este tempo para estimar um prazo"
+                              onClick={() =>
+                                transferEffortToDeadline(
+                                  intervalEval.result?.netMinutes ?? 0,
+                                  'Entre horários',
+                                )
+                              }
+                            />
+                          </div>
+                        ) : null}
+                      </>
                     }
                   />
                 ) : null}
@@ -1007,7 +1071,24 @@ export function HoursCalculatorApp() {
                       { label: 'Horas decimais', value: `${convertEval.result.decimalHours} h` },
                     ]}
                     actions={
-                      <ExportPanel snapshot={convertSnapshot} handlers={hoursExportHandlers} />
+                      <>
+                        <ExportPanel snapshot={convertSnapshot} handlers={hoursExportHandlers} />
+                        {convertEval.result.totalMinutes > 0 ? (
+                          <div className="tic-actions-row">
+                            <Button
+                              content="text"
+                              variant="tertiary"
+                              label="Usar este tempo para estimar um prazo"
+                              onClick={() =>
+                                transferEffortToDeadline(
+                                  convertEval.result?.totalMinutes ?? 0,
+                                  'Converter horas',
+                                )
+                              }
+                            />
+                          </div>
+                        ) : null}
+                      </>
                     }
                   />
                 ) : null}

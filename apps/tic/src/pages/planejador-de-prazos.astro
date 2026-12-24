@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DeadlineCalculatorApp } from '../components/DeadlineCalculatorApp.tsx';
+---
+
+<BaseLayout
+  title="Planejador de prazos por horas disponíveis | Tic"
+  description="Descubra quando você pode concluir uma tarefa com as horas disponíveis por dia, margem para imprevistos, feriados e ajustes excepcionais sem cadastro."
+  canonicalPath="/planejador-de-prazos"
+  activeNav="deadline"
+>
+  <DeadlineCalculatorApp client:load />
+
+  <section class="tic-method" aria-labelledby="deadline-method-heading">
+    <h2 id="deadline-method-heading" class="tic-h2">Como o cálculo funciona</h2>
+    <p>
+      O planejador converte o esforço necessário em minutos inteiros, aplica a margem opcional e
+      distribui o trabalho dia a dia conforme o calendário configurado.
+    </p>
+    <ul>
+      <li>
+        <strong>Margem para imprevistos:</strong> entre 0% e 100%. O acréscimo é arredondado para
+        cima ao minuto inteiro.
+      </li>
+      <li>
+        <strong>Data combinada (opcional):</strong> soma todas as horas disponíveis do início até a
+        data limite para mostrar folga ou déficit, mesmo se a conclusão ocorrer depois.
+      </li>
+      <li>
+        <strong>Horas diferentes por dia e ajustes:</strong> você pode definir capacidade semanal
+        por dia da semana ou ajustar datas específicas com opção de desfazer.
+      </li>
+      <li>
+        <strong>Transferência a partir de Horas:</strong> quando um cálculo de Horas gera total
+        positivo, você pode trazê-lo para cá mediante confirmação explícita, sem expor valores na
+        URL.
+      </li>
+    </ul>
+    <p>
+      Atenção: o resultado é uma estimativa de esforço baseada nas informações fornecidas e não
+      substitui SLA, contrato ou prazo legal.
+    </p>
+    <p>
+      Quer ver como replanejar quando surge um imprevisto?{' '}
+      <a href="/blog/como-estimar-prazo-por-horas-disponiveis">Leia o guia sobre previsão de prazos</a>.
+    </p>
+  </section>
+</BaseLayout>

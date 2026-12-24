@@ -1,6 +1,6 @@
 import { AllowedIcon } from '@7venbox/ui';
 
-export type TicModule = 'hours' | 'days';
+export type TicModule = 'hours' | 'days' | 'deadline';
 
 export interface TicToolSidebarProps {
   readonly activeModule: TicModule;
@@ -9,20 +9,20 @@ export interface TicToolSidebarProps {
 }
 
 const HOURS_MODES = [
-  { id: 'trabalhadas', label: 'Horas trabalhadas', href: '/calculadora-de-horas' },
-  { id: 'somar', label: 'Somar e subtrair', href: '/calculadora-de-horas?modo=somar' },
-  { id: 'intervalo', label: 'Entre horários', href: '/calculadora-de-horas?modo=intervalo' },
-  { id: 'converter', label: 'Converter horas', href: '/calculadora-de-horas?modo=converter' },
+  { id: 'trabalhadas', label: 'Horas trabalhadas' },
+  { id: 'somar', label: 'Somar e subtrair' },
+  { id: 'intervalo', label: 'Entre horários' },
+  { id: 'converter', label: 'Converter horas' },
 ] as const;
 
 const DAYS_MODES = [
-  { id: 'contar', label: 'Contar dias', href: '/contador-de-dias' },
-  { id: 'encontrar', label: 'Encontrar uma data', href: '/contador-de-dias?modo=encontrar' },
+  { id: 'contar', label: 'Contar dias' },
+  { id: 'encontrar', label: 'Encontrar uma data' },
 ] as const;
 
 /**
  * Shared desktop sidebar (>= 1080px) following Tic V13 R41 navigation hierarchy.
- * Only displays implemented modules; cross-module destinations are real links.
+ * Only displays implemented Free 1.0 modules; cross-module destinations are real links.
  */
 export function TicToolSidebar({ activeModule, activeMode, onSelectMode }: TicToolSidebarProps) {
   return (
@@ -82,6 +82,16 @@ export function TicToolSidebar({ activeModule, activeMode, onSelectMode }: TicTo
             <span>Dias úteis</span>
           </a>
         )}
+
+        <a
+          className="tic-side__link"
+          href="/planejador-de-prazos"
+          aria-current={activeModule === 'deadline' ? 'page' : undefined}
+          style={{ gap: '0.5rem' }}
+        >
+          <AllowedIcon name="CalendarCheck" size={18} />
+          <span>Prazos de entrega</span>
+        </a>
       </nav>
     </aside>
   );

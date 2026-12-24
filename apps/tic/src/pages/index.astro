@@ -9,21 +9,21 @@ const jsonLd = {
   url: SITE_URL,
   inLanguage: 'pt-BR',
   description:
-    'Calculadoras gratuitas de horas trabalhadas, soma de durações, conversão de tempo e contagem de dias úteis e corridos.',
+    'Calculadoras gratuitas de horas trabalhadas, dias úteis e corridos e planejamento de prazos por disponibilidade.',
 };
 ---
 
 <BaseLayout
-  title="Tic | Calculadoras de horas e dias"
-  description="Calcule horas trabalhadas, some durações, converta horas decimais e conte dias úteis e corridos entre datas sem cadastro."
+  title="Tic | Calculadoras de horas, dias e prazos"
+  description="Calcule horas trabalhadas, conte dias úteis e corridos e planeje suas entregas por horas disponíveis, gratuitamente e sem cadastro."
   canonicalPath="/"
   activeNav="home"
   jsonLd={jsonLd}
 >
   <section class="tic-hero">
-    <h1 class="tic-hero__title">Calculadoras de horas e dias</h1>
+    <h1 class="tic-hero__title">Calculadoras de horas, dias e prazos</h1>
     <p class="tic-hero__subtitle">
-      Calcule horas trabalhadas, conte dias úteis e corridos e converta durações gratuitamente,
+      Calcule horas trabalhadas, conte dias úteis e planeje suas entregas com ferramentas gratuitas,
       direto no navegador e sem cadastro.
     </p>
   </section>
@@ -47,10 +47,7 @@ const jsonLd = {
           </svg>
         </div>
         <h2>Calculadora de horas</h2>
-        <p>
-          Horas trabalhadas em um ou vários dias, soma e subtração, intervalos noturnos e conversão
-          decimal.
-        </p>
+        <p>Some e subtraia horas, calcule intervalos noturnos e converta horas decimais.</p>
         <span class="tic-tool-card__cta">Abrir ferramenta</span>
       </a>
 
@@ -73,10 +70,31 @@ const jsonLd = {
           </svg>
         </div>
         <h2>Contador de dias</h2>
-        <p>
-          Conte dias úteis e corridos entre datas com feriados configuráveis ou encontre uma data
-          futura ou anterior.
-        </p>
+        <p>Conte dias úteis e corridos entre datas ou encontre uma data futura ou anterior.</p>
+        <span class="tic-tool-card__cta">Abrir ferramenta</span>
+      </a>
+
+      <a class="tic-tool-card" href="/planejador-de-prazos">
+        <div class="tic-tool-card__symbol" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M8 2v4"></path>
+            <path d="M16 2v4"></path>
+            <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+            <path d="M3 10h18"></path>
+            <path d="m9 16 2 2 4-4"></path>
+          </svg>
+        </div>
+        <h2>Calculadora de prazos</h2>
+        <p>Descubra quando você pode concluir uma tarefa com o tempo disponível por dia.</p>
         <span class="tic-tool-card__cta">Abrir ferramenta</span>
       </a>
     </div>

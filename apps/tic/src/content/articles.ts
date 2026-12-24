@@ -19,6 +19,24 @@ export const SITE_URL = 'https://tic.satortenet.com';
 
 export const ARTICLES: readonly ArticleMetadata[] = [
   {
+    slug: 'como-estimar-prazo-por-horas-disponiveis',
+    title: 'Como estimar um prazo por horas disponíveis e replanejar imprevistos',
+    description:
+      'Veja como transformar horas de esforço em data de entrega real, aplicar margem e recalcular folga ou déficit quando surge um imprevisto.',
+    category: 'Prazos',
+    author: 'Redação Tic',
+    reviewer: 'Revisão editorial Tic',
+    publishedAtIso: '2026-12-24',
+    updatedAtIso: '2026-12-24',
+    publishedLabel: '24 dez. 2026',
+    coverImage: '/images/como-estimar-prazo-por-horas-disponiveis.svg',
+    coverAlt:
+      'Ilustração editorial minimalista mostrando a distribuição de 15 horas de trabalho ao longo dos dias até a entrega em 28 de dezembro.',
+    coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
+    ctaHref: '/planejador-de-prazos',
+    ctaLabel: 'Abrir planejador de prazos',
+  },
+  {
     slug: 'diferenca-entre-dias-corridos-e-dias-uteis',
     title: 'Diferença entre dias corridos e dias úteis na prática',
     description:
