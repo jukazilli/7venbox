@@ -1,5 +1,7 @@
 # satortenet | Design system v0.1 (R21)
 
+**R47 — atualização de direção aprovada:** incorporar [Wizard Standard](WIZARD_STANDARD.md) e UX30–UX34, escolhendo cálculo instantâneo, formulário progressivo ou Wizard imersivo pela complexidade real. Referência Tic V13 (#schedule-start): direção multistep aprovada pelo proprietário, sem aprovação integral de outros fluxos; ver [handoff atual](../engineering/GEMINI_HANDOFF_R47.md). Não alterar tokens visuais já usados na referência sem revisar contraste e obter aceite. O restante deste documento continua vigente nos escopos respectivos.
+
 **22/12/2026 | Candidato para revisão G1, não UI final ou autorização de implementação.** Juliano autorizou avançar para design conceitual após R20. A base é compartilhada por satortenet, piloto Tic; não atribuir identidade final a Linka/Festi sem seu próprio discovery. [UX_UI_STANDARD v0.2](UX_UI_STANDARD.md) UX01–18 continua vinculante; [tokens documentais](SATORTENET_TOKENS.json) são referência legível e verificável, não biblioteca instalada ou código de runtime. [IA Tic](P1_TIC_INFORMATION_ARCHITECTURE.md), [R20](../research/rodada-20/README.md), [handoff](PROTOTYPE_HANDOFF.md).
 
 ## 1. Direção visual
