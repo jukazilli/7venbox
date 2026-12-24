@@ -1,0 +1,2 @@
+# Satortenet V08 — candidato R40
+24/12/2026. Portal prototype.html links to Tic V09 and presents entry, registration, recovery, account and optional future Festi→Tic integration demo. No real identity, credential, persistent session, shared product data or publicly published product. See docs/architecture/ACCOUNT_INTEGRATIONS_FEEDBACK_R40.md. Preserve former visual direction, no exact third-party UI copy. Approvals G3/G4 pending.
