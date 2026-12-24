@@ -1,36 +1,38 @@
 {
-  "version": "0.1.0",
-  "status": "candidate-R21",
-  "scope": "satortenet shared, Tic pilot; design reference only",
+  "version": "0.2.0",
+  "status": "approved-ADR-001",
+  "scope": "satortenet shared neutral tokens + Tic blue accent; unified from R36-R46 (supersedes R21 emerald #176B58 and reconciles #3054d9 to #2F5BEA)",
+  "brand": {
+    "satortenet": {
+      "ink": "#000000",
+      "white": "#FFFFFF"
+    }
+  },
   "color": {
-    "bg": "#F7F8F7",
+    "bg": "#F7F7F8",
     "surface": "#FFFFFF",
-    "text": "#162724",
-    "muted": "#52625E",
-    "accent": "#176B58",
-    "hover": "#115647",
-    "pressed": "#0D4438",
-    "soft": "#E9F2EE",
-    "border": "#75857D",
-    "decorative": "#DCE5E0",
-    "focus": "#176B58",
+    "text": "#18181B",
+    "muted": "#63666E",
+    "accent": "#2F5BEA",
+    "hover": "#2448BC",
+    "pressed": "#1D3899",
+    "soft": "#EEF2FF",
+    "border": "#70747E",
+    "decorative": "#E4E4E7",
+    "focus": "#2F5BEA",
     "success": "#236B45",
     "successBg": "#E8F5ED",
     "warning": "#8A4F12",
     "warningBg": "#FFF3DD",
     "error": "#A12E3C",
     "errorBg": "#FDEEF0",
-    "disabledText": "#52625E",
-    "disabledBg": "#E4EAE7",
-    "skeleton": "#E4EAE7"
+    "disabledText": "#63666E",
+    "disabledBg": "#E4E4E7",
+    "skeleton": "#E4E4E7"
   },
   "typography": {
     "family": "Poppins, system-ui, sans-serif",
-    "weights": [
-      400,
-      500,
-      600
-    ],
+    "weights": [400, 500, 600],
     "styles": {
       "result": {
         "desktop": 48,
@@ -88,19 +90,7 @@
       }
     }
   },
-  "spacePx": [
-    0,
-    4,
-    8,
-    12,
-    16,
-    20,
-    24,
-    32,
-    40,
-    48,
-    64
-  ],
+  "spacePx": [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64],
   "radiusPx": {
     "field": 10,
     "button": 10,
@@ -113,6 +103,7 @@
     "minViewport": 320,
     "breakpointTablet": 768,
     "breakpointDesktop": 1024,
+    "breakpointSidebar": 1080,
     "breakpointWide": 1280,
     "maxTool": 1120,
     "maxReading": 720,
@@ -120,7 +111,7 @@
     "gutterMobile": 16,
     "gutterTablet": 24,
     "gutterDesktop": 32,
-    "headerHeight": 64,
+    "headerHeight": 72,
     "tabHeight": 64,
     "touchTargetMin": 44,
     "controlHeight": 48,
@@ -141,7 +132,7 @@
     "singleAccent": true,
     "buttonContent": "text-only or icon-only",
     "iconSet": "Lucide",
-    "productOverrides": "only after review",
-    "prototype": "mock-only; no network, persistence, business logic or external actions"
+    "forbiddenDecorativeIcons": ["Star", "Stars", "Sparkles", "Sparkle"],
+    "productOverrides": "only via ADR"
   }
 }

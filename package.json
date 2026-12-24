@@ -1,0 +1,32 @@
+{
+  "name": "7venbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @7venbox/tic dev",
+    "build": "pnpm -r build",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,astro,css,json,md}\" \"packages/**/*.{ts,tsx,css,json,md}\" \"*.{json,mjs,yaml,md}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,astro,css,json,md}\" \"packages/**/*.{ts,tsx,css,json,md}\" \"*.{json,mjs,yaml,md}\"",
+    "lint": "eslint \"apps/**/*.{ts,tsx,mjs}\" \"packages/**/*.{ts,tsx,mjs}\" \"eslint.config.mjs\"",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:e2e": "pnpm --filter @7venbox/tic test:e2e",
+    "test:reference": "node docs/design/reference/tic/v09/domain.test.mjs && node docs/design/reference/tic/v13/planner-engine.test.mjs && node docs/design/reference/tic/v13/ui.test.mjs",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "prettier": "^3.7.4",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.49.0",
+    "vitest": "^4.0.15"
+  }
+}
