@@ -9,6 +9,7 @@ import {
   EditorialShowcase,
   Field,
   ResultSummary,
+  WizardShell,
   type EditorialArticleSummary,
 } from '../index.ts';
 
@@ -153,5 +154,41 @@ describe('UI primitives contracts (UX11, UX12, UX13, UX23)', () => {
     expect(html).toContain('Todos');
     expect(html).toContain('Horas');
     expect(html).toContain('Dias');
+  });
+
+  it('renders accessible WizardShell with aria-current="step", completed button and sticky footer', () => {
+    const html = renderToStaticMarkup(
+      <WizardShell
+        brandLabel="tic"
+        exitHref="/"
+        activeStepId="datas"
+        onSelectStep={() => undefined}
+        onBack={() => undefined}
+        primaryLabel="Continuar"
+        onPrimary={() => undefined}
+        steps={[
+          { id: 'tipo', label: 'Tipo', title: 'Escolha o tipo', status: 'completed' },
+          {
+            id: 'datas',
+            label: 'Datas',
+            title: 'Selecione as datas',
+            description: 'Escolha de 1 a 7 datas.',
+            status: 'current',
+          },
+          { id: 'resultado', label: 'Resultado', title: 'Sua escala', status: 'upcoming' },
+        ]}
+      >
+        <p>Conteúdo da etapa</p>
+      </WizardShell>,
+    );
+
+    expect(html).toContain('aria-label="Etapas do planejamento"');
+    expect(html).toContain('aria-current="step"');
+    expect(html).toContain('Etapa 2 de 3 · Datas');
+    expect(html).toContain('tabindex="-1"');
+    expect(html).toContain('Voltar');
+    expect(html).toContain('Continuar');
+    expect(html).not.toContain('\u2014');
+    expect(html).not.toContain('\u2013');
   });
 });

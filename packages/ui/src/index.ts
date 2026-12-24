@@ -18,3 +18,9 @@ export { ExportPanel, type ExportHandlers, type ExportPanelProps } from './Expor
 export { Field, type FieldProps } from './Field.tsx';
 export { AllowedIcon, type AllowedIconName, type AllowedIconProps } from './icons.tsx';
 export { ResultSummary, type ResultFact, type ResultSummaryProps } from './ResultSummary.tsx';
+export {
+  WizardShell,
+  type WizardShellProps,
+  type WizardStepDefinition,
+  type WizardStepStatus,
+} from './WizardShell.tsx';
