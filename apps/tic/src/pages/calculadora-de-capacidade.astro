@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CapacityCalculatorApp } from '../components/CapacityCalculatorApp.tsx';
+---
+
+<BaseLayout
+  title="Calculadora de capacidade de equipe | Tic"
+  description="Compare horas necessárias com horas efetivamente disponíveis da sua equipe, desconte ausências e compare cenários A e B sem cadastro."
+  canonicalPath="/calculadora-de-capacidade"
+  activeNav="capacity"
+>
+  <CapacityCalculatorApp client:load />
+
+  <section class="tic-method" aria-labelledby="capacity-method-heading">
+    <h2 id="capacity-method-heading" class="tic-h2">Como o cálculo funciona</h2>
+    <p>
+      A calculadora diferencia <strong>horas nominais</strong> (pessoas multiplicadas pela jornada)
+      de <strong>horas efetivas</strong>, descontando ausências planejadas e reserva opcional para
+      rotina e imprevistos.
+    </p>
+    <ul>
+      <li>
+        <strong>Capacidade nominal:</strong> número de pessoas multiplicado pelas horas por pessoa
+        na semana.
+      </li>
+      <li>
+        <strong>Ausências:</strong> férias, folgas ou afastamentos conhecidos são subtraídos antes
+        da comparação com a demanda.
+      </li>
+      <li>
+        <strong>Reserva operacional:</strong> percentual conservador opcional (arredondado para
+        cima no desconto) para evitar comprometer 100% do tempo.
+      </li>
+      <li>
+        <strong>Comparar cenários:</strong> avalia duas opções de disponibilidade (A e B) sobre a
+        mesma demanda, preservando o cenário A ao ajustar o B.
+      </li>
+    </ul>
+    <p>
+      Atenção: o saldo agregado de horas não garante cobertura simultânea dos turnos ao longo do
+      dia. Para validar faixas de horário, utilize o planejador de escalas.
+    </p>
+    <p>
+      Quer entender melhor a diferença entre horas nominais e efetivas?{' '}
+      <a href="/blog/capacidade-de-equipe-horas-necessarias-e-disponiveis">
+        Leia o guia sobre capacidade de equipe
+      </a>.
+    </p>
+  </section>
+</BaseLayout>

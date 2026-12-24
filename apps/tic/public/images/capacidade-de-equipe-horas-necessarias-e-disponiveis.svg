@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Comparação entre capacidade nominal, ausências e horas efetivas de equipe">
+  <rect width="1600" height="900" fill="#F7F7F8" />
+  <rect x="200" y="130" width="1200" height="640" rx="28" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="3" />
+  <text x="272" y="220" font-family="Poppins, Arial, sans-serif" font-size="38" font-weight="600" fill="#18181B">tic.</text>
+  <text x="272" y="295" font-family="Poppins, Arial, sans-serif" font-size="34" font-weight="600" fill="#18181B">Capacidade nominal vs efetiva (120h)</text>
+
+  <text x="272" y="382" font-family="Poppins, Arial, sans-serif" font-size="24" font-weight="500" fill="#63666E">Nominal (3 pessoas × 40h)</text>
+  <rect x="272" y="404" width="960" height="62" rx="14" fill="#EEF2FF" stroke="#2F5BEA" stroke-width="3" />
+  <text x="1256" y="444" font-family="Poppins, Arial, sans-serif" font-size="28" font-weight="600" fill="#2F5BEA">120h</text>
+
+  <text x="272" y="518" font-family="Poppins, Arial, sans-serif" font-size="24" font-weight="500" fill="#63666E">Após ausências (−12h)</text>
+  <rect x="272" y="540" width="864" height="62" rx="14" fill="#2F5BEA" />
+  <rect x="1136" y="540" width="96" height="62" rx="14" fill="#FDEEF0" stroke="#A12E3C" stroke-width="2" />
+  <text x="1256" y="580" font-family="Poppins, Arial, sans-serif" font-size="28" font-weight="600" fill="#18181B">108h</text>
+
+  <rect x="272" y="646" width="380" height="68" rx="14" fill="#FDEEF0" />
+  <text x="304" y="690" font-family="Poppins, Arial, sans-serif" font-size="28" font-weight="600" fill="#A12E3C">Déficit de 12h</text>
+  <text x="688" y="690" font-family="Poppins, Arial, sans-serif" font-size="24" fill="#63666E">Horas disponíveis não garantem cobertura por turno</text>
+</svg>

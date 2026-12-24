@@ -13,7 +13,8 @@ interface Props {
   ogType?: 'website' | 'article';
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
-  activeNav?: 'home' | 'hours' | 'days' | 'deadline' | 'blog';
+  activeNav?: 'home' | 'hours' | 'days' | 'deadline' | 'capacity' | 'schedule' | 'blog';
+  hideChrome?: boolean;
 }
 
 const {
@@ -25,6 +26,7 @@ const {
   ogImage = '/images/como-calcular-horas-trabalhadas.svg',
   jsonLd,
   activeNav,
+  hideChrome = false,
 } = Astro.props;
 
 const canonicalUrl = new URL(canonicalPath, SITE_URL).toString();
@@ -60,50 +62,74 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
   <body>
     <a class="tic-skip" href="#main-content">Pular para o conteúdo</a>
 
-    <header class="tic-header">
-      <div class="tic-header__inner">
-        <a
-          class="tic-brand"
-          href="/"
-          aria-current={activeNav === 'home' ? 'page' : undefined}
-          aria-label="Tic, página inicial"
-        >
-          tic<span class="tic-brand__dot">.</span>
-        </a>
-        <nav class="tic-header__nav" aria-label="Navegação principal">
-          <a href="/calculadora-de-horas" aria-current={activeNav === 'hours' ? 'page' : undefined}>
-            Horas
-          </a>
-          <a href="/contador-de-dias" aria-current={activeNav === 'days' ? 'page' : undefined}>
-            Dias
-          </a>
-          <a
-            href="/planejador-de-prazos"
-            aria-current={activeNav === 'deadline' ? 'page' : undefined}
-          >
-            Prazos
-          </a>
-          <a href="/blog" aria-current={activeNav === 'blog' ? 'page' : undefined}> Blog </a>
-        </nav>
-      </div>
-    </header>
+    {
+      !hideChrome && (
+        <header class="tic-header">
+          <div class="tic-header__inner">
+            <a
+              class="tic-brand"
+              href="/"
+              aria-current={activeNav === 'home' ? 'page' : undefined}
+              aria-label="Tic, página inicial"
+            >
+              tic<span class="tic-brand__dot">.</span>
+            </a>
+            <nav class="tic-header__nav" aria-label="Navegação principal">
+              <a
+                href="/calculadora-de-horas"
+                aria-current={activeNav === 'hours' ? 'page' : undefined}
+              >
+                Horas
+              </a>
+              <a href="/contador-de-dias" aria-current={activeNav === 'days' ? 'page' : undefined}>
+                Dias
+              </a>
+              <a
+                href="/planejador-de-prazos"
+                aria-current={activeNav === 'deadline' ? 'page' : undefined}
+              >
+                Prazos
+              </a>
+              <a
+                href="/calculadora-de-capacidade"
+                aria-current={activeNav === 'capacity' ? 'page' : undefined}
+              >
+                Capacidade
+              </a>
+              <a href="/blog" aria-current={activeNav === 'blog' ? 'page' : undefined}>
+                Blog
+              </a>
+            </nav>
+          </div>
+        </header>
+      )
+    }
 
-    <main id="main-content" class="tic-main">
+    <main id="main-content" class={hideChrome ? 'tic-main tic-main--immersive' : 'tic-main'}>
       <slot />
     </main>
 
-    <footer class="tic-footer">
-      <div>
-        <a class="tic-footer__brand" href="/">satortenet</a>
-        <p class="tic-footer__meta">Tic · Tempo e planejamento · Free 1.0 local (Horas, Dias e Prazos)</p>
-      </div>
-      <div class="tic-footer__links">
-        <a href="/calculadora-de-horas">Calculadora de horas</a>
-        <a href="/contador-de-dias">Contador de dias</a>
-        <a href="/planejador-de-prazos">Planejador de prazos</a>
-        <a href="/blog">Blog</a>
-        <a href="/blog/feed.xml">Feed RSS</a>
-      </div>
-    </footer>
+    {
+      !hideChrome && (
+        <footer class="tic-footer">
+          <div>
+            <a class="tic-footer__brand" href="/">
+              satortenet
+            </a>
+            <p class="tic-footer__meta">
+              Tic · Tempo e planejamento · Horas, Dias, Prazos e Capacidade
+            </p>
+          </div>
+          <div class="tic-footer__links">
+            <a href="/calculadora-de-horas">Calculadora de horas</a>
+            <a href="/contador-de-dias">Contador de dias</a>
+            <a href="/planejador-de-prazos">Planejador de prazos</a>
+            <a href="/calculadora-de-capacidade">Capacidade de equipe</a>
+            <a href="/blog">Blog</a>
+            <a href="/blog/feed.xml">Feed RSS</a>
+          </div>
+        </footer>
+      )
+    }
   </body>
 </html>

@@ -1,6 +1,6 @@
 import { AllowedIcon } from '@7venbox/ui';
 
-export type TicModule = 'hours' | 'days' | 'deadline';
+export type TicModule = 'hours' | 'days' | 'deadline' | 'capacity' | 'schedule';
 
 export interface TicToolSidebarProps {
   readonly activeModule: TicModule;
@@ -20,9 +20,14 @@ const DAYS_MODES = [
   { id: 'encontrar', label: 'Encontrar uma data' },
 ] as const;
 
+const CAPACITY_MODES = [
+  { id: 'direto', label: 'Saldo direto' },
+  { id: 'cenarios', label: 'Comparar cenários' },
+] as const;
+
 /**
  * Shared desktop sidebar (>= 1080px) following Tic V13 R41 navigation hierarchy.
- * Only displays implemented Free 1.0 modules; cross-module destinations are real links.
+ * Only displays implemented modules; cross-module destinations are real links.
  */
 export function TicToolSidebar({ activeModule, activeMode, onSelectMode }: TicToolSidebarProps) {
   return (
@@ -92,6 +97,33 @@ export function TicToolSidebar({ activeModule, activeMode, onSelectMode }: TicTo
           <AllowedIcon name="CalendarCheck" size={18} />
           <span>Prazos de entrega</span>
         </a>
+
+        {activeModule === 'capacity' ? (
+          <div>
+            <div className="tic-side__group-label">
+              <AllowedIcon name="Users" size={18} />
+              <span>Capacidade</span>
+            </div>
+            <div className="tic-side__subnav">
+              {CAPACITY_MODES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="tic-side__link"
+                  aria-current={activeMode === item.id ? 'page' : undefined}
+                  onClick={() => onSelectMode?.(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <a className="tic-side__link" href="/calculadora-de-capacidade" style={{ gap: '0.5rem' }}>
+            <AllowedIcon name="Users" size={18} />
+            <span>Capacidade</span>
+          </a>
+        )}
       </nav>
     </aside>
   );

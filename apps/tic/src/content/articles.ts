@@ -19,6 +19,24 @@ export const SITE_URL = 'https://tic.satortenet.com';
 
 export const ARTICLES: readonly ArticleMetadata[] = [
   {
+    slug: 'capacidade-de-equipe-horas-necessarias-e-disponiveis',
+    title: 'Capacidade de equipe: horas necessárias, ausências e saldo efetivo',
+    description:
+      'Entenda por que planejar sobre horas nominais gera atrasos, como descontar ausências e comparar cenários A e B com clareza.',
+    category: 'Capacidade',
+    author: 'Redação Tic',
+    reviewer: 'Revisão editorial Tic',
+    publishedAtIso: '2026-12-24',
+    updatedAtIso: '2026-12-24',
+    publishedLabel: '24 dez. 2026',
+    coverImage: '/images/capacidade-de-equipe-horas-necessarias-e-disponiveis.svg',
+    coverAlt:
+      'Ilustração editorial comparando 120 horas nominais de equipe contra 108 horas efetivas após descontar 12 horas de ausências.',
+    coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
+    ctaHref: '/calculadora-de-capacidade',
+    ctaLabel: 'Abrir calculadora de capacidade',
+  },
+  {
     slug: 'como-estimar-prazo-por-horas-disponiveis',
     title: 'Como estimar um prazo por horas disponíveis e replanejar imprevistos',
     description:

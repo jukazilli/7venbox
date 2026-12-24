@@ -1,0 +1,106 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ARTICLES, SITE_URL } from '../../content/articles.ts';
+
+const article = ARTICLES.find(
+  (item) => item.slug === 'capacidade-de-equipe-horas-necessarias-e-disponiveis',
+);
+if (!article) {
+  throw new Error('Artigo de capacidade não encontrado.');
+}
+
+const articleUrl = `${SITE_URL}/blog/${article.slug}`;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    image: [`${SITE_URL}${article.coverImage}`],
+    datePublished: article.publishedAtIso,
+    dateModified: article.updatedAtIso,
+    author: { '@type': 'Organization', name: article.author },
+    publisher: { '@type': 'Organization', name: 'satortenet', url: SITE_URL },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
+    inLanguage: 'pt-BR',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+      { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${article.title} | Tic`}
+  description={article.description}
+  canonicalPath={`/blog/${article.slug}`}
+  ogType="article"
+  ogImage={article.coverImage}
+  activeNav="blog"
+  jsonLd={jsonLd}
+>
+  <article class="tic-reading">
+    <nav class="tic-breadcrumb" aria-label="Caminho de navegação">
+      <a href="/blog">Blog</a>
+      <span aria-hidden="true">/</span>
+      <span>{article.category}</span>
+    </nav>
+
+    <h1 class="tic-h1">{article.title}</h1>
+    <p class="tic-article-meta">
+      {article.author} · {article.reviewer} · Publicado em{' '}
+      <time datetime={article.publishedAtIso}>{article.publishedLabel}</time>
+    </p>
+
+    <img
+      class="tic-article-cover"
+      src={article.coverImage}
+      alt={article.coverAlt}
+      width="1600"
+      height="900"
+    />
+    <p class="tic-article-caption">{article.coverRights}</p>
+
+    <div class="tic-article-body">
+      <p>
+        Comprometer entregas usando apenas o total nominal de horas da equipe (pessoas vezes jornada
+        semanal) é a causa mais comum de atrasos recorrentes. Quando ausências, reuniões e
+        imprevistos entram na conta, a capacidade efetiva cai rapidamente.
+      </p>
+
+      <h2>1. Capacidade nominal vs efetiva</h2>
+      <p>
+        Considere uma equipe com 3 pessoas em jornadas de 40 horas por semana. O total nominal é de{' '}
+        <strong>120 horas</strong>. Se houver 12 horas de ausências planejadas, restam{' '}
+        <strong>108 horas efetivas</strong>. Contra uma demanda de 120 horas, o saldo revela um{' '}
+        <strong>déficit de 12 horas</strong>.
+      </p>
+
+      <h2>2. Comparando cenários A e B</h2>
+      <p>
+        Ao avaliar alternativas de cobertura ou contratação temporária, mantenha a demanda comum
+        fixa e compare dois cenários de disponibilidade lado a lado. Ajustar o cenário B sem perder
+        o cenário A facilita decidir com clareza se a folga compensa o esforço adicional.
+      </p>
+
+      <h2>3. Por que saldo de horas não substitui escala</h2>
+      <p>
+        Mesmo quando a semana fecha com saldo zero ou positivo, duas pessoas alocadas no mesmo
+        horário podem deixar outra faixa descoberta. A conta de capacidade responde ao volume total;
+        o planejador de escalas verifica a presença simultânea por faixa.
+      </p>
+
+      <div class="tic-article-cta">
+        <p><strong>Quer calcular a capacidade da sua equipe?</strong></p>
+        <p>Informe demanda, disponibilidade, ausências e reserva operacional sem cadastro.</p>
+        <a class="tic-btn tic-btn--primary" href={article.ctaHref}>{article.ctaLabel}</a>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
