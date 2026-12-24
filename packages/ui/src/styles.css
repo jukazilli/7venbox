@@ -754,6 +754,109 @@
   font-weight: 600;
 }
 
+/* Reusable calendar options (Dias & Prazos) */
+.tic-calendar {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tic-calendar__national {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tic-calendar__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+}
+
+.tic-weekdays {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.tic-weekdays__legend {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--tic-text);
+  margin-bottom: var(--space-2);
+}
+
+.tic-weekdays__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.tic-weekdays__item {
+  min-width: 4rem;
+}
+
+.tic-calendar__add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.tic-blocked-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tic-blocked-list__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-field);
+  background: var(--tic-bg);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Details data table inside ResultSummary */
+.tic-detail-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: var(--space-3);
+}
+
+.tic-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tic-detail-table th,
+.tic-detail-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--tic-line);
+  text-align: left;
+}
+
+.tic-detail-table th {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tic-muted);
+  background: var(--tic-bg);
+}
+
+@media (max-width: 767px) {
+  .tic-calendar__add {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (min-width: 1080px) {
   .tic-workspace {
     grid-template-columns: 14.5rem minmax(0, 1fr);

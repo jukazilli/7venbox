@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import {
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   Clock,
@@ -17,6 +18,7 @@ import {
  * Strict Lucide icon allowlist compliant with UX12 (no decorative Star/Sparkles).
  */
 export type AllowedIconName =
+  | 'CalendarDays'
   | 'X'
   | 'Plus'
   | 'Minus'
@@ -37,6 +39,7 @@ interface IconProps {
 }
 
 const ICON_MAP: Record<AllowedIconName, ComponentType<IconProps>> = {
+  CalendarDays,
   X,
   Plus,
   Minus,

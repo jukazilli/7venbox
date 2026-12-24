@@ -1,6 +1,7 @@
+import { createDefaultCalendar } from '@7venbox/tic-domain';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Button, Disclosure, Field, ResultSummary } from '../index.ts';
+import { Button, CalendarOptions, Disclosure, Field, ResultSummary } from '../index.ts';
 
 describe('UI primitives contracts (UX11, UX12, UX13, UX23)', () => {
   it('renders text-only Button without embedded SVG icons', () => {
@@ -62,6 +63,23 @@ describe('UI primitives contracts (UX11, UX12, UX13, UX23)', () => {
     );
     expect(html).toContain('aria-label="Resultado"');
     expect(html).toContain('8h 15min');
+    expect(html).not.toContain('\u2014');
+    expect(html).not.toContain('\u2013');
+  });
+
+  it('renders reusable CalendarOptions with fieldset, 7 weekdays and accessible remove buttons', () => {
+    const html = renderToStaticMarkup(
+      <CalendarOptions
+        idPrefix="days"
+        value={{ ...createDefaultCalendar(), excluded: ['2026-12-28'] }}
+        onChange={() => undefined}
+      />,
+    );
+    expect(html).toContain('<fieldset');
+    expect(html).toContain('Dias úteis considerados');
+    expect(html).toContain('Excluir feriados nacionais fixos (Brasil, 2026 e 2027)');
+    expect(html).toContain('aria-label="Remover data 28/12/2026"');
+    expect(html).toContain('Adicionar data');
     expect(html).not.toContain('\u2014');
     expect(html).not.toContain('\u2013');
   });

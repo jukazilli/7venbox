@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import type { HoursExportSnapshot } from '@7venbox/tic-domain';
+import type { ToolExportSnapshot } from '@7venbox/tic-domain';
 import { Button } from './Button.tsx';
 import { Disclosure } from './Disclosure.tsx';
 
 export interface ExportHandlers {
-  readonly onPdf: (snapshot: HoursExportSnapshot) => Promise<void>;
-  readonly onXlsx: (snapshot: HoursExportSnapshot) => Promise<void>;
-  readonly onCsv: (snapshot: HoursExportSnapshot) => Promise<void>;
-  readonly onCopy: (snapshot: HoursExportSnapshot) => Promise<boolean>;
+  readonly onPdf: (snapshot: ToolExportSnapshot) => Promise<void>;
+  readonly onXlsx: (snapshot: ToolExportSnapshot) => Promise<void>;
+  readonly onCsv: (snapshot: ToolExportSnapshot) => Promise<void>;
+  readonly onCopy: (snapshot: ToolExportSnapshot) => Promise<boolean>;
   readonly onWhatsApp: (
-    snapshot: HoursExportSnapshot,
+    snapshot: ToolExportSnapshot,
   ) => 'shared' | 'opened' | 'cancelled' | 'error';
 }
 
 export interface ExportPanelProps {
-  readonly snapshot: HoursExportSnapshot;
+  readonly snapshot: ToolExportSnapshot;
   readonly handlers: ExportHandlers;
 }
 
