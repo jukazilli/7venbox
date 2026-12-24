@@ -2,6 +2,9 @@
 
 **23/12/2026. Obrigatório no contexto deste repositório.** O proprietário definiu em [R18](docs/research/rodada-18/README.md) que ChatGPT prepara UX, documentação e protótipo visual; Juliano aprova e Gemini implementa produto funcional somente após autorização. O HTML aprovado é referência visual/navegação/estados com mocks, nunca código de produção. Não comece pela geração de código.
 
+## R42 — discovery pendente de aprovação
+Ler [R42](docs/research/rodada-42/README.md) antes de qualquer evolução de escalas. Não implementar ainda: proposta de configuração adaptativa, replicação seletiva, modos de operação independentes dos ciclos individuais, oráculos 24/31 e cobertura de 24h, validação temporal e investigação open source. Não assumir que solver ou biblioteca são aprovados; manter R40/R41 e gates até decisão do proprietário.
+
 ## R41 — candidato UX atual
 Ler [R41](docs/research/rodada-41/README.md), [Tic V10](docs/design/prototypes/tic/v10/MANIFEST.md), [testes UI](docs/design/reference/tic/v10/ui.test.mjs), [Portal V09](docs/design/prototypes/satortenet/v09/MANIFEST.md). O proprietário pediu controles que se pareçam com botões e iconografia Lucide, sem esconder ações centrais. V10 testa sidebar em desktop de calculadoras, navegação/módulos visíveis em mobile, grade compacta de jornadas, comandos contextualizados, disclosure com símbolo Lucide e rótulo. Não copiar HTML nem induzir mudança de regra no design. Domínio R40 idêntico e gates ainda pendentes. Ver QA e limites antes de implementar. Não congelar por inferência.
 
