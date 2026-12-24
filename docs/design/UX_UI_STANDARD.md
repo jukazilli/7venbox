@@ -1,5 +1,7 @@
 # satortenet — Padrão de UX e UI (v0.2, R18)
 
+**R47 — atualização de direção aprovada:** incorporar [Wizard Standard](WIZARD_STANDARD.md) e UX30–UX34, escolhendo cálculo instantâneo, formulário progressivo ou Wizard imersivo pela complexidade real. Referência Tic V13 (#schedule-start): direção multistep aprovada pelo proprietário, sem aprovação integral de outros fluxos; ver [handoff atual](../engineering/GEMINI_HANDOFF_R47.md). Não alterar tokens visuais já usados na referência sem revisar contraste e obter aceite. O restante deste documento continua vigente nos escopos respectivos.
+
 **22/12/2026 • Regras obrigatórias do proprietário; tokens e detalhes de implementação propostos para revisão.** Aplica-se a todos os sites e painel. Não é mockup nem licença para criar protótipos. Leia [produto](../product/PORTFOLIO.md), [protocolo de protótipo/handoff](PROTOTYPE_HANDOFF.md) e [qualidade de engenharia](../engineering/QUALITY_STANDARD.md) antes de desenhar. Regras adicionais R18 em §§7–8 são obrigatórias, tokens continuam candidatos até aprovação.
 
 ## 1. Princípios que não negociamos
