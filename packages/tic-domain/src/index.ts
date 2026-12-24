@@ -32,10 +32,41 @@ export {
   type WorkPeriodSummary,
 } from './hours.ts';
 export {
+  BRAZIL_FIXED_HOLIDAYS_DATASET,
+  MAX_CIVIL_YEAR,
+  MAX_DATE_SPAN_DAYS,
+  MIN_CIVIL_YEAR,
+  WEEKDAY_SHORT_LABELS,
+  createDefaultCalendar,
+  formatCivilDateIso,
+  formatCivilDateLongPtBr,
+  formatCivilDatePtBr,
+  getNonWorkingReasons,
+  getWeekdayIndex,
+  normalizeExcludedDates,
+  parseCivilDate,
+  summarizeCalendarPremise,
+  type CivilCalendarConfig,
+  type HolidayDataset,
+  type WeekdayFlags,
+} from './calendar.ts';
+export {
+  countDays,
+  shiftDate,
+  type BlockedDayDetail,
+  type CountDaysInput,
+  type CountDaysResult,
+  type ShiftDateInput,
+  type ShiftDateResult,
+  type ShiftDirection,
+  type ShiftKind,
+} from './days.ts';
+export {
   RULE_VERSION,
   buildCsvContent,
   buildPlainTextSummary,
   neutralizeSpreadsheetFormula,
   type ExportFact,
   type HoursExportSnapshot,
+  type ToolExportSnapshot,
 } from './export.ts';

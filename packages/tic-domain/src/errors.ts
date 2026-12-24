@@ -6,7 +6,14 @@ export type DomainErrorCode =
   | 'INVALID_ROW_COUNT'
   | 'NEXT_DAY_REQUIRED'
   | 'INTERVAL_TOO_LONG'
-  | 'PAUSE_EXCEEDS_GROSS';
+  | 'PAUSE_EXCEEDS_GROSS'
+  | 'INVALID_DATE'
+  | 'DATE_OUT_OF_RANGE'
+  | 'INVALID_DATE_RANGE'
+  | 'DATE_RANGE_TOO_LONG'
+  | 'HOLIDAY_COVERAGE_UNAVAILABLE'
+  | 'NO_USEFUL_WEEKDAY'
+  | 'SHIFT_HORIZON_EXCEEDED';
 
 export class DomainError extends Error {
   public readonly code: DomainErrorCode;

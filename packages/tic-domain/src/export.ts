@@ -5,7 +5,7 @@ export interface ExportFact {
   readonly value: string;
 }
 
-export interface HoursExportSnapshot {
+export interface ToolExportSnapshot {
   readonly title: string;
   readonly modeLabel: string;
   readonly primaryLabel: string;
@@ -18,6 +18,8 @@ export interface HoursExportSnapshot {
   readonly ruleVersion: string;
   readonly generatedAtIso: string;
 }
+
+export type HoursExportSnapshot = ToolExportSnapshot;
 
 const FORMULA_PREFIX_PATTERN = /^[=+\-@\t\r]/;
 
