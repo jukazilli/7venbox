@@ -19,6 +19,24 @@ export const SITE_URL = 'https://tic.satortenet.com';
 
 export const ARTICLES: readonly ArticleMetadata[] = [
   {
+    slug: 'diferenca-entre-dias-corridos-e-dias-uteis',
+    title: 'Diferença entre dias corridos e dias úteis na prática',
+    description:
+      'Entenda como incluir ou excluir extremidades, considerar feriados nacionais fixos e somar dias úteis sem erro em anos bissextos.',
+    category: 'Dias',
+    author: 'Redação Tic',
+    reviewer: 'Revisão editorial Tic',
+    publishedAtIso: '2026-12-24',
+    updatedAtIso: '2026-12-24',
+    publishedLabel: '24 dez. 2026',
+    coverImage: '/images/diferenca-entre-dias-corridos-e-dias-uteis.svg',
+    coverAlt:
+      'Ilustração editorial minimalista de um calendário semanal destacando dias úteis em azul e fim de semana em cinza claro.',
+    coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
+    ctaHref: '/contador-de-dias',
+    ctaLabel: 'Abrir contador de dias',
+  },
+  {
     slug: 'como-calcular-horas-trabalhadas',
     title: 'Como calcular horas trabalhadas, pausas e turno noturno',
     description:

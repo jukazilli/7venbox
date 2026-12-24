@@ -4,12 +4,13 @@ Repositório do portfólio **satortenet** (`7venbox` é o codinome interno). Mer
 
 ## Estado atual
 
-- **Fatia implementada localmente:** Alfa vertical de **Horas** do **Tic** (`apps/tic`), seguindo [ADR-001](docs/adr/ADR-001-stack-monorepo-tokens.md) e [GEMINI_HANDOFF_R47](docs/engineering/GEMINI_HANDOFF_R47.md).
-  - `T01/T02` + modo multi-dia `workhours`: Horas trabalhadas (1 a 10 dias), Somar e subtrair, Entre horários e Converter horas.
-  - `T15`: exportação local sob demanda (CSV UTF-8 BOM `;` com proteção contra formula injection, `.xlsx` real, PDF A4, cópia de resumo e link WhatsApp com fallback honesto).
-  - Editorial & SEO: `/`, `/calculadora-de-horas`, `/blog`, `/blog/como-calcular-horas-trabalhadas`, `/blog/feed.xml`, `/sitemap.xml`, `/robots.txt` e `/404`.
+- **Fatias implementadas localmente:**
+  - **1ª fatia — Horas (`T01/T02` + `workhours`):** Horas trabalhadas (1 a 10 dias), Somar e subtrair, Entre horários e Converter horas em `/calculadora-de-horas`.
+  - **2ª fatia — Dias (`T03/T04` + calendário civil versionado):** Contar dias úteis e corridos (extremidades configuráveis, 9 feriados nacionais fixos 2026–2027, dias da semana e bloqueios manuais) e Encontrar uma data em `/contador-de-dias`.
+  - **`T15` (transversal):** exportação local sob demanda (CSV UTF-8 BOM `;` com proteção contra formula injection, `.xlsx` real, PDF A4, cópia de resumo e link WhatsApp com fallback honesto).
+  - **Editorial & SEO:** `/`, `/calculadora-de-horas`, `/contador-de-dias`, `/blog`, `/blog/como-calcular-horas-trabalhadas`, `/blog/diferenca-entre-dias-corridos-e-dias-uteis`, `/blog/feed.xml`, `/sitemap.xml`, `/robots.txt` e `/404`.
 - **Artefatos históricos congelados:** `docs/design/prototypes/` e `docs/design/reference/` não são importados pela aplicação de produção.
-- **Fora do escopo desta alfa local:** Dias, Prazos, Capacidade, Escalas (Wizard R46), conta única Satortenet, organizações, CMS/painel, MCP, AdSense, DNS, provisionamento Cloudflare/Neon e deploy público.
+- **Fora do escopo atual:** Prazos (`T05/T06`), Capacidade (`T10/T11`), Escalas (Wizard R46), conta única Satortenet, organizações, CMS/painel, MCP, AdSense, DNS, provisionamento Cloudflare/Neon e deploy público.
 
 ## Estrutura
 

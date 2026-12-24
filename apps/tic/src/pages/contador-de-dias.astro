@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DaysCalculatorApp } from '../components/DaysCalculatorApp.tsx';
+---
+
+<BaseLayout
+  title="Contador de dias úteis e corridos | Tic"
+  description="Conte dias úteis e corridos entre datas, escolha incluir ou excluir extremidades, configure feriados locais e encontre uma data futura ou anterior sem cadastro."
+  canonicalPath="/contador-de-dias"
+  activeNav="days"
+>
+  <DaysCalculatorApp client:load />
+
+  <section class="tic-method" aria-labelledby="days-method-heading">
+    <h2 id="days-method-heading" class="tic-h2">Como o cálculo funciona</h2>
+    <p>
+      As contagens utilizam datas civis no padrão ISO (AAAA-MM-DD), sem variação por fuso horário
+      ou horário de verão, e rodam integralmente no seu navegador.
+    </p>
+    <ul>
+      <li>
+        <strong>Contar dias:</strong> por padrão inclui a data inicial e a data final. Você pode
+        desmarcar qualquer extremidade nas opções de contagem.
+      </li>
+      <li>
+        <strong>Feriados nacionais fixos:</strong> o calendário padrão inclui os 9 feriados
+        nacionais fixos verificados para 2026 e 2027 (Leis 662/1949, 6.802/1980 e 14.759/2023).
+        Fora desse período, desative a opção para calcular manualmente.
+      </li>
+      <li>
+        <strong>Feriados móveis e locais:</strong> Carnaval, Sexta-feira Santa, Corpus Christi,
+        feriados estaduais, municipais e pontos facultativos devem ser adicionados manualmente em
+        Feriados locais e folgas.
+      </li>
+      <li>
+        <strong>Encontrar uma data:</strong> somar ou subtrair zero dias devolve a própria data de
+        referência, mesmo em dia fechado. Dias corridos ignoram finais de semana e feriados.
+      </li>
+    </ul>
+    <p>
+      Atenção: este cálculo é uma contagem civil de datas e não substitui regras de prazos
+      judiciais, processuais, fiscais ou administrativos.
+    </p>
+    <p>
+      Quer entender exemplos práticos?{' '}
+      <a href="/blog/diferenca-entre-dias-corridos-e-dias-uteis">Leia o guia sobre dias corridos e dias úteis</a>.
+    </p>
+  </section>
+</BaseLayout>

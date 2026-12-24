@@ -13,7 +13,7 @@ interface Props {
   ogType?: 'website' | 'article';
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
-  activeNav?: 'home' | 'hours' | 'blog';
+  activeNav?: 'home' | 'hours' | 'days' | 'blog';
 }
 
 const {
@@ -74,6 +74,9 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
           <a href="/calculadora-de-horas" aria-current={activeNav === 'hours' ? 'page' : undefined}>
             Horas
           </a>
+          <a href="/contador-de-dias" aria-current={activeNav === 'days' ? 'page' : undefined}>
+            Dias
+          </a>
           <a href="/blog" aria-current={activeNav === 'blog' ? 'page' : undefined}> Blog </a>
         </nav>
       </div>
@@ -86,10 +89,11 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
     <footer class="tic-footer">
       <div>
         <a class="tic-footer__brand" href="/">satortenet</a>
-        <p class="tic-footer__meta">Tic · Tempo e planejamento · Alfa local de Horas</p>
+        <p class="tic-footer__meta">Tic · Tempo e planejamento · Alfa local (Horas e Dias)</p>
       </div>
       <div class="tic-footer__links">
         <a href="/calculadora-de-horas">Calculadora de horas</a>
+        <a href="/contador-de-dias">Contador de dias</a>
         <a href="/blog">Blog</a>
         <a href="/blog/feed.xml">Feed RSS</a>
       </div>

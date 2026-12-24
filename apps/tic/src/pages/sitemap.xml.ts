@@ -5,6 +5,7 @@ export const GET: APIRoute = () => {
   const staticPages = [
     { path: '/', lastmod: '2026-12-24' },
     { path: '/calculadora-de-horas', lastmod: '2026-12-24' },
+    { path: '/contador-de-dias', lastmod: '2026-12-24' },
     { path: '/blog', lastmod: '2026-12-24' },
   ];
 

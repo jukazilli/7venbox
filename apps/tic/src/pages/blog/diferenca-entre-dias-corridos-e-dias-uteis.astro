@@ -1,0 +1,153 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ARTICLES, SITE_URL } from '../../content/articles.ts';
+
+const article = ARTICLES.find((item) => item.slug === 'diferenca-entre-dias-corridos-e-dias-uteis');
+if (!article) {
+  throw new Error('Artigo de dias não encontrado.');
+}
+
+const articleUrl = `${SITE_URL}/blog/${article.slug}`;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    image: [`${SITE_URL}${article.coverImage}`],
+    datePublished: article.publishedAtIso,
+    dateModified: article.updatedAtIso,
+    author: {
+      '@type': 'Organization',
+      name: article.author,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'satortenet',
+      url: SITE_URL,
+    },
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': articleUrl,
+    },
+    inLanguage: 'pt-BR',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+      { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${article.title} | Tic`}
+  description={article.description}
+  canonicalPath={`/blog/${article.slug}`}
+  ogType="article"
+  ogImage={article.coverImage}
+  activeNav="blog"
+  jsonLd={jsonLd}
+>
+  <article class="tic-reading">
+    <nav class="tic-breadcrumb" aria-label="Caminho de navegação">
+      <a href="/blog">Blog</a>
+      <span aria-hidden="true">/</span>
+      <span>{article.category}</span>
+    </nav>
+
+    <h1 class="tic-h1">{article.title}</h1>
+    <p class="tic-article-meta">
+      {article.author} · {article.reviewer} · Publicado em{' '}
+      <time datetime={article.publishedAtIso}>{article.publishedLabel}</time>
+    </p>
+
+    <img
+      class="tic-article-cover"
+      src={article.coverImage}
+      alt={article.coverAlt}
+      width="1600"
+      height="900"
+    />
+    <p class="tic-article-caption">{article.coverRights}</p>
+
+    <div class="tic-article-body">
+      <p>
+        Ao planejar uma entrega ou combinar uma data, a diferença entre <strong>dias corridos</strong>{' '}
+        e <strong>dias úteis</strong> muda completamente o resultado. Além do fim de semana e dos
+        feriados, a convenção de incluir ou excluir a data inicial pode gerar divergência de um ou
+        dois dias.
+      </p>
+
+      <h2>1. Exemplo de 24 a 28 de dezembro de 2026</h2>
+      <p>
+        Considerando segunda a sexta e o feriado nacional de Natal (25/12/2026), veja como a
+        contagem muda conforme as extremidades incluídas:
+      </p>
+
+      <div class="tic-table-wrap">
+        <table class="tic-table">
+          <thead>
+            <tr>
+              <th>Convenção</th>
+              <th>Dias corridos</th>
+              <th>Dias úteis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Incluir início e fim (padrão)</td>
+              <td>5</td>
+              <td>2 (24 e 28/12)</td>
+            </tr>
+            <tr>
+              <td>Excluir a data inicial</td>
+              <td>4</td>
+              <td>1 (28/12)</td>
+            </tr>
+            <tr>
+              <td>Excluir início e fim</td>
+              <td>3</td>
+              <td>0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Somar e subtrair dias a partir de uma data</h2>
+      <p>
+        Para deslocar uma data, a origem nunca é contada. Partindo de 24/12/2026:
+      </p>
+      <ul>
+        <li><strong>+1 dia útil:</strong> pula 25/12 (Natal), 26/12 (sábado) e 27/12 (domingo), chegando a <strong>28/12/2026</strong>.</li>
+        <li><strong>1 dia útil antes:</strong> retorna para <strong>23/12/2026</strong>.</li>
+        <li><strong>0 dias:</strong> devolve a própria data de referência, mesmo em dia fechado.</li>
+      </ul>
+
+      <h2>3. Anos bissextos e feriados locais</h2>
+      <p>
+        Em anos bissextos como 2028, o período inclusivo de 28/02/2028 a 01/03/2028 tem{' '}
+        <strong>3 dias corridos</strong> (28/02, 29/02 e 01/03). Já feriados móveis (Carnaval,
+        Sexta-feira Santa, Corpus Christi), estaduais, municipais e pontos facultativos variam por
+        cidade e devem ser bloqueados manualmente na contagem.
+      </p>
+
+      <h2>Limites deste guia</h2>
+      <p>
+        Os exemplos tratam apenas de contagem civil de datas. Prazos judiciais, processuais,
+        fiscais ou trabalhistas possuem regras legais próprias e devem ser conferidos nas fontes
+        oficiais aplicáveis.
+      </p>
+
+      <div class="tic-article-cta">
+        <p><strong>Quer conferir um período real?</strong></p>
+        <p>Configure dias da semana, extremidades e feriados locais direto no navegador.</p>
+        <a class="tic-btn tic-btn--primary" href={article.ctaHref}>{article.ctaLabel}</a>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

@@ -3,7 +3,7 @@ import {
   buildCsvContent,
   buildPlainTextSummary,
   neutralizeSpreadsheetFormula,
-  type HoursExportSnapshot,
+  type ToolExportSnapshot,
 } from '@7venbox/tic-domain';
 import type { ExportHandlers } from '@7venbox/ui';
 
@@ -28,14 +28,14 @@ function triggerDownload(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function exportCsv(snapshot: HoursExportSnapshot): Promise<void> {
+export async function exportCsv(snapshot: ToolExportSnapshot): Promise<void> {
   const content = buildCsvContent(snapshot);
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
   const filename = `tic-${slugifyFilename(snapshot.modeLabel)}.csv`;
   triggerDownload(blob, filename);
 }
 
-export async function exportXlsx(snapshot: HoursExportSnapshot): Promise<void> {
+export async function exportXlsx(snapshot: ToolExportSnapshot): Promise<void> {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
 
   const textCell = (value: string, bold = false): CellObject => ({
@@ -79,12 +79,12 @@ export async function exportXlsx(snapshot: HoursExportSnapshot): Promise<void> {
 
   const filename = `tic-${slugifyFilename(snapshot.modeLabel)}.xlsx`;
   await writeXlsxFile(rows, {
-    sheet: 'Horas',
+    sheet: 'Resultado',
     columns: [{ width: 24 }, { width: 32 }, { width: 16 }, { width: 16 }, { width: 16 }],
   }).toFile(filename);
 }
 
-export async function exportPdf(snapshot: HoursExportSnapshot): Promise<void> {
+export async function exportPdf(snapshot: ToolExportSnapshot): Promise<void> {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = 210;
@@ -201,7 +201,7 @@ export async function exportPdf(snapshot: HoursExportSnapshot): Promise<void> {
   doc.save(filename);
 }
 
-export async function copySummary(snapshot: HoursExportSnapshot): Promise<boolean> {
+export async function copySummary(snapshot: ToolExportSnapshot): Promise<boolean> {
   const text = buildPlainTextSummary(snapshot);
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
@@ -229,7 +229,7 @@ export async function copySummary(snapshot: HoursExportSnapshot): Promise<boolea
 }
 
 export function shareWhatsApp(
-  snapshot: HoursExportSnapshot,
+  snapshot: ToolExportSnapshot,
 ): 'shared' | 'opened' | 'cancelled' | 'error' {
   const text = buildPlainTextSummary(snapshot);
   const url = `https://wa.me/?text=${encodeURIComponent(text)}`;

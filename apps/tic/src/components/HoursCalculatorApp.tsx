@@ -12,8 +12,9 @@ import {
   type DurationOperator,
   type HoursExportSnapshot,
 } from '@7venbox/tic-domain';
-import { AllowedIcon, Button, ExportPanel, Field, ResultSummary } from '@7venbox/ui';
+import { Button, ExportPanel, Field, ResultSummary } from '@7venbox/ui';
 import { hoursExportHandlers } from '../lib/exporters.ts';
+import { TicToolSidebar } from './TicToolSidebar.tsx';
 
 export type HoursMode = 'trabalhadas' | 'somar' | 'intervalo' | 'converter';
 export type ConvertDirection = 'decimal-to-hm' | 'hm-to-decimal';
@@ -417,28 +418,15 @@ export function HoursCalculatorApp() {
 
   return (
     <div className="tic-workspace">
-      <aside className="tic-side">
-        <p className="tic-side__heading">Ferramentas</p>
-        <nav className="tic-side__nav" aria-label="Modos de cálculo de horas">
-          <div className="tic-side__group-label">
-            <AllowedIcon name="Clock" size={18} />
-            <span>Horas</span>
-          </div>
-          <div className="tic-side__subnav">
-            {MODES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="tic-side__link"
-                aria-current={mode === item.id ? 'page' : undefined}
-                onClick={() => selectMode(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </nav>
-      </aside>
+      <TicToolSidebar
+        activeModule="hours"
+        activeMode={mode}
+        onSelectMode={(next) => {
+          if (ALLOWLISTED_MODES.has(next)) {
+            selectMode(next as HoursMode);
+          }
+        }}
+      />
 
       <div
         className={
