@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const SCREENSHOT_DIR =
-  'C:\\Users\\juliano.pedroso\\.gemini\\antigravity\\brain\\3b133223-88cc-4f48-bef3-53703c5a026b\\scratch';
+  process.env.PLAYWRIGHT_SCREENSHOT_DIR ?? path.join(process.cwd(), 'test-results', 'screenshots');
 
 function ensureScreenshotDir(): void {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });

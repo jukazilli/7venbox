@@ -18,7 +18,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm preview -- --port 4322',
+    command: 'pnpm exec astro preview --host 127.0.0.1 --port 4322',
     url: 'http://127.0.0.1:4322/',
     reuseExistingServer: false,
     timeout: 30_000,
