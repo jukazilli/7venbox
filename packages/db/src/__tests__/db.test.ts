@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import {
+  deriveDirectDatabaseUrl,
+  discoverMigrations,
+  maskDatabaseUrl,
+  normalizePgConnectionString,
+} from '../index.ts';
+
+describe('@7venbox/db utilities and migration files (offline)', () => {
+  it('masks password inside connection strings', () => {
+    const raw =
+      'postgresql://test_owner:super_secret_pw@ep-example-pooler.sa-east-1.aws.neon.tech/test?sslmode=require&channel_binding=require';
+    const masked = maskDatabaseUrl(raw);
+    expect(masked).not.toContain('super_secret_pw');
+    expect(masked).toContain('***');
+    expect(masked).toContain('ep-example-pooler.sa-east-1.aws.neon.tech');
+  });
+
+  it('derives direct Neon URL by removing -pooler suffix', () => {
+    const pooled =
+      'postgresql://role:pw@ep-sample-pooler.c-2.sa-east-1.aws.neon.tech/test?sslmode=require';
+    expect(deriveDirectDatabaseUrl(pooled)).toContain('ep-sample.c-2.sa-east-1.aws.neon.tech');
+    expect(deriveDirectDatabaseUrl(pooled)).not.toContain('-pooler');
+  });
+
+  it('normalizes pg URL dropping channel_binding and enforcing sslmode=verify-full', () => {
+    const raw =
+      'postgresql://role:pw@ep-example.neon.tech/test?sslmode=require&channel_binding=require';
+    const normalized = normalizePgConnectionString(raw);
+    expect(normalized).not.toContain('channel_binding');
+    expect(normalized).toContain('sslmode=verify-full');
+  });
+
+  it('discovers ordered SQL migrations with RLS enabled and no Supabase dependency', () => {
+    const migrations = discoverMigrations();
+    expect(migrations.map((m) => m.version)).toEqual(['001', '002']);
+
+    for (const migration of migrations) {
+      expect(migration.checksumSha256).toMatch(/^[a-f0-9]{64}$/);
+      const sqlNoComments = migration.sql
+        .split('\n')
+        .filter((line) => !line.trimStart().startsWith('--'))
+        .join('\n');
+      expect(sqlNoComments.toLowerCase()).not.toContain('supabase');
+    }
+
+    expect(migrations[0]?.sql).toContain('FORCE ROW LEVEL SECURITY');
+    expect(migrations[1]?.sql).toContain('satortenet_app');
+    expect(migrations[1]?.sql).toContain('oidc_auth_states');
+  });
+});

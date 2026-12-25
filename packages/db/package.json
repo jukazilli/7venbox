@@ -1,0 +1,22 @@
+{
+  "name": "@7venbox/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "build": "tsc --project tsconfig.json",
+    "migrate:status": "node src/cli.ts status",
+    "migrate:up": "node src/cli.ts up",
+    "verify:rls": "node src/cli.ts verify-rls"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

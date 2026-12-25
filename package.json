@@ -17,6 +17,9 @@
     "test": "vitest run",
     "test:e2e": "pnpm --filter @7venbox/tic test:e2e",
     "test:reference": "node docs/design/reference/tic/v09/domain.test.mjs && node docs/design/reference/tic/v13/planner-engine.test.mjs && node docs/design/reference/tic/v13/ui.test.mjs",
+    "db:status": "node packages/db/src/cli.ts status",
+    "db:migrate": "node packages/db/src/cli.ts up",
+    "db:verify-rls": "node packages/db/src/cli.ts verify-rls",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {

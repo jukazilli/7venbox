@@ -23,6 +23,7 @@ apps/
   tic/                    # Astro SSG + islands React (5 ferramentas) + blog BBC + SEO
 packages/
   auth-core/              # Contratos OIDC/PKCE, cookies __Host-, RBAC e DDL Neon RLS (ADR-002)
+  db/                     # Runner de migrações SQL, role satortenet_app e verificação RLS no Neon
   design-tokens/          # Tokens canônicos R36-R46 (azul Tic #2F5BEA) + Poppins WOFF2 local
   ui/                     # Primitivas, EditorialShowcase, EditorialBlogDirectory e WizardShell
   tic-domain/             # Motores puros tipados: horas, dias, prazos, capacidade e escalas R46
@@ -41,7 +42,12 @@ pnpm check            # format:check + lint + typecheck + test + build
 pnpm test             # Testes unitários/contratos (Vitest)
 pnpm test:e2e         # Testes E2E, downloads reais, responsividade e axe WCAG 2.2 AA (porta 4322)
 pnpm test:reference   # Reexecuta os testes históricos de referência R40/R46
+pnpm db:status        # Consulta status das migrações no Neon configurado em .env
+pnpm db:migrate       # Aplica migrações SQL pendentes (idempotente, advisory lock + checksum)
+pnpm db:verify-rls    # Executa prova real de isolamento RLS com rollback total
 ```
+
+Para configurar o banco Neon localmente (staging ou produção), copie `.env.example` para `.env` e preencha `DATABASE_URL` e `DATABASE_URL_DIRECT`. Nunca commite `.env`.
 
 ## Limitações conhecidas
 

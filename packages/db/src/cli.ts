@@ -1,0 +1,67 @@
+import { loadRootEnv, maskDatabaseUrl, resolveDatabaseConfig } from './env.ts';
+import {
+  applyPendingMigrations,
+  createDirectClient,
+  getMigrationStatus,
+  verifyRlsIsolation,
+} from './migrator.ts';
+
+async function main(): Promise<void> {
+  const command = process.argv[2] ?? 'status';
+  if (!['status', 'up', 'verify-rls'].includes(command)) {
+    throw new Error(`Comando inválido: ${command}. Use: status | up | verify-rls`);
+  }
+
+  const loadedEnvPath = loadRootEnv();
+  const config = resolveDatabaseConfig();
+  const client = createDirectClient(config.directUrl);
+
+  console.log(`env: ${loadedEnvPath ? '.env carregado' : 'variáveis do processo'}`);
+  console.log(`target: ${maskDatabaseUrl(config.directUrl)}`);
+
+  await client.connect();
+  try {
+    if (command === 'status') {
+      const status = await getMigrationStatus(client);
+      console.log(`postgres: ${status.serverVersion}`);
+      console.log(`user: ${status.currentUser}`);
+      console.log(`role satortenet_app: ${status.appRoleExists ? 'OK' : 'ausente'}`);
+      console.log(
+        `aplicadas (${status.applied.length}): ${status.applied.map((m) => m.filename).join(', ') || 'nenhuma'}`,
+      );
+      console.log(
+        `pendentes (${status.pending.length}): ${status.pending.map((m) => m.filename).join(', ') || 'nenhuma'}`,
+      );
+      if (status.checksumMismatches.length > 0) {
+        console.error(`checksum mismatch:\n${status.checksumMismatches.join('\n')}`);
+        process.exitCode = 1;
+      }
+      return;
+    }
+
+    if (command === 'up') {
+      const result = await applyPendingMigrations(client);
+      console.log(`já aplicadas: ${result.alreadyAppliedCount}`);
+      console.log(
+        `aplicadas agora (${result.appliedNow.length}): ${result.appliedNow.join(', ') || 'nenhuma (idempotente)'}`,
+      );
+      return;
+    }
+
+    const rls = await verifyRlsIsolation(client);
+    for (const check of rls.checks) {
+      console.log(`${check.passed ? 'PASS' : 'FAIL'} ${check.name} (${check.detail})`);
+    }
+    if (!rls.passed) {
+      process.exitCode = 1;
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+main().catch((err: unknown) => {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`erro: ${message}`);
+  process.exit(1);
+});
