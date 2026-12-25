@@ -20,9 +20,12 @@
     "db:status": "node packages/db/src/cli.ts status",
     "db:migrate": "node packages/db/src/cli.ts up",
     "db:verify-rls": "node packages/db/src/cli.ts verify-rls",
+    "media:optimize": "node packages/media/src/sync-cli.ts",
+    "media:sync": "node packages/media/src/sync-cli.ts --upload",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@eslint/js": "^9.39.1",
     "@types/node": "^24.10.1",
     "eslint": "^9.39.1",
@@ -30,6 +33,7 @@
     "prettier": "^3.7.4",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.49.0",
-    "vitest": "^4.0.15"
+    "vitest": "^4.0.15",
+    "wrangler": "^4.177.0"
   }
 }
