@@ -1,5 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+
+const SCREENSHOT_DIR =
+  process.env.PLAYWRIGHT_SCREENSHOT_DIR ?? path.join(process.cwd(), 'test-results', 'screenshots');
+
+function ensureScreenshotDir(): void {
+  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+}
 
 async function expectNoA11yViolations(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -384,6 +393,7 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
       await route.continue();
     });
 
+    ensureScreenshotDir();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await page.getByLabel('E-mail').fill('owner@exemplo.test');
@@ -393,9 +403,21 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
     await expect(page.getByRole('heading', { name: 'Visão geral editorial' })).toBeVisible();
     await expectNoA11yViolations(page);
     await expectNoEmDashInVisibleUi(page);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'painel-overview-desktop.png'),
+      fullPage: true,
+    });
+
+    // Articles list (Ghost CMS full-width list view)
+    await page.getByRole('button', { name: 'Artigos', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Artigos \(/ })).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'painel-articles-list-desktop.png'),
+      fullPage: true,
+    });
 
     // Import Markdown containing hostile <script> tag and verify preview escapes it
-    await page.getByRole('button', { name: 'Artigos' }).click();
     await page.getByRole('button', { name: 'Importar Markdown' }).click();
     await page
       .getByLabel('Conteúdo Markdown')
@@ -408,6 +430,15 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
     await expect(preview).toBeVisible();
     await expect(preview).toContainText('<script>alert(1)</script>');
     expect(await preview.locator('script').count()).toBe(0);
+
+    // Focused editor view (auto-growing textarea, zero inner scroll trap)
+    await page.getByRole('button', { name: 'Editar' }).click();
+    await expect(page.getByLabel('Corpo em Markdown')).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'painel-editor-desktop.png'),
+      fullPage: true,
+    });
 
     // Check revision diff tab
     await page.getByRole('button', { name: 'Comparar revisões' }).click();
@@ -424,6 +455,10 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
     await expect(page.getByRole('heading', { name: /Agendar publicação/ })).toBeVisible();
     await page.getByRole('button', { name: 'Agendar publicação' }).click();
     await expect(page.getByRole('status')).toContainText('America/Sao_Paulo');
+
+    // Back to list button works cleanly
+    await page.getByRole('button', { name: 'Voltar para artigos' }).click();
+    await expect(page.getByRole('heading', { name: /Artigos \(/ })).toBeVisible();
 
     // Ratings triage
     await page.getByRole('button', { name: 'Avaliações' }).click();
@@ -443,5 +478,16 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
     await page.getByRole('button', { name: 'Auditoria' }).click();
     await expect(page.getByText('approve_revision')).toBeVisible();
     await expectNoEmDashInVisibleUi(page);
+
+    // Mobile responsive check (360px, zero overflow, stacked responsive table)
+    await page.setViewportSize({ width: 360, height: 780 });
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(mobileOverflow, 'Horizontal overflow on mobile audit table').toBe(false);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'painel-mobile.png'),
+      fullPage: true,
+    });
   });
 });

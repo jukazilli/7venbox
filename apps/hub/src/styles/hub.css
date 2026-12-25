@@ -591,6 +591,8 @@ a.tool:active {
   backdrop-filter: blur(18px);
   padding: 0;
   color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 #launcher[open] {
@@ -1014,8 +1016,9 @@ footer.hub-footer {
     align-items: stretch;
     gap: 4px;
     padding: 12px 20px 20px;
-    max-height: calc(100svh - 68px);
-    overflow: auto;
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     z-index: 25;
   }
 

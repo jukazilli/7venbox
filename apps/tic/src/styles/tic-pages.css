@@ -372,9 +372,7 @@
   gap: var(--space-3);
 }
 
-.sat-list__item,
-.sat-shift-card,
-.sat-date-block {
+.sat-list__item {
   display: grid;
   gap: var(--space-4);
   padding: var(--space-4);
@@ -383,8 +381,23 @@
   background: var(--tic-surface);
 }
 
+.sat-shift-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-surface);
+  background: var(--tic-surface);
+}
+
 .sat-date-block {
-  background: var(--tic-bg);
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) 0 0;
+  border: 0;
+  border-top: 1px solid var(--tic-line);
+  border-radius: 0;
+  background: transparent;
 }
 
 .sat-list__head {
@@ -656,13 +669,14 @@
   gap: var(--space-3);
 }
 
-/* Tool Rating Widget (T21) */
+/* Tool Rating Widget (T21) - flat hairline layout */
 .tic-rating {
-  margin-top: var(--space-4);
-  padding: var(--space-5);
-  background: var(--tic-surface);
-  border: 1px solid var(--tic-line);
-  border-radius: var(--radius-surface);
+  margin-top: var(--space-5);
+  padding: var(--space-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--tic-line);
+  border-radius: 0;
+  background: transparent;
   display: grid;
   gap: var(--space-3);
 }
@@ -743,14 +757,16 @@
   resize: vertical;
 }
 
-/* Local draft opt-in banner (S-EXP-02) */
+/* Local draft opt-in banner (S-EXP-02) - flat hairline layout */
 .tic-draft {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--tic-line);
-  border-radius: var(--radius-field);
-  background: var(--tic-bg);
+  margin-top: var(--space-4);
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--tic-line);
+  border-radius: 0;
+  background: transparent;
 }
 
 .tic-draft__row {

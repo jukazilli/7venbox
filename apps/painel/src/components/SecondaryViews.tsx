@@ -86,10 +86,19 @@ export function MediaLibraryView({
   }
 
   return (
-    <section className="pn-form" aria-label="Biblioteca de mídia R2">
+    <section className="pn-section" aria-label="Biblioteca de mídia R2">
+      <div className="pn-page-head">
+        <div>
+          <h1 className="tic-h1">Mídia R2</h1>
+          <p className="tic-premise" style={{ marginTop: 'var(--space-1)' }}>
+            Imagens otimizadas em WebP ou AVIF com cache imutável.
+          </p>
+        </div>
+      </div>
+
       {canEdit && (
-        <div className="pn-card">
-          <h2 className="tic-h2">Enviar imagem otimizada (WebP ou AVIF)</h2>
+        <div className="pn-form">
+          <h2 className="tic-h2">Enviar imagem otimizada</h2>
           <div className="pn-grid-2">
             <Field
               id="media-slug"
@@ -151,14 +160,14 @@ export function MediaLibraryView({
         </div>
       )}
 
-      <div className="pn-card">
+      <div className={canEdit ? 'pn-block' : 'pn-block pn-block--flush'}>
         <h2 className="tic-h3">Ativos cadastrados ({assets.length})</h2>
         {assets.length === 0 ? (
           <p className="tic-premise">Nenhuma imagem registrada para este produto.</p>
         ) : (
           <div className="pn-media-grid">
             {assets.map((asset) => (
-              <figure key={asset.id} className="pn-media-card" style={{ margin: 0 }}>
+              <figure key={asset.id} className="pn-media-item">
                 <img
                   src={`/media/${asset.r2_key}`}
                   alt={asset.alt_text}
@@ -166,7 +175,7 @@ export function MediaLibraryView({
                   height={asset.height}
                   loading="lazy"
                 />
-                <figcaption className="pn-media-card__body">
+                <figcaption className="pn-media-item__body">
                   <strong>{asset.slug}</strong>
                   <span className="tic-premise">
                     {asset.variant} · {asset.format.toUpperCase()} ·{' '}
@@ -211,8 +220,11 @@ export function RatingsTriageView({
   }
 
   return (
-    <section className="pn-card" aria-label="Triagem de avaliações">
-      <h2 className="tic-h2">Avaliações e comentários privados ({ratings.length})</h2>
+    <section className="pn-section" aria-label="Triagem de avaliações">
+      <div className="pn-page-head">
+        <h1 className="tic-h1">Avaliações ({ratings.length})</h1>
+      </div>
+
       {error && (
         <p className="pn-error" role="alert">
           {error}
@@ -221,40 +233,38 @@ export function RatingsTriageView({
       {ratings.length === 0 ? (
         <p className="tic-premise">Sem avaliações recebidas ainda para este produto.</p>
       ) : (
-        <div className="pn-table-wrap">
-          <table className="pn-table">
-            <thead>
-              <tr>
-                <th>Ferramenta</th>
-                <th>Nota</th>
-                <th>Comentário</th>
-                <th>Status</th>
-                <th>Ação</th>
+        <table className="pn-table">
+          <thead>
+            <tr>
+              <th>Ferramenta</th>
+              <th>Nota</th>
+              <th>Comentário</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ratings.map((item) => (
+              <tr key={item.id}>
+                <td data-label="Ferramenta">{item.tool_id}</td>
+                <td data-label="Nota">{item.value}/5</td>
+                <td data-label="Comentário">{item.comment ?? 'Sem comentário'}</td>
+                <td data-label="Status">{item.status === 'active' ? 'Ativa' : 'Removida'}</td>
+                <td data-label="Ação">
+                  {isOwner && (
+                    <button
+                      type="button"
+                      className="tic-btn tic-btn--secondary"
+                      onClick={() => void handleToggle(item)}
+                    >
+                      {item.status === 'active' ? 'Ocultar' : 'Restaurar'}
+                    </button>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {ratings.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.tool_id}</td>
-                  <td>{item.value}/5</td>
-                  <td>{item.comment ?? 'Sem comentário'}</td>
-                  <td>{item.status === 'active' ? 'Ativa' : 'Removida'}</td>
-                  <td>
-                    {isOwner && (
-                      <button
-                        type="button"
-                        className="tic-btn tic-btn--secondary"
-                        onClick={() => void handleToggle(item)}
-                      >
-                        {item.status === 'active' ? 'Ocultar' : 'Restaurar'}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );
@@ -287,7 +297,8 @@ export function McpTokensView({ role }: { readonly role: AdminRole }) {
 
   if (!isOwner) {
     return (
-      <section className="pn-card">
+      <section className="pn-section">
+        <h1 className="tic-h1">Tokens MCP</h1>
         <p className="tic-premise">Apenas o proprietário pode gerenciar tokens MCP.</p>
       </section>
     );
@@ -325,13 +336,18 @@ export function McpTokensView({ role }: { readonly role: AdminRole }) {
   }
 
   return (
-    <section className="pn-form" aria-label="Tokens OAuth MCP">
-      <div className="pn-card">
-        <h2 className="tic-h2">Emitir token MCP escopado</h2>
-        <p className="tic-premise">
-          Tokens permitem criar rascunhos e agendar apenas revisões já aprovadas por humano. Nunca
-          exibimos o segredo novamente após a criação.
-        </p>
+    <section className="pn-section" aria-label="Tokens OAuth MCP">
+      <div className="pn-page-head">
+        <div>
+          <h1 className="tic-h1">Tokens MCP</h1>
+          <p className="tic-premise" style={{ marginTop: 'var(--space-1)' }}>
+            Tokens permitem criar rascunhos e agendar apenas revisões já aprovadas por humano.
+          </p>
+        </div>
+      </div>
+
+      <div className="pn-form">
+        <h2 className="tic-h2">Emitir token escopado</h2>
         <div className="pn-grid-2">
           <Field
             id="mcp-label"
@@ -388,45 +404,43 @@ export function McpTokensView({ role }: { readonly role: AdminRole }) {
         </div>
       </div>
 
-      <div className="pn-card">
+      <div className="pn-block">
         <h2 className="tic-h3">Tokens cadastrados ({tokens.length})</h2>
         {tokens.length === 0 ? (
           <p className="tic-premise">Nenhum token MCP emitido.</p>
         ) : (
-          <div className="pn-table-wrap">
-            <table className="pn-table">
-              <thead>
-                <tr>
-                  <th>Rótulo</th>
-                  <th>Escopos</th>
-                  <th>Expira em</th>
-                  <th>Status</th>
-                  <th>Ação</th>
+          <table className="pn-table">
+            <thead>
+              <tr>
+                <th>Rótulo</th>
+                <th>Escopos</th>
+                <th>Expira em</th>
+                <th>Status</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tokens.map((tok) => (
+                <tr key={tok.id}>
+                  <td data-label="Rótulo">{tok.label}</td>
+                  <td data-label="Escopos">{tok.scopes.join(', ')}</td>
+                  <td data-label="Expira em">{formatUtcInTimezonePtBr(tok.expires_at)}</td>
+                  <td data-label="Status">{tok.revoked_at ? 'Revogado' : 'Ativo'}</td>
+                  <td data-label="Ação">
+                    {!tok.revoked_at && (
+                      <button
+                        type="button"
+                        className="tic-btn tic-btn--secondary"
+                        onClick={() => void handleRevoke(tok.id)}
+                      >
+                        Revogar
+                      </button>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {tokens.map((tok) => (
-                  <tr key={tok.id}>
-                    <td>{tok.label}</td>
-                    <td>{tok.scopes.join(', ')}</td>
-                    <td>{formatUtcInTimezonePtBr(tok.expires_at)}</td>
-                    <td>{tok.revoked_at ? 'Revogado' : 'Ativo'}</td>
-                    <td>
-                      {!tok.revoked_at && (
-                        <button
-                          type="button"
-                          className="tic-btn tic-btn--secondary"
-                          onClick={() => void handleRevoke(tok.id)}
-                        >
-                          Revogar
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
     </section>
@@ -445,8 +459,11 @@ export function AuditAndSeoView() {
   }, []);
 
   return (
-    <section className="pn-card" aria-label="Trilha de auditoria">
-      <h2 className="tic-h2">Auditoria editorial ({logs.length})</h2>
+    <section className="pn-section" aria-label="Trilha de auditoria">
+      <div className="pn-page-head">
+        <h1 className="tic-h1">Auditoria editorial ({logs.length})</h1>
+      </div>
+
       {error && (
         <p className="pn-error" role="alert">
           {error}
@@ -455,30 +472,28 @@ export function AuditAndSeoView() {
       {logs.length === 0 ? (
         <p className="tic-premise">Nenhum evento registrado ainda.</p>
       ) : (
-        <div className="pn-table-wrap">
-          <table className="pn-table">
-            <thead>
-              <tr>
-                <th>Quando</th>
-                <th>Produto</th>
-                <th>Ator</th>
-                <th>Ação</th>
-                <th>Resultado</th>
+        <table className="pn-table">
+          <thead>
+            <tr>
+              <th>Quando</th>
+              <th>Produto</th>
+              <th>Ator</th>
+              <th>Ação</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {logs.map((log) => (
+              <tr key={log.id}>
+                <td data-label="Quando">{formatUtcInTimezonePtBr(log.created_at)}</td>
+                <td data-label="Produto">{log.product_id}</td>
+                <td data-label="Ator">{log.actor_type}</td>
+                <td data-label="Ação">{log.action}</td>
+                <td data-label="Resultado">{log.outcome}</td>
               </tr>
-            </thead>
-            <tbody>
-              {logs.map((log) => (
-                <tr key={log.id}>
-                  <td>{formatUtcInTimezonePtBr(log.created_at)}</td>
-                  <td>{log.product_id}</td>
-                  <td>{log.actor_type}</td>
-                  <td>{log.action}</td>
-                  <td>{log.outcome}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );

@@ -18,6 +18,15 @@ import {
 
 type SectionId = 'overview' | 'articles' | 'media' | 'ratings' | 'mcp' | 'audit';
 
+const NAV_ITEMS: readonly (readonly [SectionId, string])[] = [
+  ['overview', 'Visão geral'],
+  ['articles', 'Artigos'],
+  ['media', 'Mídia R2'],
+  ['ratings', 'Avaliações'],
+  ['mcp', 'Tokens MCP'],
+  ['audit', 'Auditoria'],
+];
+
 export function PainelApp() {
   const [loading, setLoading] = useState(true);
   const [authMode, setAuthMode] = useState('owner_session');
@@ -25,6 +34,7 @@ export function PainelApp() {
   const [productId, setProductId] = useState<EditorialProductId>('tic');
   const [section, setSection] = useState<SectionId>('overview');
   const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     void fetchAdminSession().then((res) => {
@@ -47,6 +57,7 @@ export function PainelApp() {
     await adminLogout();
     setAdmin(null);
     setOverview(null);
+    setMobileMenuOpen(false);
   }
 
   if (loading) {
@@ -65,14 +76,31 @@ export function PainelApp() {
 
   return (
     <div className="pn-shell">
-      <header className="pn-header">
-        <div className="pn-header__inner">
-          <div className="pn-brand-row">
-            <span className="pn-brand">
-              satortenet<span className="pn-brand__dot">.</span> painel
-            </span>
-            <label htmlFor="pn-product-select" className="tic-skip">
-              Selecionar produto
+      <aside className="pn-sidebar" aria-label="Navegação administrativa">
+        <div className="pn-sidebar__top">
+          <span className="pn-brand">
+            satortenet<span className="pn-brand__dot">.</span> painel
+          </span>
+          <button
+            type="button"
+            className="pn-menu-toggle"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="pn-sidebar-body"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+          >
+            {mobileMenuOpen ? 'Fechar' : 'Menu'}
+          </button>
+        </div>
+
+        <div
+          id="pn-sidebar-body"
+          className={
+            mobileMenuOpen ? 'pn-sidebar__body pn-sidebar__body--open' : 'pn-sidebar__body'
+          }
+        >
+          <div className="pn-product-picker">
+            <label htmlFor="pn-product-select" className="pn-product-picker__label">
+              Produto
             </label>
             <select
               id="pn-product-select"
@@ -86,9 +114,28 @@ export function PainelApp() {
             </select>
           </div>
 
-          <div className="pn-header__meta">
-            <span className="pn-badge">{admin.role}</span>
-            <span className="tic-premise">{admin.email}</span>
+          <nav className="pn-nav" aria-label="Seções do painel">
+            {NAV_ITEMS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className="pn-nav__item"
+                aria-current={section === id ? 'page' : undefined}
+                onClick={() => {
+                  setSection(id);
+                  setMobileMenuOpen(false);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="pn-sidebar__footer">
+            <div className="pn-user-meta">
+              <span className="pn-badge">{admin.role}</span>
+              <p className="pn-user-email">{admin.email}</p>
+            </div>
             <button
               type="button"
               className="tic-btn tic-btn--secondary"
@@ -98,36 +145,28 @@ export function PainelApp() {
             </button>
           </div>
         </div>
-      </header>
+      </aside>
 
       <main className="pn-main">
-        <nav className="pn-tabs" aria-label="Seções do painel">
-          {(
-            [
-              ['overview', 'Visão geral'],
-              ['articles', 'Artigos'],
-              ['media', 'Mídia R2'],
-              ['ratings', 'Avaliações'],
-              ['mcp', 'Tokens MCP'],
-              ['audit', 'Auditoria'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className="pn-tab"
-              aria-pressed={section === id}
-              onClick={() => setSection(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-
         {section === 'overview' && (
-          <section className="pn-form" aria-label="Visão geral do produto">
-            <h1 className="tic-h1">Visão geral editorial</h1>
-            <div className="pn-stats-grid">
+          <section className="pn-section" aria-label="Visão geral do produto">
+            <div className="pn-page-head">
+              <div>
+                <h1 className="tic-h1">Visão geral editorial</h1>
+                <p className="tic-premise" style={{ marginTop: 'var(--space-1)' }}>
+                  Acompanhamento de artigos, mídia, avaliações e canais oficiais de busca.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="tic-btn tic-btn--primary"
+                onClick={() => setSection('articles')}
+              >
+                Gerenciar artigos
+              </button>
+            </div>
+
+            <div className="pn-stats-grid" aria-label="Resumo numérico">
               <div className="pn-stat">
                 <p className="pn-stat__value">{overview?.articles.total ?? 0}</p>
                 <p className="pn-stat__label">Artigos cadastrados</p>
@@ -146,15 +185,17 @@ export function PainelApp() {
               </div>
             </div>
 
-            <div className="pn-card">
-              <h2 className="tic-h2">Ferramentas externas de SEO e métricas</h2>
-              <p className="tic-premise">
-                Sem API externa integrada neste ambiente. Consulte diretamente os painéis oficiais
-                após a virada de produção.
-              </p>
-              <div className="pn-link-grid">
+            <div className="pn-block pn-block--flush">
+              <div>
+                <h2 className="tic-h2">Ferramentas externas de SEO e métricas</h2>
+                <p className="tic-premise" style={{ marginTop: 'var(--space-1)' }}>
+                  Sem API externa integrada neste ambiente. Consulte os painéis oficiais após a
+                  virada de produção.
+                </p>
+              </div>
+              <div className="pn-link-list">
                 <a
-                  className="pn-ext-link"
+                  className="pn-ext-row"
                   href="https://search.google.com/search-console"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -163,7 +204,7 @@ export function PainelApp() {
                   <span className="tic-premise">Sem dados integrados</span>
                 </a>
                 <a
-                  className="pn-ext-link"
+                  className="pn-ext-row"
                   href="https://www.bing.com/webmasters"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -172,7 +213,7 @@ export function PainelApp() {
                   <span className="tic-premise">Sem dados integrados</span>
                 </a>
                 <a
-                  className="pn-ext-link"
+                  className="pn-ext-row"
                   href="https://dash.cloudflare.com"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -181,7 +222,7 @@ export function PainelApp() {
                   <span className="tic-premise">Sem dados integrados</span>
                 </a>
                 <a
-                  className="pn-ext-link"
+                  className="pn-ext-row"
                   href="https://adsense.google.com"
                   target="_blank"
                   rel="noopener noreferrer"
