@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = () => {
   const siteUrl = import.meta.env.PUBLIC_SITE_URL ?? 'https://satortenet.com';
-  const pages = ['/', '/sobre', '/privacidade', '/contato'];
+  const pages = ['/', '/sobre', '/privacidade', '/termos', '/contato'];
   const urls = pages
     .map(
       (p) => `  <url>\n    <loc>${siteUrl}${p}</loc>\n    <lastmod>2026-12-25</lastmod>\n  </url>`,

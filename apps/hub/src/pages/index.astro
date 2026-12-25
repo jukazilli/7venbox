@@ -1,5 +1,7 @@
 ---
 import HubLayout from '../layouts/HubLayout.astro';
+import { SatorCubeBoard } from '../components/SatorCubeBoard.tsx';
+import { HubProductsSection } from '../components/HubProductsSection.tsx';
 
 const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://satortenet.com';
 const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
@@ -18,46 +20,45 @@ const jsonLd = [
     url: SITE_URL,
     inLanguage: 'pt-BR',
     description:
-      'Portal central da satortenet reunindo ferramentas gratuitas de planejamento e produtividade direto no navegador.',
+      'A satortenet reúne utilitários digitais para resolver o que o dia pede, no trabalho e fora dele.',
   },
 ];
 ---
 
 <HubLayout
-  title="satortenet | Ferramentas práticas para o dia a dia"
-  description="Portal central da satortenet. Acesse o Tic para calcular horas trabalhadas, dias úteis, prazos, capacidade de equipe e escalas de trabalho sem cadastro."
+  title="satortenet: ferramentas que se encaixam"
+  description="A satortenet reúne utilitários digitais para resolver o que o dia pede, no trabalho e fora dele. Acesse o Tic para calcular horas, dias úteis, prazos, capacidade e escalas."
   canonicalPath="/"
   activeNav="home"
   jsonLd={jsonLd}
 >
-  <section style="max-width: 46rem; margin-bottom: var(--space-10);">
-    <h1 class="tic-h1" style="font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15;">
-      Ferramentas simples para resolver tarefas reais
-    </h1>
-    <p style="margin: var(--space-4) 0 0; font-size: 1.0625rem; color: var(--tic-muted);">
-      A satortenet reúne aplicativos focados em clareza, rapidez e privacidade. Os cálculos rodam
-      direto no navegador, sem cadastro obrigatório.
-    </p>
+  <section class="w hero">
+    <div>
+      <h1>Muitas ferramentas. Um só lugar.</h1>
+      <p>
+        A satortenet reúne utilitários digitais para resolver o que o dia pede, no trabalho e fora
+        dele.
+      </p>
+      <a class="btn" href="#ferramentas">Explorar ferramentas</a>
+    </div>
+    <SatorCubeBoard client:load />
   </section>
 
-  <section aria-labelledby="products-heading" style="display: grid; gap: var(--space-5);">
-    <h2 id="products-heading" class="tic-h2">Produtos disponíveis</h2>
+  <HubProductsSection client:load ticUrl={TIC_URL} />
 
-    <article
-      style="display: grid; gap: var(--space-3); background: var(--tic-surface); border: 1px solid var(--tic-line); border-radius: var(--radius-surface); padding: var(--space-6); max-width: 44rem;"
-    >
-      <p style="margin: 0; font-size: 0.75rem; font-weight: 600; color: var(--tic-accent);">
-        Tempo e planejamento
-      </p>
-      <h3 class="tic-h2" style="margin: 0;">tic.</h3>
-      <p style="margin: 0; color: var(--tic-muted);">
-        Calculadoras gratuitas de horas trabalhadas, dias úteis, planejamento de prazos, capacidade
-        de equipe e planejador de escalas de trabalho em etapas guiadas, com blog técnico e
-        exportação local em CSV, Excel (.xlsx) e PDF.
-      </p>
-      <div style="padding-top: var(--space-2);">
-        <a class="tic-btn tic-btn--primary" href={TIC_URL}>Abrir o Tic</a>
+  <section id="sobre">
+    <div class="w about">
+      <h2>Ferramentas para o dia a dia, sem complexidade.</h2>
+      <div>
+        <p>
+          A satortenet nasceu porque acreditamos que uma boa ferramenta não precisa ser complicada
+          nem cara. Precisa atender à sua necessidade.
+        </p>
+        <p>
+          Nosso objetivo é reunir em um só lugar ferramentas e apps para o trabalho e para a vida.
+        </p>
+        <p>Use de graça. Crie sua conta para salvar o que você faz.</p>
       </div>
-    </article>
+    </div>
   </section>
 </HubLayout>

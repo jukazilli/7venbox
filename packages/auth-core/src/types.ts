@@ -1,4 +1,4 @@
-export type ProductId = 'tic' | 'festi' | 'linka' | 'painel';
+export type ProductId = 'hub' | 'tic' | 'festi' | 'linka' | 'painel';
 
 export type SessionState = 'authenticated' | 'anonymous' | 'expired' | 'revoked' | 'wrong_audience';
 

@@ -1,19 +1,19 @@
 :root {
-  /* Satortenet neutral brand + Tic blue unified tokens (ADR-001, v0.2.0) */
+  /* Satortenet neutral brand + Tic emerald palette (UX_UI_STANDARD.md §3 + R21 WCAG AA) */
   --sn-ink: #000000;
   --sn-white: #ffffff;
 
-  --tic-bg: #f7f7f8;
+  --tic-bg: #f7f8f7;
   --tic-surface: #ffffff;
-  --tic-text: #18181b;
-  --tic-muted: #63666e;
-  --tic-accent: #2f5bea;
-  --tic-hover: #2448bc;
-  --tic-pressed: #1d3899;
-  --tic-soft: #eef2ff;
-  --tic-border: #70747e;
-  --tic-line: #e4e4e7;
-  --tic-focus: #2f5bea;
+  --tic-text: #162724;
+  --tic-muted: #52625e;
+  --tic-accent: #176b58;
+  --tic-hover: #115647;
+  --tic-pressed: #0d4438;
+  --tic-soft: #e9f2ee;
+  --tic-border: #75857d;
+  --tic-line: #dce5e0;
+  --tic-focus: #176b58;
 
   --tic-success: #236b45;
   --tic-success-bg: #e8f5ed;

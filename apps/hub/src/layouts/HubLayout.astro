@@ -1,21 +1,23 @@
 ---
 import '@7venbox/design-tokens/fonts.css';
-import '@7venbox/design-tokens/tokens.css';
-import '@7venbox/ui/styles.css';
+import '../styles/hub.css';
+import { HubHeader } from '../components/HubHeader.tsx';
 
 interface Props {
   title: string;
   description: string;
   canonicalPath: string;
-  activeNav?: 'home' | 'sobre' | 'privacidade' | 'contato';
+  robots?: string;
+  activeNav?: 'home' | 'sobre' | 'privacidade' | 'termos' | 'contato' | 'login' | 'register' | 'account';
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://satortenet.com';
-const ROBOTS_POLICY = import.meta.env.PUBLIC_ROBOTS_POLICY ?? 'index,follow';
+const defaultRobots = import.meta.env.PUBLIC_ROBOTS_POLICY ?? 'index,follow';
 const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
 
-const { title, description, canonicalPath, activeNav, jsonLd } = Astro.props;
+const { title, description, canonicalPath, robots = defaultRobots, activeNav, jsonLd } =
+  Astro.props;
 const canonicalUrl = new URL(canonicalPath, SITE_URL).toString();
 const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
 ---
@@ -27,7 +29,7 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="robots" content={ROBOTS_POLICY} />
+    <meta name="robots" content={robots} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:locale" content="pt_BR" />
@@ -42,43 +44,53 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
     {jsonLdPayload && <script is:inline type="application/ld+json" set:html={jsonLdPayload} />}
   </head>
   <body>
-    <a class="tic-skip" href="#main-content">Pular para o conteúdo</a>
+    <a class="skip" href="#main-content">Ir para o conteúdo</a>
 
-    <header class="tic-header">
-      <div class="tic-header__inner">
-        <a
-          class="tic-brand"
-          href="/"
-          aria-current={activeNav === 'home' ? 'page' : undefined}
-          aria-label="Satortenet, página inicial"
-        >
-          satortenet<span class="tic-brand__dot" style="color: #18181B;">.</span>
-        </a>
-        <nav class="tic-header__nav" aria-label="Navegação principal">
-          <a href={TIC_URL}>Tic</a>
-          <a href="/sobre" aria-current={activeNav === 'sobre' ? 'page' : undefined}>Sobre</a>
-          <a href="/privacidade" aria-current={activeNav === 'privacidade' ? 'page' : undefined}>
-            Privacidade
-          </a>
-          <a href="/contato" aria-current={activeNav === 'contato' ? 'page' : undefined}>Contato</a>
-        </nav>
-      </div>
-    </header>
+    <HubHeader client:load ticUrl={TIC_URL} activeNav={activeNav} />
 
-    <main id="main-content" class="tic-main">
+    <main id="main-content" tabindex="-1">
       <slot />
     </main>
 
-    <footer class="tic-footer">
-      <div>
-        <a class="tic-footer__brand" href="/">satortenet</a>
-        <p class="tic-footer__meta">Ferramentas web simples, gratuitas e diretas ao ponto.</p>
-      </div>
-      <div class="tic-footer__links">
-        <a href={TIC_URL}>Tic</a>
-        <a href="/sobre">Sobre</a>
-        <a href="/privacidade">Privacidade</a>
-        <a href="/contato">Contato</a>
+    <footer id="contato" class="hub-footer">
+      <div class="w">
+        <div class="cols">
+          <div>
+            <h3>Produtos</h3>
+            <ul>
+              <li><a href={TIC_URL}>Tic</a></li>
+              <li><span>Linka (em breve)</span></li>
+              <li><span>Festi (em breve)</span></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Sobre nós</h3>
+            <ul>
+              <li><a href="/sobre">A satortenet</a></li>
+              <li><a href="/minha-conta">Minha conta</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Contato</h3>
+            <ul>
+              <li><a href="/contato">Fale conosco</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Documentos</h3>
+            <ul>
+              <li><a href="/privacidade">Política de privacidade</a></li>
+              <li><a href="/termos">Termos de uso</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <svg class="word" viewBox="0 0 1000 220" role="img" aria-label="satortenet">
+          <text x="0" y="170" font-size="220" textLength="1000" lengthAdjust="spacingAndGlyphs">
+            satortenet
+          </text>
+        </svg>
+        <p class="hub-footer-domain">satortenet.com</p>
       </div>
     </footer>
   </body>

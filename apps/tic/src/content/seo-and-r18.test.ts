@@ -33,6 +33,7 @@ describe('SEO metadata and R18 UX guardrails', () => {
   it('blocks em-dash (U+2014) and prohibited Star/Sparkles icons in UI components', () => {
     const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
     const dirs = [
+      path.join(repoRoot, 'apps/hub/src/components'),
       path.join(repoRoot, 'apps/tic/src/components'),
       path.join(repoRoot, 'apps/painel/src/components'),
       path.join(repoRoot, 'packages/ui/src'),

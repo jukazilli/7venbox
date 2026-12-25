@@ -1,0 +1,16 @@
+---
+import HubLayout from '../layouts/HubLayout.astro';
+import { HubAuthForm } from '../components/HubAuthForm.tsx';
+---
+
+<HubLayout
+  title="Entrar | satortenet"
+  description="Entre na sua conta satortenet para acessar os seus produtos e atividades."
+  canonicalPath="/entrar"
+  robots="noindex,nofollow"
+  activeNav="login"
+>
+  <section class="w hub-page">
+    <HubAuthForm client:load mode="login" />
+  </section>
+</HubLayout>

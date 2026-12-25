@@ -1,0 +1,18 @@
+---
+import HubLayout from '../layouts/HubLayout.astro';
+import { HubAccountApp } from '../components/HubAccountApp.tsx';
+
+const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
+---
+
+<HubLayout
+  title="Minha conta | satortenet"
+  description="Gerencie sua conta e acesse os produtos satortenet."
+  canonicalPath="/minha-conta"
+  robots="noindex,nofollow"
+  activeNav="account"
+>
+  <section class="w hub-page">
+    <HubAccountApp client:load ticUrl={TIC_URL} />
+  </section>
+</HubLayout>

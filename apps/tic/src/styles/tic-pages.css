@@ -7,9 +7,9 @@
 
 .tic-hero__title {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  line-height: 1.15;
-  font-weight: 600;
+  font-size: clamp(2.125rem, 4.2vw, 3rem);
+  line-height: 1.12;
+  font-weight: 700;
   letter-spacing: -0.035em;
   color: var(--tic-text);
   text-wrap: balance;
@@ -40,8 +40,8 @@
   gap: var(--space-2);
   background: var(--tic-surface);
   border: 1px solid var(--tic-line);
-  border-radius: var(--radius-surface);
-  padding: var(--space-6);
+  border-radius: 1rem;
+  padding: 1.75rem;
   text-decoration: none;
   color: var(--tic-text);
   transition:
@@ -49,36 +49,52 @@
     border-color var(--motion-feedback) var(--motion-ease);
 }
 
-.tic-tool-card__symbol {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-field);
+.tic-tool-card:active {
   background: var(--tic-soft);
+  border-color: var(--tic-accent);
+}
+
+.tic-tool-card--horizontal {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-6) 1.75rem;
+}
+
+.tic-tool-card__body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tic-tool-card__symbol {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
   color: var(--tic-accent);
   display: grid;
   place-items: center;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.tic-tool-card--horizontal .tic-tool-card__symbol {
+  margin-bottom: 0;
+  margin-top: 2px;
 }
 
 .tic-tool-card h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.02em;
+  color: var(--tic-text);
 }
 
 .tic-tool-card p {
   margin: 0;
   font-size: 0.9375rem;
+  line-height: 1.5;
   color: var(--tic-muted);
-}
-
-.tic-tool-card__cta {
-  margin-top: auto;
-  padding-top: var(--space-3);
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--tic-accent);
 }
 
 @media (hover: hover) and (pointer: fine) {

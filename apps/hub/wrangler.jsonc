@@ -1,7 +1,9 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "satortenet-hub",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "observability": {
     "enabled": true,
@@ -11,6 +13,18 @@
   },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "64e068f2af844ccc9f468b944428327d"
+    }
+  ],
+  "vars": {
+    "PRODUCT_ID": "hub",
+    "ALLOWED_ORIGINS": "https://satortenet-hub.aarkivo.workers.dev,http://127.0.0.1:4323,http://localhost:4323,http://127.0.0.1:4324,http://localhost:4324"
   }
 }

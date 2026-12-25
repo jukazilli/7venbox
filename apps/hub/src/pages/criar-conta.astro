@@ -1,0 +1,16 @@
+---
+import HubLayout from '../layouts/HubLayout.astro';
+import { HubAuthForm } from '../components/HubAuthForm.tsx';
+---
+
+<HubLayout
+  title="Criar conta | satortenet"
+  description="Crie uma conta satortenet para salvar o que você faz nas ferramentas."
+  canonicalPath="/criar-conta"
+  robots="noindex,nofollow"
+  activeNav="register"
+>
+  <section class="w hub-page">
+    <HubAuthForm client:load mode="register" />
+  </section>
+</HubLayout>
