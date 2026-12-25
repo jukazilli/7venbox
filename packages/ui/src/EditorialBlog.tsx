@@ -10,7 +10,52 @@ export interface EditorialArticleSummary {
   readonly category: string;
   readonly publishedLabel: string;
   readonly coverImage: string;
+  readonly coverAvif?: string | undefined;
+  readonly coverWebp?: string | undefined;
+  readonly cardAvif?: string | undefined;
+  readonly cardWebp?: string | undefined;
   readonly coverAlt: string;
+}
+
+interface EditorialPictureProps {
+  readonly article: EditorialArticleSummary;
+  readonly size: 'cover' | 'card';
+  readonly className: string;
+}
+
+function EditorialPicture({ article, size, className }: EditorialPictureProps) {
+  const avif = size === 'card' ? (article.cardAvif ?? article.coverAvif) : article.coverAvif;
+  const webp = size === 'card' ? (article.cardWebp ?? article.coverWebp) : article.coverWebp;
+  const width = size === 'card' ? 800 : 1600;
+  const height = size === 'card' ? 450 : 900;
+
+  if (!avif && !webp) {
+    return (
+      <img
+        className={className}
+        src={article.coverImage}
+        alt={article.coverAlt}
+        width={width}
+        height={height}
+        loading="lazy"
+      />
+    );
+  }
+
+  return (
+    <picture>
+      {avif ? <source type="image/avif" srcSet={avif} /> : null}
+      {webp ? <source type="image/webp" srcSet={webp} /> : null}
+      <img
+        className={className}
+        src={webp ?? article.coverImage}
+        alt={article.coverAlt}
+        width={width}
+        height={height}
+        loading="lazy"
+      />
+    </picture>
+  );
 }
 
 export interface EditorialShowcaseProps {
@@ -69,13 +114,10 @@ export function EditorialShowcase({
       >
         <article className="sat-editorial-lead">
           <a className="sat-editorial-card sat-editorial-card--lead" href={lead.href}>
-            <img
+            <EditorialPicture
+              article={lead}
+              size="cover"
               className="sat-editorial-card__img tic-article-card__img"
-              src={lead.coverImage}
-              alt={lead.coverAlt}
-              width="1600"
-              height="900"
-              loading="lazy"
             />
             <div className="sat-editorial-card__body">
               <p className="sat-editorial-card__kicker">{lead.category}</p>
@@ -93,13 +135,10 @@ export function EditorialShowcase({
             {secondary.map((article) => (
               <article key={article.slug}>
                 <a className="sat-editorial-card" href={article.href}>
-                  <img
+                  <EditorialPicture
+                    article={article}
+                    size="card"
                     className="sat-editorial-card__img tic-article-card__img"
-                    src={article.coverImage}
-                    alt={article.coverAlt}
-                    width="1600"
-                    height="900"
-                    loading="lazy"
                   />
                   <div className="sat-editorial-card__body">
                     <p className="sat-editorial-card__kicker">{article.category}</p>
@@ -226,13 +265,10 @@ export function EditorialBlogDirectory({
             {filtered.map((article) => (
               <article key={article.slug}>
                 <a className="sat-editorial-card sat-editorial-card--row" href={article.href}>
-                  <img
+                  <EditorialPicture
+                    article={article}
+                    size="card"
                     className="sat-editorial-card__img tic-article-card__img"
-                    src={article.coverImage}
-                    alt={article.coverAlt}
-                    width="1600"
-                    height="900"
-                    loading="lazy"
                   />
                   <div className="sat-editorial-card__body">
                     <p className="sat-editorial-card__kicker">{article.category}</p>

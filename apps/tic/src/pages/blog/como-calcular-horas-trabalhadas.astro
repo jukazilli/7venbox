@@ -2,9 +2,9 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { ARTICLES, SITE_URL } from '../../content/articles.ts';
 
-const article = ARTICLES[0];
+const article = ARTICLES.find((item) => item.slug === 'como-calcular-horas-trabalhadas');
 if (!article) {
-  throw new Error('Artigo de exemplo não encontrado.');
+  throw new Error('Artigo de horas não encontrado.');
 }
 
 const articleUrl = `${SITE_URL}/blog/${article.slug}`;
@@ -66,13 +66,17 @@ const jsonLd = [
       <time datetime={article.publishedAtIso}>{article.publishedLabel}</time>
     </p>
 
-    <img
-      class="tic-article-cover"
-      src={article.coverImage}
-      alt={article.coverAlt}
-      width="1600"
-      height="900"
-    />
+    <picture>
+      {article.coverAvif && <source type="image/avif" srcset={article.coverAvif} />}
+      {article.coverWebp && <source type="image/webp" srcset={article.coverWebp} />}
+      <img
+        class="tic-article-cover"
+        src={article.coverImage}
+        alt={article.coverAlt}
+        width="1600"
+        height="900"
+      />
+    </picture>
     <p class="tic-article-caption">{article.coverRights}</p>
 
     <div class="tic-article-body">

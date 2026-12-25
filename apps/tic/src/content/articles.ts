@@ -11,6 +11,10 @@ export interface ArticleMetadata {
   readonly updatedAtIso: string;
   readonly publishedLabel: string;
   readonly coverImage: string;
+  readonly coverAvif?: string | undefined;
+  readonly coverWebp?: string | undefined;
+  readonly cardAvif?: string | undefined;
+  readonly cardWebp?: string | undefined;
   readonly coverAlt: string;
   readonly coverRights: string;
   readonly ctaHref: string;
@@ -21,12 +25,31 @@ export const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://tic.satorten
 
 const USE_R2_MEDIA = import.meta.env.PUBLIC_USE_R2_MEDIA === 'true';
 
-function resolveCoverImage(slug: string, localFallback: string): string {
+interface MediaManifestEntry {
+  readonly coverAvif?: string;
+  readonly coverWebp?: string;
+  readonly cardAvif?: string;
+  readonly cardWebp?: string;
+}
+
+function resolveMediaFields(
+  slug: string,
+  localFallback: string,
+): Pick<ArticleMetadata, 'coverImage' | 'coverAvif' | 'coverWebp' | 'cardAvif' | 'cardWebp'> {
   if (!USE_R2_MEDIA) {
-    return localFallback;
+    return { coverImage: localFallback };
   }
-  const entry = (mediaManifest as Record<string, { readonly coverWebp?: string }>)[slug];
-  return entry?.coverWebp ?? localFallback;
+  const entry = (mediaManifest as Record<string, MediaManifestEntry>)[slug];
+  if (!entry) {
+    return { coverImage: localFallback };
+  }
+  return {
+    coverImage: entry.coverWebp ?? localFallback,
+    coverAvif: entry.coverAvif,
+    coverWebp: entry.coverWebp,
+    cardAvif: entry.cardAvif,
+    cardWebp: entry.cardWebp,
+  };
 }
 
 export const ARTICLES: readonly ArticleMetadata[] = [
@@ -41,7 +64,7 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: resolveCoverImage(
+    ...resolveMediaFields(
       'como-organizar-escala-de-trabalho-sem-lacunas',
       '/images/como-organizar-escala-de-trabalho-sem-lacunas.svg',
     ),
@@ -62,7 +85,7 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: resolveCoverImage(
+    ...resolveMediaFields(
       'capacidade-de-equipe-horas-necessarias-e-disponiveis',
       '/images/capacidade-de-equipe-horas-necessarias-e-disponiveis.svg',
     ),
@@ -83,7 +106,7 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: resolveCoverImage(
+    ...resolveMediaFields(
       'como-estimar-prazo-por-horas-disponiveis',
       '/images/como-estimar-prazo-por-horas-disponiveis.svg',
     ),
@@ -104,7 +127,7 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: resolveCoverImage(
+    ...resolveMediaFields(
       'diferenca-entre-dias-corridos-e-dias-uteis',
       '/images/diferenca-entre-dias-corridos-e-dias-uteis.svg',
     ),
@@ -125,7 +148,7 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: resolveCoverImage(
+    ...resolveMediaFields(
       'como-calcular-horas-trabalhadas',
       '/images/como-calcular-horas-trabalhadas.svg',
     ),
