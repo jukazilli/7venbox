@@ -1,0 +1,23 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "satortenet-mcp-editorial",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "64e068f2af844ccc9f468b944428327d"
+    }
+  ],
+  "vars": {
+    "RESOURCE_URL": "https://satortenet-mcp-editorial.aarkivo.workers.dev/editorial/mcp"
+  }
+}

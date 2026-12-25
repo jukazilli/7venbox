@@ -1,0 +1,105 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  MCP_PROTOCOL_VERSION,
+  MCP_TOOLS,
+  dispatchMcpJsonRpc,
+  suggestEditorialSlots,
+  type McpTokenContext,
+} from './protocol.ts';
+
+const READ_TOKEN: McpTokenContext = {
+  tokenId: 't-1',
+  clientName: 'Test Client',
+  scopes: ['editorial:read'],
+  allowedProducts: ['tic'],
+};
+
+describe('mcp-editorial protocol & authorization', () => {
+  it('handles initialize and lists exactly 11 scoped tools without SQL/human-only tools', async () => {
+    const init = await dispatchMcpJsonRpc(
+      { jsonrpc: '2.0', id: 1, method: 'initialize' },
+      READ_TOKEN,
+      {},
+    );
+    expect(init?.result).toMatchObject({ protocolVersion: MCP_PROTOCOL_VERSION });
+
+    const list = await dispatchMcpJsonRpc(
+      { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+      READ_TOKEN,
+      {},
+    );
+    const tools = (list?.result as { tools: { name: string }[] }).tools;
+    expect(tools).toHaveLength(11);
+    expect(MCP_TOOLS.map((t) => t.name)).not.toContain('execute_sql');
+    expect(MCP_TOOLS.map((t) => t.name)).not.toContain('approve_revision');
+  });
+
+  it('blocks human-only actions independent of client prompt', async () => {
+    for (const action of ['approve_revision', 'publish_unapproved', 'execute_sql']) {
+      const res = await dispatchMcpJsonRpc(
+        {
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'tools/call',
+          params: { name: action, arguments: { productId: 'tic' } },
+        },
+        {
+          ...READ_TOKEN,
+          scopes: ['editorial:read', 'draft:write', 'draft:submit', 'schedule:write'],
+        },
+        {},
+      );
+      const result = res?.result as { isError: boolean; content: { text: string }[] };
+      expect(result.isError).toBe(true);
+      expect(result.content[0]?.text).toContain('HUMAN_ONLY_ACTION');
+    }
+  });
+
+  it('rejects wrong scope and unauthorized product before executing tool', async () => {
+    const spy = vi.fn().mockResolvedValue({ ok: true });
+
+    const scopeDenied = await dispatchMcpJsonRpc(
+      {
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: { name: 'criar_rascunho', arguments: { productId: 'tic' } },
+      },
+      READ_TOKEN,
+      { criar_rascunho: spy },
+    );
+    expect((scopeDenied?.result as { isError: boolean }).isError).toBe(true);
+    expect((scopeDenied?.result as { content: { text: string }[] }).content[0]?.text).toContain(
+      'MCP_SCOPE_DENIED',
+    );
+    expect(spy).not.toHaveBeenCalled();
+
+    const prodDenied = await dispatchMcpJsonRpc(
+      {
+        jsonrpc: '2.0',
+        id: 5,
+        method: 'tools/call',
+        params: { name: 'listar_pautas', arguments: { productId: 'festi' } },
+      },
+      READ_TOKEN,
+      { listar_pautas: spy },
+    );
+    expect((prodDenied?.result as { isError: boolean }).isError).toBe(true);
+    expect((prodDenied?.result as { content: { text: string }[] }).content[0]?.text).toContain(
+      'MCP_PRODUCT_DENIED',
+    );
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('generates Tuesday/Thursday 09:00 America/Sao_Paulo slots skipping occupied dates', () => {
+    const slots = suggestEditorialSlots(
+      ['2026-12-29T12:00:00.000Z'],
+      2,
+      '2026-12-25T15:00:00.000Z',
+    );
+    expect(slots).toHaveLength(2);
+    expect(slots[0]?.localDateTime).not.toBe('2026-12-29T09:00');
+    expect(slots[0]?.publishAtUtcIso.endsWith('T12:00:00.000Z')).toBe(true);
+    expect(slots[0]?.timeZone).toBe('America/Sao_Paulo');
+  });
+});

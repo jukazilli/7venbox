@@ -222,6 +222,25 @@ importers:
         specifier: ^0.9.6
         version: 0.9.12(prettier@3.10.3)(typescript@5.9.3)
 
+  apps/mcp-editorial:
+    dependencies:
+      '@7venbox/auth-core':
+        specifier: workspace:*
+        version: link:../../packages/auth-core
+      '@7venbox/editorial-core':
+        specifier: workspace:*
+        version: link:../../packages/editorial-core
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261217.1
+        version: 5.20261217.1
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+
   apps/painel:
     dependencies:
       '@7venbox/auth-core':
