@@ -1010,7 +1010,7 @@ export function HoursCalculatorApp() {
                       defaultTitle={`Intervalo: ${intervalEval.result.netFormatted}`}
                       snapshot={{
                         mode: 'intervalo',
-                        summary: `${intervalEval.result.netFormatted} (${intervalStart}–${intervalEnd})`,
+                        summary: `${intervalEval.result.netFormatted} (${intervalStart} a ${intervalEnd})`,
                         netMinutes: intervalEval.result.netMinutes,
                       }}
                     />

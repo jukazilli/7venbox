@@ -220,7 +220,7 @@ test.describe('Tic Phase A: Header V13, Account UI, Ratings T21, Institutional, 
 
     // Public average must be hidden before 10 ratings, then shown once count reaches 10
     await expect(page.locator('.tic-rating__public')).toHaveCount(0);
-    await page.getByRole('button', { name: '5 — Excelente' }).click();
+    await page.getByRole('button', { name: '5: Excelente' }).click();
     await page.getByLabel(/Comentário privado/).fill('Ótima calculadora.');
     await page.getByRole('button', { name: 'Enviar avaliação' }).click();
     await expect(page.locator('.tic-rating__public')).toContainText('4,6/5 (10 avaliações)');

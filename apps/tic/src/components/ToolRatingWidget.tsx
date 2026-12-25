@@ -12,11 +12,11 @@ export interface ToolRatingWidgetProps {
 }
 
 const SCORE_LABELS: readonly string[] = [
-  '1 — Pouco útil',
-  '2 — Regular',
-  '3 — Bom',
-  '4 — Muito útil',
-  '5 — Excelente',
+  '1: Pouco útil',
+  '2: Regular',
+  '3: Bom',
+  '4: Muito útil',
+  '5: Excelente',
 ];
 
 /**
