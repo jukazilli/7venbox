@@ -12,6 +12,8 @@ on:
           - all
           - tic
           - hub
+          - painel
+          - mcp-editorial
 
 permissions:
   contents: read
@@ -66,4 +68,19 @@ jobs:
           PUBLIC_API_ENABLED: 'true'
         run: |
           pnpm build
+          npx wrangler deploy
+
+      - name: Build & deploy painel
+        if: inputs.target == 'all' || inputs.target == 'painel'
+        working-directory: apps/painel
+        env:
+          PUBLIC_SITE_URL: https://satortenet-painel.aarkivo.workers.dev
+        run: |
+          pnpm build
+          npx wrangler deploy
+
+      - name: Deploy mcp-editorial
+        if: inputs.target == 'all' || inputs.target == 'mcp-editorial'
+        working-directory: apps/mcp-editorial
+        run: |
           npx wrangler deploy
