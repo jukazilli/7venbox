@@ -431,3 +431,327 @@
     display: none;
   }
 }
+
+/* Tic V13 Header right group (Blog + optional account links) */
+.tic-header__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.tic-header__blog-link,
+.tic-header__auth-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--tic-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--motion-feedback) var(--motion-ease);
+}
+
+.tic-header__blog-link[aria-current='page'],
+.tic-header__auth-link[aria-current='page'] {
+  color: var(--tic-accent);
+  font-weight: 600;
+}
+
+.tic-header__auth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.tic-header__auth-btn {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tic-header__blog-link:hover,
+  .tic-header__auth-link:hover {
+    color: var(--tic-accent);
+  }
+}
+
+@media (max-width: 767px) {
+  .tic-header__inner {
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .tic-header__nav {
+    gap: 0 var(--space-4);
+  }
+
+  .tic-header__right {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: var(--space-1);
+    border-top: 1px solid var(--tic-line);
+  }
+
+  .tic-header__auth-btn {
+    padding: 0 var(--space-3);
+  }
+}
+
+/* Optional account pages */
+.tic-auth-card {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: var(--space-8);
+  background: var(--tic-surface);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-surface);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tic-auth-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tic-auth-error {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--tic-danger, #b42318);
+  background: var(--tic-danger-soft, #fef3f2);
+  color: var(--tic-danger, #b42318);
+  font-size: 0.875rem;
+}
+
+.tic-auth-footer {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tic-line);
+  font-size: 0.9375rem;
+  color: var(--tic-muted);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tic-auth-footer p,
+.tic-auth-note {
+  margin: 0;
+}
+
+.tic-auth-note {
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+}
+
+.tic-inline-link {
+  color: var(--tic-accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tic-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* My activities page */
+.tic-activities {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tic-activities-empty {
+  padding: var(--space-8);
+  background: var(--tic-surface);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-surface);
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.tic-activities-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tic-activity-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--tic-surface);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-surface);
+}
+
+.tic-activity-card__body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tic-activity-card__meta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+}
+
+/* Save activity opt-in control */
+.tic-save-activity {
+  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tic-save-activity__trigger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tic-save-activity__ok {
+  font-size: 0.875rem;
+  color: var(--tic-accent);
+  font-weight: 500;
+}
+
+.tic-save-activity__panel {
+  padding: var(--space-4);
+  background: var(--tic-bg);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-field);
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Tool Rating Widget (T21) */
+.tic-rating {
+  margin-top: var(--space-4);
+  padding: var(--space-5);
+  background: var(--tic-surface);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-surface);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tic-rating__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tic-rating__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tic-text);
+}
+
+.tic-rating__public {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tic-rating__scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tic-rating__btn {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--tic-line);
+  background: var(--tic-bg);
+  color: var(--tic-text);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.tic-rating__btn[aria-pressed='true'] {
+  background: var(--tic-accent);
+  border-color: var(--tic-accent);
+  color: #ffffff;
+}
+
+.tic-rating__btn:active {
+  opacity: 0.85;
+}
+
+.tic-rating__btn:focus-visible {
+  outline: 2px solid var(--tic-accent);
+  outline-offset: 2px;
+}
+
+.tic-rating__comment {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tic-rating__textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 4.5rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--tic-border, var(--tic-line));
+  font-family: inherit;
+  font-size: 0.9375rem;
+  color: var(--tic-text);
+  background: var(--tic-surface);
+  resize: vertical;
+}
+
+/* Local draft opt-in banner (S-EXP-02) */
+.tic-draft {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--tic-line);
+  border-radius: var(--radius-field);
+  background: var(--tic-bg);
+}
+
+.tic-draft__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tic-draft__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--tic-muted);
+}
+
+@media (max-width: 767px) {
+  .tic-auth-card {
+    padding: var(--space-5);
+  }
+}

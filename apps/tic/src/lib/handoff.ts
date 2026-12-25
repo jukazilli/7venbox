@@ -1,3 +1,5 @@
+import type { CivilCalendarConfig, WeekdayFlags } from '@7venbox/tic-domain';
+
 const EFFORT_HANDOFF_KEY = 'tic:handoff:effort';
 
 export interface EffortHandoff {
@@ -175,4 +177,66 @@ export function readScheduleHoursHandoff(): ScheduleHoursHandoff | null {
 
 export function clearScheduleHoursHandoff(): void {
   removeSessionKey(SCHEDULE_HOURS_HANDOFF_KEY);
+}
+
+const CALENDAR_HANDOFF_KEY = 'tic:handoff:calendar';
+
+export interface CalendarHandoff {
+  readonly calendar: CivilCalendarConfig;
+  readonly startDate?: string | undefined;
+  readonly sourceLabel: string;
+}
+
+function isStringArray(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isWeekdayFlags(value: unknown): value is WeekdayFlags {
+  return (
+    Array.isArray(value) && value.length === 7 && value.every((item) => typeof item === 'boolean')
+  );
+}
+
+export function saveCalendarHandoff(handoff: CalendarHandoff): void {
+  writeSessionJson(CALENDAR_HANDOFF_KEY, handoff);
+}
+
+export function readCalendarHandoff(): CalendarHandoff | null {
+  const parsed = readSessionJson(CALENDAR_HANDOFF_KEY);
+  if (
+    typeof parsed === 'object' &&
+    parsed !== null &&
+    'calendar' in parsed &&
+    'sourceLabel' in parsed &&
+    typeof parsed.sourceLabel === 'string' &&
+    typeof parsed.calendar === 'object' &&
+    parsed.calendar !== null &&
+    'national' in parsed.calendar &&
+    'weekdays' in parsed.calendar &&
+    'excluded' in parsed.calendar &&
+    typeof parsed.calendar.national === 'boolean' &&
+    isWeekdayFlags(parsed.calendar.weekdays) &&
+    isStringArray(parsed.calendar.excluded)
+  ) {
+    const startDate =
+      'startDate' in parsed &&
+      typeof parsed.startDate === 'string' &&
+      parsed.startDate.trim() !== ''
+        ? parsed.startDate
+        : undefined;
+    return {
+      calendar: {
+        national: parsed.calendar.national,
+        weekdays: parsed.calendar.weekdays,
+        excluded: parsed.calendar.excluded,
+      },
+      startDate,
+      sourceLabel: parsed.sourceLabel,
+    };
+  }
+  return null;
+}
+
+export function clearCalendarHandoff(): void {
+  removeSessionKey(CALENDAR_HANDOFF_KEY);
 }

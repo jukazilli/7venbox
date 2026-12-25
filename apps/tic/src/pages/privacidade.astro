@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const HUB_URL = import.meta.env.PUBLIC_HUB_URL ?? 'https://satortenet.com';
+---
+
+<BaseLayout
+  title="Política de Privacidade | Tic"
+  description="Como o Tic trata dados nos cálculos gratuitos no navegador, rascunhos locais opcionais e contas pessoais com isolamento por usuário."
+  canonicalPath="/privacidade"
+>
+  <article class="tic-reading">
+    <h1 class="tic-h1">Política de Privacidade</h1>
+    <p class="tic-article-meta">Última atualização: 25 de dezembro de 2026</p>
+
+    <div class="tic-article-body">
+      <p>
+        O <strong>Tic</strong>, produto da linha <strong>satortenet</strong>, foi desenhado para
+        funcionar sem cadastro e com o mínimo de coleta de dados possível.
+      </p>
+
+      <h2>1. Cálculos no navegador (uso anônimo)</h2>
+      <p>
+        Horas, datas, prazos, cenários de capacidade e escalas montados nas ferramentas públicas são
+        processados diretamente no seu navegador. Nenhum dado digitado nos campos é enviado pela URL
+        ou gravado automaticamente nos nossos servidores.
+      </p>
+
+      <h2>2. Rascunhos neste dispositivo (opt-in)</h2>
+      <p>
+        Quando disponível, salvar rascunhos em <code>localStorage</code> acontece apenas se você
+        clicar explicitamente em &ldquo;Salvar rascunho neste dispositivo&rdquo;, com botão para
+        apagar imediatamente. O Planejador de Escalas não grava nomes de pessoas em{' '}
+        <code>localStorage</code>.
+      </p>
+
+      <h2>3. Conta opcional e sessões</h2>
+      <p>
+        Se você optar por criar uma conta, armazenamos apenas nome de exibição, e-mail e hash
+        seguro da senha (PBKDF2-SHA256). A sessão usa cookie próprio do domínio com atributos{' '}
+        <code>HttpOnly</code>, <code>Secure</code> e <code>SameSite=Lax</code> (prefixo{' '}
+        <code>__Host-</code>), exclusivamente para manter você conectado ao Tic.
+      </p>
+      <p>
+        Atividades salvas manualmente em &ldquo;Minhas atividades&rdquo; ficam isoladas por usuário
+        no banco de dados (Row-Level Security no PostgreSQL) e podem ser excluídas por você a
+        qualquer momento.
+      </p>
+
+      <h2>4. Avaliações das ferramentas</h2>
+      <p>
+        Ao enviar uma avaliação opcional (&ldquo;Esta ferramenta foi útil?&rdquo;), armazenamos a
+        nota (1 a 5), o comentário privado opcional e um identificador hash derivado sem registrar o
+        seu endereço IP em texto claro. A média pública só aparece quando há pelo menos 10
+        avaliações reais.
+      </p>
+
+      <h2>5. Exportações locais</h2>
+      <p>
+        Arquivos CSV, Excel (.xlsx) e PDF são gerados localmente no seu dispositivo e não ficam
+        armazenados em nossos servidores.
+      </p>
+
+      <h2>6. Contato e direitos (LGPD)</h2>
+      <p>
+        Para dúvidas sobre privacidade ou solicitações relacionadas aos seus dados pessoais, acesse
+        a página institucional de contato da satortenet em{' '}
+        <a class="tic-inline-link" href={`${HUB_URL}/contato`}>
+          {HUB_URL}/contato
+        </a>
+        .
+      </p>
+    </div>
+  </article>
+</BaseLayout>

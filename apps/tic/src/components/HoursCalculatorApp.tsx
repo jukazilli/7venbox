@@ -15,7 +15,24 @@ import {
 import { Button, ExportPanel, Field, ResultSummary } from '@7venbox/ui';
 import { hoursExportHandlers } from '../lib/exporters.ts';
 import { saveEffortHandoff } from '../lib/handoff.ts';
+import { LocalDraftControl } from './LocalDraftControl.tsx';
+import { SaveActivityControl } from './SaveActivityControl.tsx';
 import { TicToolSidebar } from './TicToolSidebar.tsx';
+import { ToolRatingWidget } from './ToolRatingWidget.tsx';
+
+interface HoursDraft {
+  readonly mode: HoursMode;
+  readonly workRows: readonly WorkDayState[];
+  readonly sumRows: readonly SumRowState[];
+  readonly intervalStart: string;
+  readonly intervalEnd: string;
+  readonly intervalPause: string;
+  readonly intervalNextDay: boolean;
+  readonly convertDirection: ConvertDirection;
+  readonly convertDecimal: string;
+  readonly convertHoursInput: string;
+  readonly convertMinutesInput: string;
+}
 
 export type HoursMode = 'trabalhadas' | 'somar' | 'intervalo' | 'converter';
 export type ConvertDirection = 'decimal-to-hm' | 'hm-to-decimal';
@@ -600,36 +617,53 @@ export function HoursCalculatorApp() {
 
               <div aria-live="polite">
                 {workEval.period && workSnapshot ? (
-                  <ResultSummary
-                    label={workRows.length === 1 ? 'Você trabalhou' : 'Você trabalhou no total'}
-                    value={workEval.period.netFormatted}
-                    context={`Descontando ${workEval.period.pauseFormatted} de intervalo.`}
-                    facts={[
-                      { label: 'Tempo entre horários', value: workEval.period.grossFormatted },
-                      { label: 'Dias', value: String(workRows.length) },
-                      { label: 'Horas decimais', value: `${workEval.period.decimalHours} h` },
-                    ]}
-                    actions={
-                      <>
-                        <ExportPanel snapshot={workSnapshot} handlers={hoursExportHandlers} />
-                        {workEval.period.netMinutes > 0 ? (
-                          <div className="tic-actions-row">
-                            <Button
-                              content="text"
-                              variant="tertiary"
-                              label="Usar este tempo para estimar um prazo"
-                              onClick={() =>
-                                transferEffortToDeadline(
-                                  workEval.period?.netMinutes ?? 0,
-                                  'Horas trabalhadas',
-                                )
-                              }
-                            />
-                          </div>
-                        ) : null}
-                      </>
-                    }
-                  />
+                  <>
+                    <ResultSummary
+                      label={workRows.length === 1 ? 'Você trabalhou' : 'Você trabalhou no total'}
+                      value={workEval.period.netFormatted}
+                      context={`Descontando ${workEval.period.pauseFormatted} de intervalo.`}
+                      facts={[
+                        { label: 'Tempo entre horários', value: workEval.period.grossFormatted },
+                        { label: 'Dias', value: String(workRows.length) },
+                        { label: 'Horas decimais', value: `${workEval.period.decimalHours} h` },
+                      ]}
+                      actions={
+                        <>
+                          <ExportPanel snapshot={workSnapshot} handlers={hoursExportHandlers} />
+                          {workEval.period.netMinutes > 0 ? (
+                            <div className="tic-actions-row">
+                              <Button
+                                content="text"
+                                variant="tertiary"
+                                label="Usar este tempo para estimar um prazo"
+                                onClick={() =>
+                                  transferEffortToDeadline(
+                                    workEval.period?.netMinutes ?? 0,
+                                    'Horas trabalhadas',
+                                  )
+                                }
+                              />
+                            </div>
+                          ) : null}
+                        </>
+                      }
+                    />
+                    <SaveActivityControl
+                      toolId="horas"
+                      ruleVersion={RULE_VERSION}
+                      defaultTitle={`Horas trabalhadas: ${workEval.period.netFormatted}`}
+                      snapshot={{
+                        mode: 'trabalhadas',
+                        summary: `${workEval.period.netFormatted} em ${workRows.length} dia(s)`,
+                        netMinutes: workEval.period.netMinutes,
+                        days: workRows.length,
+                      }}
+                    />
+                    <ToolRatingWidget
+                      toolId="horas"
+                      resultEventId={`horas-trab-${workEval.period.netMinutes}-${workRows.length}`}
+                    />
+                  </>
                 ) : null}
               </div>
 
@@ -799,35 +833,51 @@ export function HoursCalculatorApp() {
 
               <div aria-live="polite">
                 {sumEval.result && sumSnapshot ? (
-                  <ResultSummary
-                    label="Total"
-                    value={sumEval.result.formatted}
-                    context={`${sumEval.result.decimalHours} h decimais.`}
-                    facts={[
-                      { label: 'Total em minutos', value: `${sumEval.result.totalMinutes} min` },
-                      { label: 'Linhas consideradas', value: String(sumRows.length) },
-                    ]}
-                    actions={
-                      <>
-                        <ExportPanel snapshot={sumSnapshot} handlers={hoursExportHandlers} />
-                        {sumEval.result.positiveForTransfer ? (
-                          <div className="tic-actions-row">
-                            <Button
-                              content="text"
-                              variant="tertiary"
-                              label="Usar este tempo para estimar um prazo"
-                              onClick={() =>
-                                transferEffortToDeadline(
-                                  sumEval.result?.positiveForTransfer ?? 0,
-                                  'Somar e subtrair',
-                                )
-                              }
-                            />
-                          </div>
-                        ) : null}
-                      </>
-                    }
-                  />
+                  <>
+                    <ResultSummary
+                      label="Total"
+                      value={sumEval.result.formatted}
+                      context={`${sumEval.result.decimalHours} h decimais.`}
+                      facts={[
+                        { label: 'Total em minutos', value: `${sumEval.result.totalMinutes} min` },
+                        { label: 'Linhas consideradas', value: String(sumRows.length) },
+                      ]}
+                      actions={
+                        <>
+                          <ExportPanel snapshot={sumSnapshot} handlers={hoursExportHandlers} />
+                          {sumEval.result.positiveForTransfer ? (
+                            <div className="tic-actions-row">
+                              <Button
+                                content="text"
+                                variant="tertiary"
+                                label="Usar este tempo para estimar um prazo"
+                                onClick={() =>
+                                  transferEffortToDeadline(
+                                    sumEval.result?.positiveForTransfer ?? 0,
+                                    'Somar e subtrair',
+                                  )
+                                }
+                              />
+                            </div>
+                          ) : null}
+                        </>
+                      }
+                    />
+                    <SaveActivityControl
+                      toolId="horas"
+                      ruleVersion={RULE_VERSION}
+                      defaultTitle={`Soma de horas: ${sumEval.result.formatted}`}
+                      snapshot={{
+                        mode: 'somar',
+                        summary: `${sumEval.result.formatted} (${sumEval.result.decimalHours} h)`,
+                        totalMinutes: sumEval.result.totalMinutes,
+                      }}
+                    />
+                    <ToolRatingWidget
+                      toolId="horas"
+                      resultEventId={`horas-soma-${sumEval.result.totalMinutes}-${sumRows.length}`}
+                    />
+                  </>
                 ) : null}
               </div>
 
@@ -920,36 +970,55 @@ export function HoursCalculatorApp() {
 
               <div aria-live="polite">
                 {intervalEval.result && intervalSnapshot ? (
-                  <ResultSummary
-                    label="Tempo entre horários, descontadas as pausas"
-                    value={intervalEval.result.netFormatted}
-                    context={`Tempo bruto de ${intervalEval.result.grossFormatted}, com ${intervalEval.result.pauseFormatted} de pausa.`}
-                    facts={[
-                      { label: 'Tempo bruto', value: intervalEval.result.grossFormatted },
-                      { label: 'Intervalo descontado', value: intervalEval.result.pauseFormatted },
-                      { label: 'Horas decimais', value: `${intervalEval.result.decimalHours} h` },
-                    ]}
-                    actions={
-                      <>
-                        <ExportPanel snapshot={intervalSnapshot} handlers={hoursExportHandlers} />
-                        {intervalEval.result.netMinutes > 0 ? (
-                          <div className="tic-actions-row">
-                            <Button
-                              content="text"
-                              variant="tertiary"
-                              label="Usar este tempo para estimar um prazo"
-                              onClick={() =>
-                                transferEffortToDeadline(
-                                  intervalEval.result?.netMinutes ?? 0,
-                                  'Entre horários',
-                                )
-                              }
-                            />
-                          </div>
-                        ) : null}
-                      </>
-                    }
-                  />
+                  <>
+                    <ResultSummary
+                      label="Tempo entre horários, descontadas as pausas"
+                      value={intervalEval.result.netFormatted}
+                      context={`Tempo bruto de ${intervalEval.result.grossFormatted}, com ${intervalEval.result.pauseFormatted} de pausa.`}
+                      facts={[
+                        { label: 'Tempo bruto', value: intervalEval.result.grossFormatted },
+                        {
+                          label: 'Intervalo descontado',
+                          value: intervalEval.result.pauseFormatted,
+                        },
+                        { label: 'Horas decimais', value: `${intervalEval.result.decimalHours} h` },
+                      ]}
+                      actions={
+                        <>
+                          <ExportPanel snapshot={intervalSnapshot} handlers={hoursExportHandlers} />
+                          {intervalEval.result.netMinutes > 0 ? (
+                            <div className="tic-actions-row">
+                              <Button
+                                content="text"
+                                variant="tertiary"
+                                label="Usar este tempo para estimar um prazo"
+                                onClick={() =>
+                                  transferEffortToDeadline(
+                                    intervalEval.result?.netMinutes ?? 0,
+                                    'Entre horários',
+                                  )
+                                }
+                              />
+                            </div>
+                          ) : null}
+                        </>
+                      }
+                    />
+                    <SaveActivityControl
+                      toolId="horas"
+                      ruleVersion={RULE_VERSION}
+                      defaultTitle={`Intervalo: ${intervalEval.result.netFormatted}`}
+                      snapshot={{
+                        mode: 'intervalo',
+                        summary: `${intervalEval.result.netFormatted} (${intervalStart}–${intervalEnd})`,
+                        netMinutes: intervalEval.result.netMinutes,
+                      }}
+                    />
+                    <ToolRatingWidget
+                      toolId="horas"
+                      resultEventId={`horas-int-${intervalEval.result.netMinutes}-${intervalEval.result.pauseMinutes}`}
+                    />
+                  </>
                 ) : null}
               </div>
 
@@ -1048,49 +1117,65 @@ export function HoursCalculatorApp() {
 
               <div aria-live="polite">
                 {convertEval.result && convertSnapshot ? (
-                  <ResultSummary
-                    label={
-                      convertDirection === 'decimal-to-hm' ? 'Horas e minutos' : 'Horas decimais'
-                    }
-                    value={
-                      convertDirection === 'decimal-to-hm'
-                        ? convertEval.result.formatted
-                        : `${convertEval.result.decimalHours} h`
-                    }
-                    context={
-                      convertDirection === 'decimal-to-hm'
-                        ? `${convertEval.result.decimalHours} h decimais.`
-                        : convertEval.result.formatted
-                    }
-                    facts={[
-                      {
-                        label: 'Minutos inteiros',
-                        value: `${convertEval.result.totalMinutes} min`,
-                      },
-                      { label: 'Horas e minutos', value: convertEval.result.formatted },
-                      { label: 'Horas decimais', value: `${convertEval.result.decimalHours} h` },
-                    ]}
-                    actions={
-                      <>
-                        <ExportPanel snapshot={convertSnapshot} handlers={hoursExportHandlers} />
-                        {convertEval.result.totalMinutes > 0 ? (
-                          <div className="tic-actions-row">
-                            <Button
-                              content="text"
-                              variant="tertiary"
-                              label="Usar este tempo para estimar um prazo"
-                              onClick={() =>
-                                transferEffortToDeadline(
-                                  convertEval.result?.totalMinutes ?? 0,
-                                  'Converter horas',
-                                )
-                              }
-                            />
-                          </div>
-                        ) : null}
-                      </>
-                    }
-                  />
+                  <>
+                    <ResultSummary
+                      label={
+                        convertDirection === 'decimal-to-hm' ? 'Horas e minutos' : 'Horas decimais'
+                      }
+                      value={
+                        convertDirection === 'decimal-to-hm'
+                          ? convertEval.result.formatted
+                          : `${convertEval.result.decimalHours} h`
+                      }
+                      context={
+                        convertDirection === 'decimal-to-hm'
+                          ? `${convertEval.result.decimalHours} h decimais.`
+                          : convertEval.result.formatted
+                      }
+                      facts={[
+                        {
+                          label: 'Minutos inteiros',
+                          value: `${convertEval.result.totalMinutes} min`,
+                        },
+                        { label: 'Horas e minutos', value: convertEval.result.formatted },
+                        { label: 'Horas decimais', value: `${convertEval.result.decimalHours} h` },
+                      ]}
+                      actions={
+                        <>
+                          <ExportPanel snapshot={convertSnapshot} handlers={hoursExportHandlers} />
+                          {convertEval.result.totalMinutes > 0 ? (
+                            <div className="tic-actions-row">
+                              <Button
+                                content="text"
+                                variant="tertiary"
+                                label="Usar este tempo para estimar um prazo"
+                                onClick={() =>
+                                  transferEffortToDeadline(
+                                    convertEval.result?.totalMinutes ?? 0,
+                                    'Converter horas',
+                                  )
+                                }
+                              />
+                            </div>
+                          ) : null}
+                        </>
+                      }
+                    />
+                    <SaveActivityControl
+                      toolId="horas"
+                      ruleVersion={RULE_VERSION}
+                      defaultTitle={`Conversão: ${convertEval.result.formatted}`}
+                      snapshot={{
+                        mode: 'converter',
+                        summary: `${convertEval.result.formatted} = ${convertEval.result.decimalHours} h`,
+                        totalMinutes: convertEval.result.totalMinutes,
+                      }}
+                    />
+                    <ToolRatingWidget
+                      toolId="horas"
+                      resultEventId={`horas-conv-${convertEval.result.totalMinutes}`}
+                    />
+                  </>
                 ) : null}
               </div>
 
@@ -1121,6 +1206,47 @@ export function HoursCalculatorApp() {
               </div>
             </>
           ) : null}
+
+          <LocalDraftControl<HoursDraft>
+            toolId="horas"
+            getSnapshot={() => ({
+              mode,
+              workRows,
+              sumRows,
+              intervalStart,
+              intervalEnd,
+              intervalPause,
+              intervalNextDay,
+              convertDirection,
+              convertDecimal,
+              convertHoursInput,
+              convertMinutesInput,
+            })}
+            onRestore={(draft) => {
+              if (draft.mode) {
+                selectMode(draft.mode);
+              }
+              if (Array.isArray(draft.workRows) && draft.workRows.length > 0) {
+                setWorkRows(draft.workRows);
+              }
+              if (Array.isArray(draft.sumRows) && draft.sumRows.length > 0) {
+                setSumRows(draft.sumRows);
+              }
+              setIntervalStart(draft.intervalStart ?? '');
+              setIntervalEnd(draft.intervalEnd ?? '');
+              setIntervalPause(draft.intervalPause ?? '0');
+              setIntervalNextDay(Boolean(draft.intervalNextDay));
+              if (
+                draft.convertDirection === 'decimal-to-hm' ||
+                draft.convertDirection === 'hm-to-decimal'
+              ) {
+                setConvertDirection(draft.convertDirection);
+              }
+              setConvertDecimal(draft.convertDecimal ?? '');
+              setConvertHoursInput(draft.convertHoursInput ?? '');
+              setConvertMinutesInput(draft.convertMinutesInput ?? '');
+            }}
+          />
 
           <p className="tic-premise">
             Cálculos nominais em minutos inteiros, feitos neste navegador e sem cadastro.

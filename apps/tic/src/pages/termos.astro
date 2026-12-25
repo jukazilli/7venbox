@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const HUB_URL = import.meta.env.PUBLIC_HUB_URL ?? 'https://satortenet.com';
+---
+
+<BaseLayout
+  title="Termos de Uso | Tic"
+  description="Termos de uso e limites das calculadoras gratuitas de horas, dias, prazos, capacidade e escalas do Tic."
+  canonicalPath="/termos"
+>
+  <article class="tic-reading">
+    <h1 class="tic-h1">Termos de Uso</h1>
+    <p class="tic-article-meta">Última atualização: 25 de dezembro de 2026</p>
+
+    <div class="tic-article-body">
+      <p>
+        Ao utilizar as ferramentas gratuitas do <strong>Tic</strong> (linha{' '}
+        <strong>satortenet</strong>), você concorda com as condições abaixo.
+      </p>
+
+      <h2>1. Finalidade e limites das calculadoras</h2>
+      <p>
+        As calculadoras de horas, dias, prazos, capacidade de equipe e escalas oferecem apoio
+        aritmético e de planejamento nominal. Elas <strong>não</strong> substituem parecer jurídico,
+        trabalhista, previdenciário, contábil ou acordo coletivo de trabalho.
+      </p>
+
+      <h2>2. Feriados e calendários</h2>
+      <p>
+        A base padrão de feriados inclui os feriados nacionais fixos do Brasil para o período
+        informado nas premissas de cada ferramenta. Feriados móveis, estaduais, municipais e pontos
+        facultativos devem ser conferidos e ajustados manualmente conforme o seu contexto.
+      </p>
+
+      <h2>3. Conta opcional e responsabilidade sobre os dados</h2>
+      <p>
+        O uso de conta é opcional. Se você criar uma conta, é responsável por manter suas
+        credenciais em sigilo e por revisar as informações antes de salvá-las ou exportá-las. No
+        Planejador de Escalas, verifique se você tem autorização antes de registrar dados de
+        terceiros.
+      </p>
+
+      <h2>4. Disponibilidade e evolução</h2>
+      <p>
+        As ferramentas são oferecidas no estado em que se encontram e podem passar por melhorias de
+        interface, acessibilidade e cobertura de regras, mantendo sempre clareza sobre a versão das
+        premissas utilizadas.
+      </p>
+
+      <h2>5. Informações institucionais</h2>
+      <p>
+        Conheça mais sobre a plataforma em{' '}
+        <a class="tic-inline-link" href={`${HUB_URL}/sobre`}>
+          Sobre a satortenet
+        </a>{' '}
+        ou entre em contato em{' '}
+        <a class="tic-inline-link" href={`${HUB_URL}/contato`}>
+          {HUB_URL}/contato
+        </a>
+        .
+      </p>
+    </div>
+  </article>
+</BaseLayout>

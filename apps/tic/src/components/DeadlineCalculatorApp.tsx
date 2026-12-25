@@ -25,8 +25,27 @@ import {
   ResultSummary,
 } from '@7venbox/ui';
 import { hoursExportHandlers } from '../lib/exporters.ts';
-import { clearEffortHandoff, readEffortHandoff, type EffortHandoff } from '../lib/handoff.ts';
+import {
+  clearCalendarHandoff,
+  clearEffortHandoff,
+  readCalendarHandoff,
+  readEffortHandoff,
+  type CalendarHandoff,
+  type EffortHandoff,
+} from '../lib/handoff.ts';
+import { LocalDraftControl } from './LocalDraftControl.tsx';
+import { SaveActivityControl } from './SaveActivityControl.tsx';
 import { TicToolSidebar } from './TicToolSidebar.tsx';
+import { ToolRatingWidget } from './ToolRatingWidget.tsx';
+
+interface DeadlineDraft {
+  readonly effort: string;
+  readonly startDate: string;
+  readonly daily: string;
+  readonly limitDate: string;
+  readonly margin: string;
+  readonly calendar: CivilCalendarConfig;
+}
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -57,15 +76,37 @@ export function DeadlineCalculatorApp() {
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideError, setOverrideError] = useState<string | null>(null);
 
-  // Explicit opt-in handoff banner from Horas
+  // Explicit opt-in handoff banners from Horas and Dias
   const [handoff, setHandoff] = useState<EffortHandoff | null>(null);
+  const [calendarHandoff, setCalendarHandoff] = useState<CalendarHandoff | null>(null);
 
   useEffect(() => {
     const incoming = readEffortHandoff();
     if (incoming) {
       setHandoff(incoming);
     }
+    const incomingCal = readCalendarHandoff();
+    if (incomingCal) {
+      setCalendarHandoff(incomingCal);
+    }
   }, []);
+
+  function applyCalendarHandoff(): void {
+    if (!calendarHandoff) {
+      return;
+    }
+    setCalendar(calendarHandoff.calendar);
+    if (calendarHandoff.startDate) {
+      setStartDate(calendarHandoff.startDate);
+    }
+    clearCalendarHandoff();
+    setCalendarHandoff(null);
+  }
+
+  function dismissCalendarHandoff(): void {
+    clearCalendarHandoff();
+    setCalendarHandoff(null);
+  }
 
   const premiseSummary = useMemo(() => summarizeCalendarPremise(calendar), [calendar]);
 
@@ -295,6 +336,32 @@ export function DeadlineCalculatorApp() {
           </section>
         ) : null}
 
+        {calendarHandoff ? (
+          <section className="tic-handoff-banner" aria-label="Calendário recebido de Dias">
+            <p className="tic-handoff-banner__text">
+              Calendário trazido de <strong>{calendarHandoff.sourceLabel}</strong>
+              {calendarHandoff.startDate
+                ? ` (início sugerido: ${formatCivilDatePtBr(calendarHandoff.startDate)})`
+                : ''}
+              . Deseja aplicar estas regras de dias úteis?
+            </p>
+            <div className="tic-handoff-banner__actions">
+              <Button
+                content="text"
+                variant="primary"
+                label="Aplicar calendário vindo de Dias"
+                onClick={applyCalendarHandoff}
+              />
+              <Button
+                content="text"
+                variant="secondary"
+                label="Descartar"
+                onClick={dismissCalendarHandoff}
+              />
+            </div>
+          </section>
+        ) : null}
+
         <section className="tic-form-surface" aria-label="Planejador de prazos">
           <div className="tic-form-grid">
             <Field
@@ -487,69 +554,84 @@ export function DeadlineCalculatorApp() {
             ) : null}
 
             {result && result.plannedMinutes > 0 ? (
-              <ResultSummary
-                label={result.completion ? 'Previsão de entrega' : 'Até onde é possível planejar'}
-                value={
-                  result.completionLongPtBr ??
-                  (result.remainingMinutes > 0
-                    ? `${formatMinutes(result.remainingMinutes)} restantes`
-                    : 'Sem previsão')
-                }
-                context={summaryContext}
-                facts={[
-                  { label: 'Esforço planejado', value: formatMinutes(result.plannedMinutes) },
-                  ...(result.capacityToLimit !== null
-                    ? [
-                        {
-                          label: 'Disponível até a data limite',
-                          value: formatMinutes(result.capacityToLimit),
-                        },
-                        ...(result.slackMinutes && result.slackMinutes > 0
-                          ? [{ label: 'Folga', value: formatMinutes(result.slackMinutes) }]
-                          : []),
-                        ...(result.deficitMinutes && result.deficitMinutes > 0
-                          ? [{ label: 'Déficit', value: formatMinutes(result.deficitMinutes) }]
-                          : []),
-                      ]
-                    : []),
-                ]}
-                details={
-                  result.rows.length > 0 ? (
-                    <div className="tic-detail-table-wrap">
-                      <table className="tic-detail-table">
-                        <thead>
-                          <tr>
-                            <th>Data</th>
-                            <th>Disponível</th>
-                            <th>Planejado</th>
-                            <th>Restam</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {result.rows.slice(0, result.completion ? 100 : 60).map((row) => (
-                            <tr key={row.date}>
-                              <td>{row.datePtBr}</td>
-                              <td>{formatMinutes(row.capacityMinutes)}</td>
-                              <td>{formatMinutes(row.allocatedMinutes)}</td>
-                              <td>{formatMinutes(row.remainingMinutes)}</td>
+              <>
+                <ResultSummary
+                  label={result.completion ? 'Previsão de entrega' : 'Até onde é possível planejar'}
+                  value={
+                    result.completionLongPtBr ??
+                    (result.remainingMinutes > 0
+                      ? `${formatMinutes(result.remainingMinutes)} restantes`
+                      : 'Sem previsão')
+                  }
+                  context={summaryContext}
+                  facts={[
+                    { label: 'Esforço planejado', value: formatMinutes(result.plannedMinutes) },
+                    ...(result.capacityToLimit !== null
+                      ? [
+                          {
+                            label: 'Disponível até a data limite',
+                            value: formatMinutes(result.capacityToLimit),
+                          },
+                          ...(result.slackMinutes && result.slackMinutes > 0
+                            ? [{ label: 'Folga', value: formatMinutes(result.slackMinutes) }]
+                            : []),
+                          ...(result.deficitMinutes && result.deficitMinutes > 0
+                            ? [{ label: 'Déficit', value: formatMinutes(result.deficitMinutes) }]
+                            : []),
+                        ]
+                      : []),
+                  ]}
+                  details={
+                    result.rows.length > 0 ? (
+                      <div className="tic-detail-table-wrap">
+                        <table className="tic-detail-table">
+                          <thead>
+                            <tr>
+                              <th>Data</th>
+                              <th>Disponível</th>
+                              <th>Planejado</th>
+                              <th>Restam</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      {result.rows.length > (result.completion ? 100 : 60) ? (
-                        <p className="tic-premise">
-                          Primeiras {result.completion ? 100 : 60} datas.
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : undefined
-                }
-                actions={
-                  exportSnapshot ? (
-                    <ExportPanel snapshot={exportSnapshot} handlers={hoursExportHandlers} />
-                  ) : undefined
-                }
-              />
+                          </thead>
+                          <tbody>
+                            {result.rows.slice(0, result.completion ? 100 : 60).map((row) => (
+                              <tr key={row.date}>
+                                <td>{row.datePtBr}</td>
+                                <td>{formatMinutes(row.capacityMinutes)}</td>
+                                <td>{formatMinutes(row.allocatedMinutes)}</td>
+                                <td>{formatMinutes(row.remainingMinutes)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {result.rows.length > (result.completion ? 100 : 60) ? (
+                          <p className="tic-premise">
+                            Primeiras {result.completion ? 100 : 60} datas.
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : undefined
+                  }
+                  actions={
+                    exportSnapshot ? (
+                      <ExportPanel snapshot={exportSnapshot} handlers={hoursExportHandlers} />
+                    ) : undefined
+                  }
+                />
+                <SaveActivityControl
+                  toolId="prazos"
+                  ruleVersion={RULE_VERSION}
+                  defaultTitle={`Prazo: ${result.completionLongPtBr ?? formatMinutes(result.plannedMinutes)}`}
+                  snapshot={{
+                    summary: `${formatMinutes(result.plannedMinutes)} · ${result.completionLongPtBr ?? 'Sem previsão'}`,
+                    plannedMinutes: result.plannedMinutes,
+                  }}
+                />
+                <ToolRatingWidget
+                  toolId="prazos"
+                  resultEventId={`prazos-${result.plannedMinutes}-${result.rows.length}`}
+                />
+              </>
             ) : null}
           </div>
 
@@ -588,6 +670,28 @@ export function DeadlineCalculatorApp() {
               }}
             />
           </div>
+
+          <LocalDraftControl<DeadlineDraft>
+            toolId="prazos"
+            getSnapshot={() => ({
+              effort,
+              startDate,
+              daily,
+              limitDate,
+              margin,
+              calendar,
+            })}
+            onRestore={(draft) => {
+              setEffort(draft.effort ?? '');
+              setStartDate(draft.startDate ?? '');
+              setDaily(draft.daily ?? '');
+              setLimitDate(draft.limitDate ?? '');
+              setMargin(draft.margin ?? '0');
+              if (draft.calendar) {
+                setCalendar(draft.calendar);
+              }
+            }}
+          />
 
           <p className="tic-premise">
             Estimativa feita neste navegador, sem cadastro e sem enviar seus dados.

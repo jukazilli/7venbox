@@ -4,6 +4,9 @@ import '@7venbox/design-tokens/tokens.css';
 import '@7venbox/ui/styles.css';
 import '../styles/tic-pages.css';
 import { SITE_URL } from '../content/articles.ts';
+import { HeaderAuthSlot } from '../components/HeaderAuthSlot.tsx';
+
+const HUB_URL = import.meta.env.PUBLIC_HUB_URL ?? 'https://satortenet.com';
 
 interface Props {
   title: string;
@@ -13,7 +16,17 @@ interface Props {
   ogType?: 'website' | 'article';
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
-  activeNav?: 'home' | 'hours' | 'days' | 'deadline' | 'capacity' | 'schedule' | 'blog';
+  activeNav?:
+    | 'home'
+    | 'hours'
+    | 'days'
+    | 'deadline'
+    | 'capacity'
+    | 'schedule'
+    | 'blog'
+    | 'login'
+    | 'register'
+    | 'activities';
   hideChrome?: boolean;
 }
 
@@ -105,10 +118,17 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
               >
                 Escalas
               </a>
-              <a href="/blog" aria-current={activeNav === 'blog' ? 'page' : undefined}>
+            </nav>
+            <div class="tic-header__right">
+              <a
+                class="tic-header__blog-link"
+                href="/blog"
+                aria-current={activeNav === 'blog' ? 'page' : undefined}
+              >
                 Blog
               </a>
-            </nav>
+              <HeaderAuthSlot client:load activeNav={activeNav} />
+            </div>
           </div>
         </header>
       )
@@ -122,7 +142,7 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
       !hideChrome && (
         <footer class="tic-footer">
           <div>
-            <a class="tic-footer__brand" href="/">
+            <a class="tic-footer__brand" href={HUB_URL}>
               satortenet
             </a>
             <p class="tic-footer__meta">
@@ -137,6 +157,10 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
             <a href="/planejador-de-escalas">Escalas de trabalho</a>
             <a href="/blog">Blog</a>
             <a href="/blog/feed.xml">Feed RSS</a>
+            <a href="/privacidade">Privacidade</a>
+            <a href="/termos">Termos</a>
+            <a href={`${HUB_URL}/sobre`}>Sobre</a>
+            <a href={`${HUB_URL}/contato`}>Contato</a>
           </div>
         </footer>
       )

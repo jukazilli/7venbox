@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AuthFormApp } from '../components/AuthFormApp.tsx';
+---
+
+<BaseLayout
+  title="Entrar | Tic"
+  description="Entre na sua conta opcional do Tic para consultar atividades pessoais salvas."
+  canonicalPath="/entrar"
+  robots="noindex,nofollow"
+  activeNav="login"
+>
+  <AuthFormApp client:load mode="login" />
+</BaseLayout>

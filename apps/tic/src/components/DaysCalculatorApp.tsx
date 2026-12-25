@@ -21,7 +21,24 @@ import {
   ResultSummary,
 } from '@7venbox/ui';
 import { hoursExportHandlers } from '../lib/exporters.ts';
+import { saveCalendarHandoff } from '../lib/handoff.ts';
+import { LocalDraftControl } from './LocalDraftControl.tsx';
+import { SaveActivityControl } from './SaveActivityControl.tsx';
 import { TicToolSidebar } from './TicToolSidebar.tsx';
+import { ToolRatingWidget } from './ToolRatingWidget.tsx';
+
+interface DaysDraft {
+  readonly mode: DaysMode;
+  readonly calendar: CivilCalendarConfig;
+  readonly fromDate: string;
+  readonly toDate: string;
+  readonly includeFrom: boolean;
+  readonly includeTo: boolean;
+  readonly originDate: string;
+  readonly amount: string;
+  readonly direction: ShiftDirection;
+  readonly kind: ShiftKind;
+}
 
 export type DaysMode = 'contar' | 'encontrar';
 
@@ -275,49 +292,83 @@ export function DaysCalculatorApp() {
 
               <div aria-live="polite">
                 {countEval.result && countSnapshot ? (
-                  <ResultSummary
-                    label="Entre as datas escolhidas são"
-                    value={`${countEval.result.usefulDays} ${countEval.result.usefulDays === 1 ? 'dia útil' : 'dias úteis'}`}
-                    context={`${countEval.result.totalDays} ${countEval.result.totalDays === 1 ? 'dia corrido' : 'dias corridos'}. ${includeFrom && includeTo ? 'Incluindo as duas datas.' : 'Conforme extremidades selecionadas.'}`}
-                    facts={[
-                      {
-                        label: 'Dias corridos',
-                        value: String(countEval.result.totalDays),
-                      },
-                      {
-                        label: 'Datas não úteis no período',
-                        value: String(countEval.result.blocked.length),
-                      },
-                    ]}
-                    details={
-                      countEval.result.blocked.length > 0 ? (
-                        <div className="tic-detail-table-wrap">
-                          <table className="tic-detail-table">
-                            <thead>
-                              <tr>
-                                <th>Data</th>
-                                <th>Não conta como útil</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {countEval.result.blocked.slice(0, 100).map((item) => (
-                                <tr key={item.date}>
-                                  <td>{item.datePtBr}</td>
-                                  <td>{item.reasons.join(', ')}</td>
+                  <>
+                    <ResultSummary
+                      label="Entre as datas escolhidas são"
+                      value={`${countEval.result.usefulDays} ${countEval.result.usefulDays === 1 ? 'dia útil' : 'dias úteis'}`}
+                      context={`${countEval.result.totalDays} ${countEval.result.totalDays === 1 ? 'dia corrido' : 'dias corridos'}. ${includeFrom && includeTo ? 'Incluindo as duas datas.' : 'Conforme extremidades selecionadas.'}`}
+                      facts={[
+                        {
+                          label: 'Dias corridos',
+                          value: String(countEval.result.totalDays),
+                        },
+                        {
+                          label: 'Datas não úteis no período',
+                          value: String(countEval.result.blocked.length),
+                        },
+                      ]}
+                      details={
+                        countEval.result.blocked.length > 0 ? (
+                          <div className="tic-detail-table-wrap">
+                            <table className="tic-detail-table">
+                              <thead>
+                                <tr>
+                                  <th>Data</th>
+                                  <th>Não conta como útil</th>
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          {countEval.result.blocked.length > 100 ? (
-                            <p className="tic-premise">Primeiras 100 datas excluídas.</p>
-                          ) : null}
-                        </div>
-                      ) : undefined
-                    }
-                    actions={
-                      <ExportPanel snapshot={countSnapshot} handlers={hoursExportHandlers} />
-                    }
-                  />
+                              </thead>
+                              <tbody>
+                                {countEval.result.blocked.slice(0, 100).map((item) => (
+                                  <tr key={item.date}>
+                                    <td>{item.datePtBr}</td>
+                                    <td>{item.reasons.join(', ')}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                            {countEval.result.blocked.length > 100 ? (
+                              <p className="tic-premise">Primeiras 100 datas excluídas.</p>
+                            ) : null}
+                          </div>
+                        ) : undefined
+                      }
+                      actions={
+                        <>
+                          <ExportPanel snapshot={countSnapshot} handlers={hoursExportHandlers} />
+                          <div className="tic-actions-row">
+                            <Button
+                              content="text"
+                              variant="tertiary"
+                              label="Usar este calendário no Planejador de prazos"
+                              onClick={() => {
+                                saveCalendarHandoff({
+                                  calendar,
+                                  startDate: fromDate,
+                                  sourceLabel: 'Contador de dias',
+                                });
+                                window.location.assign('/planejador-de-prazos');
+                              }}
+                            />
+                          </div>
+                        </>
+                      }
+                    />
+                    <SaveActivityControl
+                      toolId="dias"
+                      ruleVersion={RULE_VERSION}
+                      defaultTitle={`Dias úteis: ${countEval.result.usefulDays} dias`}
+                      snapshot={{
+                        mode: 'contar',
+                        summary: `${countEval.result.usefulDays} dias úteis (${countEval.result.totalDays} corridos)`,
+                        usefulDays: countEval.result.usefulDays,
+                        totalDays: countEval.result.totalDays,
+                      }}
+                    />
+                    <ToolRatingWidget
+                      toolId="dias"
+                      resultEventId={`dias-contar-${countEval.result.usefulDays}-${countEval.result.totalDays}`}
+                    />
+                  </>
                 ) : null}
               </div>
 
@@ -426,21 +477,54 @@ export function DaysCalculatorApp() {
 
               <div aria-live="polite">
                 {shiftEval.result && shiftSnapshot ? (
-                  <ResultSummary
-                    label="A data será"
-                    value={shiftEval.result.resultDateLongPtBr}
-                    context={`${shiftEval.result.amount} ${shiftEval.result.kind === 'useful' ? (shiftEval.result.amount === 1 ? 'dia útil' : 'dias úteis') : shiftEval.result.amount === 1 ? 'dia corrido' : 'dias corridos'} ${shiftEval.result.direction === 'before' ? 'antes' : 'depois'} de ${formatCivilDatePtBr(shiftEval.result.sourceDate)}.`}
-                    facts={[
-                      {
-                        label: 'Data de referência',
-                        value: formatCivilDatePtBr(shiftEval.result.sourceDate),
-                      },
-                      { label: 'Data em formato curto', value: shiftEval.result.resultDatePtBr },
-                    ]}
-                    actions={
-                      <ExportPanel snapshot={shiftSnapshot} handlers={hoursExportHandlers} />
-                    }
-                  />
+                  <>
+                    <ResultSummary
+                      label="A data será"
+                      value={shiftEval.result.resultDateLongPtBr}
+                      context={`${shiftEval.result.amount} ${shiftEval.result.kind === 'useful' ? (shiftEval.result.amount === 1 ? 'dia útil' : 'dias úteis') : shiftEval.result.amount === 1 ? 'dia corrido' : 'dias corridos'} ${shiftEval.result.direction === 'before' ? 'antes' : 'depois'} de ${formatCivilDatePtBr(shiftEval.result.sourceDate)}.`}
+                      facts={[
+                        {
+                          label: 'Data de referência',
+                          value: formatCivilDatePtBr(shiftEval.result.sourceDate),
+                        },
+                        { label: 'Data em formato curto', value: shiftEval.result.resultDatePtBr },
+                      ]}
+                      actions={
+                        <>
+                          <ExportPanel snapshot={shiftSnapshot} handlers={hoursExportHandlers} />
+                          <div className="tic-actions-row">
+                            <Button
+                              content="text"
+                              variant="tertiary"
+                              label="Usar este calendário no Planejador de prazos"
+                              onClick={() => {
+                                saveCalendarHandoff({
+                                  calendar,
+                                  startDate: originDate,
+                                  sourceLabel: 'Contador de dias',
+                                });
+                                window.location.assign('/planejador-de-prazos');
+                              }}
+                            />
+                          </div>
+                        </>
+                      }
+                    />
+                    <SaveActivityControl
+                      toolId="dias"
+                      ruleVersion={RULE_VERSION}
+                      defaultTitle={`Data encontrada: ${shiftEval.result.resultDatePtBr}`}
+                      snapshot={{
+                        mode: 'encontrar',
+                        summary: `${shiftEval.result.resultDateLongPtBr}`,
+                        resultDate: shiftEval.result.resultDatePtBr,
+                      }}
+                    />
+                    <ToolRatingWidget
+                      toolId="dias"
+                      resultEventId={`dias-shift-${shiftEval.result.amount}-${shiftEval.result.direction}`}
+                    />
+                  </>
                 ) : null}
               </div>
 
@@ -469,6 +553,38 @@ export function DaysCalculatorApp() {
               </div>
             </>
           ) : null}
+
+          <LocalDraftControl<DaysDraft>
+            toolId="dias"
+            getSnapshot={() => ({
+              mode,
+              calendar,
+              fromDate,
+              toDate,
+              includeFrom,
+              includeTo,
+              originDate,
+              amount,
+              direction,
+              kind,
+            })}
+            onRestore={(draft) => {
+              if (draft.mode === 'contar' || draft.mode === 'encontrar') {
+                selectMode(draft.mode);
+              }
+              if (draft.calendar) {
+                setCalendar(draft.calendar);
+              }
+              setFromDate(draft.fromDate ?? '');
+              setToDate(draft.toDate ?? '');
+              setIncludeFrom(draft.includeFrom ?? true);
+              setIncludeTo(draft.includeTo ?? true);
+              setOriginDate(draft.originDate ?? '');
+              setAmount(draft.amount ?? '');
+              setDirection(draft.direction === 'before' ? 'before' : 'after');
+              setKind(draft.kind === 'calendar' ? 'calendar' : 'useful');
+            }}
+          />
 
           <p className="tic-premise">
             Contagem civil feita neste navegador, sem cadastro e sem enviar suas datas.

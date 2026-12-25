@@ -12,6 +12,11 @@ import {
   type ProductId,
   type ProductSession,
 } from '@7venbox/auth-core';
+import {
+  formatPublicRatingSummary,
+  isValidRatingToolId,
+  validateRatingPayload,
+} from './ratings.ts';
 
 export interface Env {
   readonly ASSETS: Fetcher;
@@ -19,6 +24,7 @@ export interface Env {
   readonly HYPERDRIVE: Hyperdrive;
   readonly PRODUCT_ID: ProductId;
   readonly ALLOWED_ORIGINS: string;
+  readonly TURNSTILE_SECRET_KEY?: string;
 }
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -513,6 +519,138 @@ async function handleDeleteActivity(
   });
 }
 
+async function verifyTurnstileToken(
+  secret: string,
+  token: string | null,
+  remoteIp: string | null,
+): Promise<boolean> {
+  if (!token) {
+    return false;
+  }
+  try {
+    const form = new URLSearchParams();
+    form.set('secret', secret);
+    form.set('response', token);
+    if (remoteIp) {
+      form.set('remoteip', remoteIp);
+    }
+    const resp = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form.toString(),
+    });
+    if (!resp.ok) {
+      return false;
+    }
+    const parsed = (await resp.json()) as { success?: unknown };
+    return parsed.success === true;
+  } catch {
+    return false;
+  }
+}
+
+async function queryRatingSummary(client: Client, productId: ProductId, toolId: string) {
+  await client.query('BEGIN');
+  try {
+    await client.query('SET LOCAL ROLE satortenet_app');
+    const res = await client.query<{ count: number; avg: number | null }>(
+      `SELECT COUNT(*)::int AS count, AVG(value)::float AS avg
+         FROM tool_ratings
+        WHERE product_id = $1 AND tool_id = $2 AND status = 'active'`,
+      [productId, toolId],
+    );
+    await client.query('COMMIT');
+    const row = res.rows[0];
+    return formatPublicRatingSummary(toolId, row?.count ?? 0, row?.avg ?? null);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  }
+}
+
+async function handleGetRatings(env: Env, url: URL): Promise<Response> {
+  const toolId = (url.searchParams.get('tool') ?? '').trim();
+  if (!isValidRatingToolId(toolId)) {
+    return jsonResponse({ error: 'Ferramenta inválida.' }, 400);
+  }
+  const summary = await withDbClient(env, (client) =>
+    queryRatingSummary(client, env.PRODUCT_ID, toolId),
+  );
+  return jsonResponse(summary);
+}
+
+async function handlePostRating(request: Request, env: Env, url: URL): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) {
+    return csrfError;
+  }
+  const body = await readJsonBody(request);
+  const validated = validateRatingPayload(body);
+  if (!validated.ok) {
+    return jsonResponse({ error: validated.error }, 400);
+  }
+
+  const remoteIp = request.headers.get('CF-Connecting-IP');
+  if (env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SECRET_KEY.trim() !== '') {
+    const turnstileOk = await verifyTurnstileToken(
+      env.TURNSTILE_SECRET_KEY,
+      validated.data.turnstileToken,
+      remoteIp,
+    );
+    if (!turnstileOk) {
+      return jsonResponse({ error: 'Verificação antispam falhou. Tente novamente.' }, 403);
+    }
+  }
+
+  const userAgent = request.headers.get('User-Agent') ?? '';
+  const summary = await withDbClient(env, async (client) => {
+    const session = await getAuthenticatedSession(client, request, env.PRODUCT_ID);
+    const actorRaw = session
+      ? `user:${session.userId}:${env.PRODUCT_ID}`
+      : `anon:${remoteIp ?? 'local'}|${userAgent.slice(0, 120)}|${env.PRODUCT_ID}`;
+    const actorHash = await hashOpaqueToken(actorRaw);
+    const actorKey = `${session ? 'u:' : 'a:'}${actorHash}`;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(
+        `INSERT INTO tool_ratings (product_id, tool_id, actor_key, value, comment, result_event_id, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active')
+         ON CONFLICT (product_id, tool_id, actor_key)
+         DO UPDATE SET
+           value = EXCLUDED.value,
+           comment = EXCLUDED.comment,
+           result_event_id = EXCLUDED.result_event_id,
+           status = 'active',
+           updated_at = now()`,
+        [
+          env.PRODUCT_ID,
+          validated.data.toolId,
+          actorKey,
+          validated.data.value,
+          validated.data.comment,
+          validated.data.resultEventId,
+        ],
+      );
+      const res = await client.query<{ count: number; avg: number | null }>(
+        `SELECT COUNT(*)::int AS count, AVG(value)::float AS avg
+           FROM tool_ratings
+          WHERE product_id = $1 AND tool_id = $2 AND status = 'active'`,
+        [env.PRODUCT_ID, validated.data.toolId],
+      );
+      await client.query('COMMIT');
+      const row = res.rows[0];
+      return formatPublicRatingSummary(validated.data.toolId, row?.count ?? 0, row?.avg ?? null);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+
+  return jsonResponse({ ok: true, summary });
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -545,6 +683,12 @@ export default {
     if (url.pathname.startsWith('/api/v1/activities/') && request.method === 'DELETE') {
       const activityId = url.pathname.slice('/api/v1/activities/'.length);
       return handleDeleteActivity(request, env, url, activityId);
+    }
+    if (url.pathname === '/api/v1/ratings' && request.method === 'GET') {
+      return handleGetRatings(env, url);
+    }
+    if (url.pathname === '/api/v1/ratings' && request.method === 'POST') {
+      return handlePostRating(request, env, url);
     }
     if (url.pathname.startsWith('/api/')) {
       return jsonResponse({ error: 'Rota de API não encontrada.' }, 404);

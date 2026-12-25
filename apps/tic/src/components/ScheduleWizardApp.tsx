@@ -43,6 +43,8 @@ import {
   saveScheduleHoursHandoff,
   type CapacityHandoff,
 } from '../lib/handoff.ts';
+import { SaveActivityControl } from './SaveActivityControl.tsx';
+import { ToolRatingWidget } from './ToolRatingWidget.tsx';
 
 type StepId = 'tipo' | 'datas' | 'jornadas' | 'equipe' | 'regras' | 'resultado';
 
@@ -1580,6 +1582,23 @@ export function ScheduleWizardApp() {
                 </>
               ) : undefined
             }
+          />
+          <SaveActivityControl
+            toolId="escalas"
+            ruleVersion={RULE_VERSION}
+            defaultTitle={`Escala: ${formatMinutes(generated.review.totalMinutes)}`}
+            privacyNote="Atenção: ao salvar na sua conta, guardamos apenas o resumo numérico abaixo (sem nomes de pessoas em localStorage)."
+            snapshot={{
+              mode,
+              summary: `${formatMinutes(generated.review.totalMinutes)} · ${generated.review.assignedPeople} pessoas · ${generated.review.missingSlots} vagas faltantes`,
+              totalMinutes: generated.review.totalMinutes,
+              assignedPeople: generated.review.assignedPeople,
+              missingSlots: generated.review.missingSlots,
+            }}
+          />
+          <ToolRatingWidget
+            toolId="escalas"
+            resultEventId={`escalas-${mode}-${generated.review.totalMinutes}-${generated.review.assignedPeople}`}
           />
 
           <div className="tic-form-grid" aria-label="Atribuições por data e jornada">

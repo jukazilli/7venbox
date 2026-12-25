@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ActivitiesApp } from '../components/ActivitiesApp.tsx';
+---
+
+<BaseLayout
+  title="Minhas atividades | Tic"
+  description="Consulte e gerencie atividades pessoais salvas manualmente no Tic."
+  canonicalPath="/minhas-atividades"
+  robots="noindex,nofollow"
+  activeNav="activities"
+>
+  <ActivitiesApp client:load />
+</BaseLayout>

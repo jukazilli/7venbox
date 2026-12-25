@@ -19,7 +19,18 @@ import {
   saveCapacityHandoff,
   type ScheduleHoursHandoff,
 } from '../lib/handoff.ts';
+import { LocalDraftControl } from './LocalDraftControl.tsx';
+import { SaveActivityControl } from './SaveActivityControl.tsx';
 import { TicToolSidebar } from './TicToolSidebar.tsx';
+import { ToolRatingWidget } from './ToolRatingWidget.tsx';
+
+interface CapacityDraft {
+  readonly mode: CapacityMode;
+  readonly need: string;
+  readonly offer: string;
+  readonly offerA: string;
+  readonly offerB: string;
+}
 
 export type CapacityMode = 'direto' | 'cenarios';
 
@@ -464,60 +475,77 @@ export function CapacityCalculatorApp() {
 
               <div aria-live="polite">
                 {directEval.result && directSnapshot ? (
-                  <ResultSummary
-                    label="Saldo de horas"
-                    value={formatBalanceHeadline(directEval.result.balanceMinutes)}
-                    context={
-                      directEval.result.balanceMinutes === 0
-                        ? 'Horas necessárias e disponíveis estão em equilíbrio. Horas disponíveis não garantem cobertura dos turnos.'
-                        : 'Horas disponíveis não garantem cobertura simultânea dos turnos.'
-                    }
-                    facts={[
-                      {
-                        label: 'Horas necessárias',
-                        value: formatMinutes(directEval.result.needMinutes),
-                      },
-                      {
-                        label: 'Horas disponíveis',
-                        value: formatMinutes(directEval.result.offerMinutes),
-                      },
-                      ...(directEval.result.utilizationPercent !== null
-                        ? [
-                            {
-                              label: 'Carga sobre a capacidade efetiva',
-                              value: `${String(directEval.result.utilizationPercent).replace('.', ',')}%`,
-                            },
-                          ]
-                        : []),
-                    ]}
-                    actions={
-                      <>
-                        <ExportPanel snapshot={directSnapshot} handlers={hoursExportHandlers} />
-                        <div className="tic-actions-row">
-                          <Button
-                            content="text"
-                            variant="secondary"
-                            label="Comparar cenários"
-                            onClick={() => {
-                              setOfferA(
-                                formatMinutesAsDecimal(directEval.result?.offerMinutes ?? 0),
-                              );
-                              setOfferB(
-                                formatMinutesAsDecimal(directEval.result?.needMinutes ?? 0),
-                              );
-                              selectMode('cenarios');
-                            }}
-                          />
-                          <Button
-                            content="text"
-                            variant="tertiary"
-                            label="Planejar escala com esta referência"
-                            onClick={transferToSchedule}
-                          />
-                        </div>
-                      </>
-                    }
-                  />
+                  <>
+                    <ResultSummary
+                      label="Saldo de horas"
+                      value={formatBalanceHeadline(directEval.result.balanceMinutes)}
+                      context={
+                        directEval.result.balanceMinutes === 0
+                          ? 'Horas necessárias e disponíveis estão em equilíbrio. Horas disponíveis não garantem cobertura dos turnos.'
+                          : 'Horas disponíveis não garantem cobertura simultânea dos turnos.'
+                      }
+                      facts={[
+                        {
+                          label: 'Horas necessárias',
+                          value: formatMinutes(directEval.result.needMinutes),
+                        },
+                        {
+                          label: 'Horas disponíveis',
+                          value: formatMinutes(directEval.result.offerMinutes),
+                        },
+                        ...(directEval.result.utilizationPercent !== null
+                          ? [
+                              {
+                                label: 'Carga sobre a capacidade efetiva',
+                                value: `${String(directEval.result.utilizationPercent).replace('.', ',')}%`,
+                              },
+                            ]
+                          : []),
+                      ]}
+                      actions={
+                        <>
+                          <ExportPanel snapshot={directSnapshot} handlers={hoursExportHandlers} />
+                          <div className="tic-actions-row">
+                            <Button
+                              content="text"
+                              variant="secondary"
+                              label="Comparar cenários"
+                              onClick={() => {
+                                setOfferA(
+                                  formatMinutesAsDecimal(directEval.result?.offerMinutes ?? 0),
+                                );
+                                setOfferB(
+                                  formatMinutesAsDecimal(directEval.result?.needMinutes ?? 0),
+                                );
+                                selectMode('cenarios');
+                              }}
+                            />
+                            <Button
+                              content="text"
+                              variant="tertiary"
+                              label="Planejar escala com esta referência"
+                              onClick={transferToSchedule}
+                            />
+                          </div>
+                        </>
+                      }
+                    />
+                    <SaveActivityControl
+                      toolId="capacidade"
+                      ruleVersion={RULE_VERSION}
+                      defaultTitle={`Capacidade: ${formatBalanceHeadline(directEval.result.balanceMinutes)}`}
+                      snapshot={{
+                        mode: 'direto',
+                        summary: `${formatBalanceHeadline(directEval.result.balanceMinutes)} (${formatMinutes(directEval.result.offerMinutes)} disp. / ${formatMinutes(directEval.result.needMinutes)} nec.)`,
+                        needMinutes: directEval.result.needMinutes,
+                        offerMinutes: directEval.result.offerMinutes,
+                      }}
+                    />
+                    <ToolRatingWidget
+                      toolId="capacidade"
+                      resultEventId={`cap-dir-${directEval.result.needMinutes}-${directEval.result.offerMinutes}`}
+                    />
+                  </>
                 ) : null}
               </div>
 
@@ -615,43 +643,59 @@ export function CapacityCalculatorApp() {
 
               <div aria-live="polite">
                 {compareEval.result && compareSnapshot ? (
-                  <ResultSummary
-                    label="Diferença do cenário B para o A"
-                    value={formatMinutes(compareEval.result.deltaBvsAMinutes)}
-                    context={`Cenário A: ${formatBalanceHeadline(compareEval.result.scenarioA.balanceMinutes)}. Cenário B: ${formatBalanceHeadline(compareEval.result.scenarioB.balanceMinutes)}.`}
-                    facts={[
-                      {
-                        label: 'Cenário A disponível',
-                        value: formatMinutes(compareEval.result.scenarioA.offerMinutes),
-                      },
-                      {
-                        label: 'Cenário B disponível',
-                        value: formatMinutes(compareEval.result.scenarioB.offerMinutes),
-                      },
-                      {
-                        label: 'Demanda comum',
-                        value: formatMinutes(compareEval.result.scenarioA.needMinutes),
-                      },
-                    ]}
-                    actions={
-                      <>
-                        <ExportPanel snapshot={compareSnapshot} handlers={hoursExportHandlers} />
-                        {prevOfferB !== null ? (
-                          <div className="tic-actions-row">
-                            <Button
-                              content="text"
-                              variant="tertiary"
-                              label="Desfazer ajuste em B"
-                              onClick={() => {
-                                setOfferB(prevOfferB);
-                                setPrevOfferB(null);
-                              }}
-                            />
-                          </div>
-                        ) : null}
-                      </>
-                    }
-                  />
+                  <>
+                    <ResultSummary
+                      label="Diferença do cenário B para o A"
+                      value={formatMinutes(compareEval.result.deltaBvsAMinutes)}
+                      context={`Cenário A: ${formatBalanceHeadline(compareEval.result.scenarioA.balanceMinutes)}. Cenário B: ${formatBalanceHeadline(compareEval.result.scenarioB.balanceMinutes)}.`}
+                      facts={[
+                        {
+                          label: 'Cenário A disponível',
+                          value: formatMinutes(compareEval.result.scenarioA.offerMinutes),
+                        },
+                        {
+                          label: 'Cenário B disponível',
+                          value: formatMinutes(compareEval.result.scenarioB.offerMinutes),
+                        },
+                        {
+                          label: 'Demanda comum',
+                          value: formatMinutes(compareEval.result.scenarioA.needMinutes),
+                        },
+                      ]}
+                      actions={
+                        <>
+                          <ExportPanel snapshot={compareSnapshot} handlers={hoursExportHandlers} />
+                          {prevOfferB !== null ? (
+                            <div className="tic-actions-row">
+                              <Button
+                                content="text"
+                                variant="tertiary"
+                                label="Desfazer ajuste em B"
+                                onClick={() => {
+                                  setOfferB(prevOfferB);
+                                  setPrevOfferB(null);
+                                }}
+                              />
+                            </div>
+                          ) : null}
+                        </>
+                      }
+                    />
+                    <SaveActivityControl
+                      toolId="capacidade"
+                      ruleVersion={RULE_VERSION}
+                      defaultTitle={`Cenários A/B: ${formatMinutes(compareEval.result.deltaBvsAMinutes)}`}
+                      snapshot={{
+                        mode: 'cenarios',
+                        summary: `Diferença B vs A: ${formatMinutes(compareEval.result.deltaBvsAMinutes)}`,
+                        deltaBvsAMinutes: compareEval.result.deltaBvsAMinutes,
+                      }}
+                    />
+                    <ToolRatingWidget
+                      toolId="capacidade"
+                      resultEventId={`cap-ab-${compareEval.result.scenarioA.offerMinutes}-${compareEval.result.scenarioB.offerMinutes}`}
+                    />
+                  </>
                 ) : null}
               </div>
 
@@ -681,6 +725,26 @@ export function CapacityCalculatorApp() {
               </div>
             </>
           )}
+
+          <LocalDraftControl<CapacityDraft>
+            toolId="capacidade"
+            getSnapshot={() => ({
+              mode,
+              need,
+              offer,
+              offerA,
+              offerB,
+            })}
+            onRestore={(draft) => {
+              if (draft.mode === 'direto' || draft.mode === 'cenarios') {
+                selectMode(draft.mode);
+              }
+              setNeed(draft.need ?? '');
+              setOffer(draft.offer ?? '');
+              setOfferA(draft.offerA ?? '');
+              setOfferB(draft.offerB ?? '');
+            }}
+          />
 
           <p className="tic-premise">
             Cálculo feito neste navegador, sem cadastro e sem enviar dados da sua equipe.

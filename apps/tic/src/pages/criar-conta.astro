@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AuthFormApp } from '../components/AuthFormApp.tsx';
+---
+
+<BaseLayout
+  title="Criar conta | Tic"
+  description="Crie uma conta opcional no Tic para salvar atividades pessoais. Todas as calculadoras continuam gratuitas sem cadastro."
+  canonicalPath="/criar-conta"
+  robots="noindex,nofollow"
+  activeNav="register"
+>
+  <AuthFormApp client:load mode="register" />
+</BaseLayout>
