@@ -1,0 +1,26 @@
+---
+import HubLayout from '../layouts/HubLayout.astro';
+---
+
+<HubLayout
+  title="Sobre | satortenet"
+  description="Conheça a proposta e os princípios de engenharia e privacidade da satortenet."
+  canonicalPath="/sobre"
+  activeNav="sobre"
+>
+  <article style="max-width: 44rem; display: grid; gap: var(--space-5);">
+    <h1 class="tic-h1">Sobre a satortenet</h1>
+    <p>
+      A satortenet é um conjunto de ferramentas web projetadas para eliminar fricção em tarefas do
+      cotidiano pessoal e operacional. Cada produto tem foco claro, interface acessível e código
+      modular.
+    </p>
+    <h2 class="tic-h2">Princípios</h2>
+    <ul style="display: grid; gap: var(--space-2); padding-left: var(--space-5); color: var(--tic-muted);">
+      <li>Uso gratuito e imediato sem exigir cadastro nas ferramentas públicas.</li>
+      <li>Cálculos auditáveis com exemplos claros e limitações explícitas.</li>
+      <li>Privacidade por padrão: entradas de cálculo ficam no navegador quando não há conta.</li>
+      <li>Acessibilidade WCAG 2.2 AA e bom desempenho em celulares e redes lentas.</li>
+    </ul>
+  </article>
+</HubLayout>

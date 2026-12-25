@@ -1,0 +1,31 @@
+---
+import HubLayout from '../layouts/HubLayout.astro';
+---
+
+<HubLayout
+  title="Privacidade | satortenet"
+  description="Como a satortenet trata dados, cálculos locais e futuras contas opcionais."
+  canonicalPath="/privacidade"
+  activeNav="privacidade"
+>
+  <article style="max-width: 44rem; display: grid; gap: var(--space-5);">
+    <h1 class="tic-h1">Política de privacidade</h1>
+    <p>
+      As calculadoras públicas do Tic executam os cálculos diretamente no navegador. Horários,
+      datas, nomes de equipe e exportações (CSV, Excel e PDF) não são enviados ao servidor durante o
+      uso anônimo.
+    </p>
+    <h2 class="tic-h2">Armazenamento local</h2>
+    <p>
+      Transferências entre ferramentas (por exemplo, de Horas para Prazos) usam apenas
+      <code>sessionStorage</code> temporário na aba aberta, sem gravar entradas na URL ou em
+      cookies de rastreamento.
+    </p>
+    <h2 class="tic-h2">Contas opcionais</h2>
+    <p>
+      Quando recursos autenticados forem ativados em produção, sessões usarão cookies
+      estritamente necessários, host-only, <code>HttpOnly</code> e <code>Secure</code>, com
+      isolamento por usuário e organização.
+    </p>
+  </article>
+</HubLayout>

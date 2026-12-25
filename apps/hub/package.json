@@ -1,0 +1,19 @@
+{
+  "name": "@7venbox/hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 4323",
+    "build": "astro build",
+    "typecheck": "astro check && tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@7venbox/design-tokens": "workspace:*",
+    "@7venbox/ui": "workspace:*",
+    "astro": "^5.16.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.6"
+  }
+}

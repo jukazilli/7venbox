@@ -1,0 +1,79 @@
+---
+import '@7venbox/design-tokens/fonts.css';
+import '@7venbox/design-tokens/tokens.css';
+import '@7venbox/ui/styles.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  activeNav?: 'home' | 'sobre' | 'privacidade' | 'contato';
+}
+
+const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://satortenet.com';
+const ROBOTS_POLICY = import.meta.env.PUBLIC_ROBOTS_POLICY ?? 'index,follow';
+const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
+
+const { title, description, canonicalPath, activeNav } = Astro.props;
+const canonicalUrl = new URL(canonicalPath, SITE_URL).toString();
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={ROBOTS_POLICY} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="satortenet" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+  </head>
+  <body>
+    <a class="tic-skip" href="#main-content">Pular para o conteúdo</a>
+
+    <header class="tic-header">
+      <div class="tic-header__inner">
+        <a
+          class="tic-brand"
+          href="/"
+          aria-current={activeNav === 'home' ? 'page' : undefined}
+          aria-label="Satortenet, página inicial"
+        >
+          satortenet<span class="tic-brand__dot" style="color: #18181B;">.</span>
+        </a>
+        <nav class="tic-header__nav" aria-label="Navegação principal">
+          <a href={TIC_URL}>Tic</a>
+          <a href="/sobre" aria-current={activeNav === 'sobre' ? 'page' : undefined}>Sobre</a>
+          <a href="/privacidade" aria-current={activeNav === 'privacidade' ? 'page' : undefined}>
+            Privacidade
+          </a>
+          <a href="/contato" aria-current={activeNav === 'contato' ? 'page' : undefined}>Contato</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="tic-main">
+      <slot />
+    </main>
+
+    <footer class="tic-footer">
+      <div>
+        <a class="tic-footer__brand" href="/">satortenet</a>
+        <p class="tic-footer__meta">Ferramentas web simples, gratuitas e diretas ao ponto.</p>
+      </div>
+      <div class="tic-footer__links">
+        <a href={TIC_URL}>Tic</a>
+        <a href="/sobre">Sobre</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="/contato">Contato</a>
+      </div>
+    </footer>
+  </body>
+</html>

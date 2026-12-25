@@ -206,6 +206,22 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@24.19.5)(vitest@4.1.12(@types/node@24.19.5)(vite@6.4.6(@types/node@24.19.5)(lightningcss@1.33.0)(yaml@2.9.1)))
 
+  apps/hub:
+    dependencies:
+      '@7venbox/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
+      '@7venbox/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      astro:
+        specifier: ^5.16.6
+        version: 5.18.2(@types/node@24.19.5)(lightningcss@1.33.0)(rollup@4.71.1)(supports-color@7.2.0)(typescript@5.9.3)(yaml@2.9.1)
+    devDependencies:
+      '@astrojs/check':
+        specifier: ^0.9.6
+        version: 0.9.12(prettier@3.10.3)(typescript@5.9.3)
+
   apps/tic:
     dependencies:
       '@7venbox/auth-core':

@@ -20,10 +20,12 @@ Repositório do portfólio **satortenet** (`7venbox` é o codinome interno). Mer
 
 ```text
 apps/
-  tic/                    # Astro SSG + islands React (5 ferramentas) + blog BBC + SEO
+  hub/                    # Portal central satortenet (Astro SSG + Cloudflare Static Assets)
+  tic/                    # Astro SSG + Worker API (Hyperdrive/Neon + R2) + 5 ferramentas + blog BBC
 packages/
-  auth-core/              # Contratos OIDC/PKCE, cookies __Host-, RBAC e DDL Neon RLS (ADR-002)
+  auth-core/              # Contratos OIDC/PKCE, PBKDF2, cookies __Host-, RBAC e DDL Neon RLS (ADR-002)
   db/                     # Runner de migrações SQL, role satortenet_app e verificação RLS no Neon
+  media/                  # Otimização de capas (sharp -> AVIF/WebP 1600x900 e 800x450) e sync R2/Neon
   design-tokens/          # Tokens canônicos R36-R46 (azul Tic #2F5BEA) + Poppins WOFF2 local
   ui/                     # Primitivas, EditorialShowcase, EditorialBlogDirectory e WizardShell
   tic-domain/             # Motores puros tipados: horas, dias, prazos, capacidade e escalas R46
@@ -45,6 +47,8 @@ pnpm test:reference   # Reexecuta os testes históricos de referência R40/R46
 pnpm db:status        # Consulta status das migrações no Neon configurado em .env
 pnpm db:migrate       # Aplica migrações SQL pendentes (idempotente, advisory lock + checksum)
 pnpm db:verify-rls    # Executa prova real de isolamento RLS com rollback total
+pnpm media:optimize   # Gera capas AVIF/WebP (1600x900 e 800x450) localmente
+pnpm media:sync       # Envia mídia otimizada ao R2 e sincroniza metadados no Neon
 ```
 
 Para configurar o banco Neon localmente (staging ou produção), copie `.env.example` para `.env` e preencha `DATABASE_URL` e `DATABASE_URL_DIRECT`. Nunca commite `.env`.
