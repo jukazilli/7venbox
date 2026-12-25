@@ -1,13 +1,25 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CapacityCalculatorApp } from '../components/CapacityCalculatorApp.tsx';
+import { buildToolJsonLd } from '../content/toolJsonLd.ts';
+
+const title = 'Calculadora de capacidade de equipe | Tic';
+const description =
+  'Compare horas necessárias com horas efetivamente disponíveis da sua equipe, desconte ausências e compare cenários A e B sem cadastro.';
+const jsonLd = buildToolJsonLd({
+  name: 'Calculadora de capacidade de equipe',
+  description,
+  path: '/calculadora-de-capacidade',
+  breadcrumbName: 'Capacidade de equipe',
+});
 ---
 
 <BaseLayout
-  title="Calculadora de capacidade de equipe | Tic"
-  description="Compare horas necessárias com horas efetivamente disponíveis da sua equipe, desconte ausências e compare cenários A e B sem cadastro."
+  title={title}
+  description={description}
   canonicalPath="/calculadora-de-capacidade"
   activeNav="capacity"
+  jsonLd={jsonLd}
 >
   <CapacityCalculatorApp client:load />
 

@@ -3,7 +3,7 @@ import '@7venbox/design-tokens/fonts.css';
 import '@7venbox/design-tokens/tokens.css';
 import '@7venbox/ui/styles.css';
 import '../styles/tic-pages.css';
-import { SITE_URL } from '../content/articles.ts';
+import { DEFAULT_OG_IMAGE, SITE_URL } from '../content/articles.ts';
 import { HeaderAuthSlot } from '../components/HeaderAuthSlot.tsx';
 
 const HUB_URL = import.meta.env.PUBLIC_HUB_URL ?? 'https://satortenet.com';
@@ -39,7 +39,7 @@ const {
   canonicalPath,
   robots = defaultRobots,
   ogType = 'website',
-  ogImage = '/images/como-calcular-horas-trabalhadas.svg',
+  ogImage = DEFAULT_OG_IMAGE,
   jsonLd,
   activeNav,
   hideChrome = false,
@@ -73,6 +73,10 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
     {jsonLdPayload && <script is:inline type="application/ld+json" set:html={jsonLdPayload} />}
   </head>
   <body>

@@ -8,14 +8,16 @@ interface Props {
   description: string;
   canonicalPath: string;
   activeNav?: 'home' | 'sobre' | 'privacidade' | 'contato';
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://satortenet.com';
 const ROBOTS_POLICY = import.meta.env.PUBLIC_ROBOTS_POLICY ?? 'index,follow';
 const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
 
-const { title, description, canonicalPath, activeNav } = Astro.props;
+const { title, description, canonicalPath, activeNav, jsonLd } = Astro.props;
 const canonicalUrl = new URL(canonicalPath, SITE_URL).toString();
+const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
 ---
 
 <!doctype html>
@@ -34,6 +36,10 @@ const canonicalUrl = new URL(canonicalPath, SITE_URL).toString();
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {jsonLdPayload && <script is:inline type="application/ld+json" set:html={jsonLdPayload} />}
   </head>
   <body>
     <a class="tic-skip" href="#main-content">Pular para o conteúdo</a>

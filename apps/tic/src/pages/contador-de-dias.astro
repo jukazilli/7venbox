@@ -1,13 +1,25 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { DaysCalculatorApp } from '../components/DaysCalculatorApp.tsx';
+import { buildToolJsonLd } from '../content/toolJsonLd.ts';
+
+const title = 'Contador de dias úteis e corridos | Tic';
+const description =
+  'Conte dias úteis e corridos entre datas, escolha incluir ou excluir extremidades, configure feriados locais e encontre uma data futura ou anterior sem cadastro.';
+const jsonLd = buildToolJsonLd({
+  name: 'Contador de dias úteis e corridos',
+  description,
+  path: '/contador-de-dias',
+  breadcrumbName: 'Contador de dias',
+});
 ---
 
 <BaseLayout
-  title="Contador de dias úteis e corridos | Tic"
-  description="Conte dias úteis e corridos entre datas, escolha incluir ou excluir extremidades, configure feriados locais e encontre uma data futura ou anterior sem cadastro."
+  title={title}
+  description={description}
   canonicalPath="/contador-de-dias"
   activeNav="days"
+  jsonLd={jsonLd}
 >
   <DaysCalculatorApp client:load />
 

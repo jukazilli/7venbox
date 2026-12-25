@@ -1,13 +1,25 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { HoursCalculatorApp } from '../components/HoursCalculatorApp.tsx';
+import { buildToolJsonLd } from '../content/toolJsonLd.ts';
+
+const title = 'Calculadora de horas trabalhadas | Tic';
+const description =
+  'Calcule horas trabalhadas em um ou vários dias, some e subtraia durações, desconte pausas, calcule virada de meia-noite e converta horas decimais.';
+const jsonLd = buildToolJsonLd({
+  name: 'Calculadora de horas trabalhadas',
+  description,
+  path: '/calculadora-de-horas',
+  breadcrumbName: 'Calculadora de horas',
+});
 ---
 
 <BaseLayout
-  title="Calculadora de horas trabalhadas | Tic"
-  description="Calcule horas trabalhadas em um ou vários dias, some e subtraia durações, desconte pausas, calcule virada de meia-noite e converta horas decimais."
+  title={title}
+  description={description}
   canonicalPath="/calculadora-de-horas"
   activeNav="hours"
+  jsonLd={jsonLd}
 >
   <HoursCalculatorApp client:load />
 

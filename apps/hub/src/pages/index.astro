@@ -1,7 +1,26 @@
 ---
 import HubLayout from '../layouts/HubLayout.astro';
 
+const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://satortenet.com';
 const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'satortenet',
+    url: SITE_URL,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'satortenet',
+    url: SITE_URL,
+    inLanguage: 'pt-BR',
+    description:
+      'Portal central da satortenet reunindo ferramentas gratuitas de planejamento e produtividade direto no navegador.',
+  },
+];
 ---
 
 <HubLayout
@@ -9,6 +28,7 @@ const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
   description="Portal central da satortenet. Acesse o Tic para calcular horas trabalhadas, dias úteis, prazos, capacidade de equipe e escalas de trabalho sem cadastro."
   canonicalPath="/"
   activeNav="home"
+  jsonLd={jsonLd}
 >
   <section style="max-width: 46rem; margin-bottom: var(--space-10);">
     <h1 class="tic-h1" style="font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15;">

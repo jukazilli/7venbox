@@ -1,13 +1,25 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { DeadlineCalculatorApp } from '../components/DeadlineCalculatorApp.tsx';
+import { buildToolJsonLd } from '../content/toolJsonLd.ts';
+
+const title = 'Planejador de prazos por horas disponíveis | Tic';
+const description =
+  'Descubra quando você pode concluir uma tarefa com as horas disponíveis por dia, margem para imprevistos, feriados e ajustes excepcionais sem cadastro.';
+const jsonLd = buildToolJsonLd({
+  name: 'Planejador de prazos por horas disponíveis',
+  description,
+  path: '/planejador-de-prazos',
+  breadcrumbName: 'Planejador de prazos',
+});
 ---
 
 <BaseLayout
-  title="Planejador de prazos por horas disponíveis | Tic"
-  description="Descubra quando você pode concluir uma tarefa com as horas disponíveis por dia, margem para imprevistos, feriados e ajustes excepcionais sem cadastro."
+  title={title}
+  description={description}
   canonicalPath="/planejador-de-prazos"
   activeNav="deadline"
+  jsonLd={jsonLd}
 >
   <DeadlineCalculatorApp client:load />
 

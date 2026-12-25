@@ -1,14 +1,26 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { ScheduleWizardApp } from '../components/ScheduleWizardApp.tsx';
+import { buildToolJsonLd } from '../content/toolJsonLd.ts';
+
+const title = 'Planejador de escalas de trabalho | Tic';
+const description =
+  'Monte escalas para datas especiais, semana de trabalho ou cobertura 24h com regras de descanso, pausas e ajuste manual em etapas guiadas.';
+const jsonLd = buildToolJsonLd({
+  name: 'Planejador de escalas de trabalho',
+  description,
+  path: '/planejador-de-escalas',
+  breadcrumbName: 'Planejador de escalas',
+});
 ---
 
 <BaseLayout
-  title="Planejador de escalas de trabalho | Tic"
-  description="Monte escalas para datas especiais, semana de trabalho ou cobertura 24h com regras de descanso, pausas e ajuste manual em etapas guiadas."
+  title={title}
+  description={description}
   canonicalPath="/planejador-de-escalas"
   activeNav="schedule"
   hideChrome={true}
+  jsonLd={jsonLd}
 >
   <ScheduleWizardApp client:load />
 

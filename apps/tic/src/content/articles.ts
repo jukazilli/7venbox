@@ -25,6 +25,17 @@ export const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://tic.satorten
 
 const USE_R2_MEDIA = import.meta.env.PUBLIC_USE_R2_MEDIA === 'true';
 
+export const DEFAULT_OG_IMAGE = resolveDefaultOgImage();
+
+function resolveDefaultOgImage(): string {
+  const fallback = '/images/como-calcular-horas-trabalhadas.svg';
+  if (!USE_R2_MEDIA) return fallback;
+  const entry = (mediaManifest as Record<string, MediaManifestEntry>)[
+    'como-calcular-horas-trabalhadas'
+  ];
+  return entry?.coverWebp ?? fallback;
+}
+
 interface MediaManifestEntry {
   readonly coverAvif?: string;
   readonly coverWebp?: string;
