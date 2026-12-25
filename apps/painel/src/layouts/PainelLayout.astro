@@ -1,0 +1,29 @@
+---
+import '@7venbox/design-tokens/fonts.css';
+import '@7venbox/design-tokens/tokens.css';
+import '@7venbox/ui/styles.css';
+import '../styles/painel.css';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+  </head>
+  <body>
+    <a class="tic-skip" href="#main-content">Pular para o conteúdo</a>
+    <div id="main-content">
+      <slot />
+    </div>
+  </body>
+</html>

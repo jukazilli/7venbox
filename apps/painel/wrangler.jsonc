@@ -1,0 +1,40 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "satortenet-painel",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/*"]
+  },
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "satortenet-media-staging"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "64e068f2af844ccc9f468b944428327d"
+    }
+  ],
+  "vars": {
+    "PRODUCT_ID": "painel",
+    "AUTH_MODE": "owner_session",
+    "ALLOWED_ORIGINS": "https://satortenet-painel.aarkivo.workers.dev,http://127.0.0.1:4323,http://localhost:4323"
+  }
+}

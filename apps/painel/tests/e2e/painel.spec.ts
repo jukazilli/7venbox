@@ -1,0 +1,447 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+async function expectNoA11yViolations(page: Page): Promise<void> {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+    .analyze();
+  const severe = results.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious',
+  );
+  expect(
+    severe,
+    severe.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`).join('\n'),
+  ).toEqual([]);
+}
+
+async function expectNoEmDashInVisibleUi(page: Page): Promise<void> {
+  const text = await page.evaluate(() => document.body.innerText);
+  expect(text).not.toContain('\u2014');
+  expect(text).not.toContain('\u2013');
+}
+
+test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () => {
+  test('login screen is fail-closed, responsive, R18 clean and WCAG 2.2 AA compliant', async ({
+    page,
+    request,
+  }) => {
+    await page.route('**/api/v1/admin/session', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ authenticated: false, admin: null, authMode: 'owner_session' }),
+      });
+    });
+
+    const robots = await request.get('/robots.txt');
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain('Disallow: /');
+
+    for (const width of [1280, 360, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+      await expect(page.getByRole('heading', { name: 'Acesso administrativo' })).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(overflow, `Horizontal overflow at ${width}px`).toBe(false);
+      await expectNoEmDashInVisibleUi(page);
+      if (width === 1280) {
+        await expectNoA11yViolations(page);
+      }
+    }
+  });
+
+  test('full editorial flow: login, import markdown with XSS guard, diff, approve, schedule, ratings, MCP token & audit', async ({
+    page,
+  }) => {
+    let authenticated = false;
+    let articleStatus = 'draft';
+    let revStatus = 'draft';
+    let revBody = 'Texto original.';
+    const tokens: Array<{
+      id: string;
+      label: string;
+      client_name: string;
+      scopes: string[];
+      allowed_products: string[];
+      expires_at: string;
+      revoked_at: string | null;
+      last_used_at: string | null;
+      created_at: string;
+    }> = [];
+    const schedules: Array<{
+      id: string;
+      revision_id: string;
+      publish_at_utc: string;
+      display_timezone: string;
+      status: string;
+      last_error: string | null;
+    }> = [];
+    const ratings = [
+      {
+        id: 'r-1',
+        product_id: 'tic',
+        tool_id: 'horas',
+        value: 5,
+        comment: 'Muito útil para fechar a semana.',
+        status: 'active',
+        created_at: '2026-12-25T12:00:00.000Z',
+      },
+    ];
+
+    await page.route('**/api/v1/admin/**', async (route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const method = req.method();
+
+      if (url.pathname === '/api/v1/admin/session' && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(
+            authenticated
+              ? {
+                  authenticated: true,
+                  authMode: 'owner_session',
+                  admin: {
+                    userId: 'u-admin',
+                    email: 'owner@exemplo.test',
+                    displayName: 'Owner Teste',
+                    role: 'owner',
+                  },
+                }
+              : { authenticated: false, admin: null, authMode: 'owner_session' },
+          ),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/login' && method === 'POST') {
+        authenticated = true;
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            admin: {
+              userId: 'u-admin',
+              email: 'owner@exemplo.test',
+              displayName: 'Owner Teste',
+              role: 'owner',
+            },
+          }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/overview') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            productId: 'tic',
+            articles: { total: 1, byStatus: { [articleStatus]: 1 } },
+            scheduledCount: schedules.filter((s) => s.status === 'scheduled').length,
+            activeRatingsCount: ratings.filter((r) => r.status === 'active').length,
+            mediaAssetsCount: 0,
+            externalAnalytics: {
+              searchConsole: null,
+              bingWebmaster: null,
+              cloudflareWebAnalytics: null,
+              adSense: null,
+            },
+          }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/articles' && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            articles: [
+              {
+                id: 'art-1',
+                product_id: 'tic',
+                slug: 'guia-teste-xss',
+                category: 'Horas',
+                cta_href: '/calculadora-de-horas',
+                cta_label: 'Abrir calculadora',
+                status: articleStatus,
+                revision_number: 2,
+                title: 'Guia de teste seguro',
+                revision_status: revStatus,
+                ai_assisted: false,
+                next_publish_at_utc: schedules[0]?.publish_at_utc ?? null,
+                updated_at: '2026-12-25T12:00:00.000Z',
+              },
+            ],
+          }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/articles' && method === 'POST') {
+        const body = req.postDataJSON() as { importMarkdown?: string };
+        revBody = body.importMarkdown ?? 'Importado';
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ articleId: 'art-1', revisionId: 'rev-2', slug: 'guia-teste-xss' }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/articles/art-1' && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            article: {
+              id: 'art-1',
+              product_id: 'tic',
+              slug: 'guia-teste-xss',
+              category: 'Horas',
+              cta_href: '/calculadora-de-horas',
+              cta_label: 'Abrir calculadora',
+              status: articleStatus,
+              current_revision_id: 'rev-2',
+            },
+            revisions: [
+              {
+                id: 'rev-2',
+                revision_number: 2,
+                status: revStatus,
+                title: 'Guia de teste seguro',
+                seo_description: 'Descrição SEO completa para validar checklist editorial.',
+                excerpt: 'Resumo',
+                markdown_body: revBody,
+                sources: [
+                  {
+                    label: 'Planalto',
+                    url: 'https://www.planalto.gov.br/',
+                    checkedAt: '2026-12-25',
+                  },
+                ],
+                author_name: 'Redação Tic',
+                reviewer_name: null,
+                ai_assisted: false,
+                cover_media_slug: null,
+                cover_alt: 'Ilustração descritiva válida para capa.',
+                cover_rights: 'Original',
+                content_sha256: '0'.repeat(64),
+                approved_at: null,
+                created_at: '2026-12-25T12:00:00.000Z',
+              },
+              {
+                id: 'rev-1',
+                revision_number: 1,
+                status: 'superseded',
+                title: 'Guia antigo',
+                seo_description: 'Descrição SEO antiga.',
+                excerpt: 'Resumo antigo',
+                markdown_body: 'Linha antiga preservada.',
+                sources: [],
+                author_name: 'Redação Tic',
+                reviewer_name: null,
+                ai_assisted: false,
+                cover_media_slug: null,
+                cover_alt: 'Ilustração antiga.',
+                cover_rights: 'Original',
+                content_sha256: '1'.repeat(64),
+                approved_at: null,
+                created_at: '2026-12-24T12:00:00.000Z',
+              },
+            ],
+            schedules,
+          }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/articles/art-1/approve' && method === 'POST') {
+        articleStatus = 'approved';
+        revStatus = 'approved';
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, revisionId: 'rev-2' }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/articles/art-1/schedule' && method === 'POST') {
+        articleStatus = 'scheduled';
+        schedules.push({
+          id: 'sch-1',
+          revision_id: 'rev-2',
+          publish_at_utc: '2027-01-15T12:00:00.000Z',
+          display_timezone: 'America/Sao_Paulo',
+          status: 'scheduled',
+          last_error: null,
+        });
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ok: true,
+            scheduleId: 'sch-1',
+            publishAtUtcIso: '2027-01-15T12:00:00.000Z',
+          }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/ratings' && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ratings }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/ratings/r-1/moderate' && method === 'POST') {
+        if (ratings[0]) ratings[0].status = 'removed_policy';
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, status: 'removed_policy' }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/mcp-tokens' && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ tokens }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/mcp-tokens' && method === 'POST') {
+        tokens.push({
+          id: 'tok-1',
+          label: 'Redação Teste',
+          client_name: 'ChatGPT Editorial',
+          scopes: ['editorial:read', 'draft:write', 'draft:submit'],
+          allowed_products: ['tic'],
+          expires_at: '2027-01-24T12:00:00.000Z',
+          revoked_at: null,
+          last_used_at: null,
+          created_at: '2026-12-25T12:00:00.000Z',
+        });
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            id: 'tok-1',
+            label: 'Redação Teste',
+            tokenOnce: 'st_mcp_example_token_once',
+            scopes: ['editorial:read', 'draft:write', 'draft:submit'],
+            allowedProducts: ['tic'],
+            expiresAt: '2027-01-24T12:00:00.000Z',
+          }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/mcp-tokens/tok-1/revoke' && method === 'POST') {
+        if (tokens[0]) tokens[0].revoked_at = '2026-12-25T12:05:00.000Z';
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/audit' && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            logs: [
+              {
+                id: 'log-1',
+                product_id: 'tic',
+                actor_type: 'human_admin',
+                actor_id: 'u-admin',
+                action: 'approve_revision',
+                target_type: 'revision',
+                target_id: 'rev-2',
+                outcome: 'allowed',
+                created_at: '2026-12-25T12:00:00.000Z',
+              },
+            ],
+          }),
+        });
+        return;
+      }
+
+      await route.continue();
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.getByLabel('E-mail').fill('owner@exemplo.test');
+    await page.getByLabel('Senha').fill('SenhaTeste123');
+    await page.getByRole('button', { name: 'Entrar no painel' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Visão geral editorial' })).toBeVisible();
+    await expectNoA11yViolations(page);
+    await expectNoEmDashInVisibleUi(page);
+
+    // Import Markdown containing hostile <script> tag and verify preview escapes it
+    await page.getByRole('button', { name: 'Artigos' }).click();
+    await page.getByRole('button', { name: 'Importar Markdown' }).click();
+    await page
+      .getByLabel('Conteúdo Markdown')
+      .fill(
+        '---\ntitle: "Guia de teste seguro"\n---\n## Seção\nTexto <script>alert(1)</script> seguro.',
+      );
+    await page.getByRole('button', { name: 'Importar como rascunho' }).click();
+
+    const preview = page.getByLabel('Prévia sanitizada no layout editorial');
+    await expect(preview).toBeVisible();
+    await expect(preview).toContainText('<script>alert(1)</script>');
+    expect(await preview.locator('script').count()).toBe(0);
+
+    // Check revision diff tab
+    await page.getByRole('button', { name: 'Comparar revisões' }).click();
+    await expect(page.locator('.pn-diff')).toContainText('Linha antiga preservada.');
+
+    // Complete checklist -> Approve -> Schedule in America/Sao_Paulo
+    await page.getByRole('button', { name: 'Revisão e agenda' }).click();
+    await page.getByLabel('Fontes oficiais conferidas e datadas').check();
+    await page.getByLabel('Capa e texto alternativo revisados').check();
+    await page.getByLabel('CTA aponta para ferramenta ativa').check();
+    await page.getByLabel('Título, slug e descrição SEO conferidos').check();
+    await page.getByLabel('Exemplos e afirmações revisados por humano').check();
+    await page.getByRole('button', { name: 'Aprovar revisão' }).click();
+    await expect(page.getByRole('heading', { name: /Agendar publicação/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Agendar publicação' }).click();
+    await expect(page.getByRole('status')).toContainText('America/Sao_Paulo');
+
+    // Ratings triage
+    await page.getByRole('button', { name: 'Avaliações' }).click();
+    await expect(page.getByText('Muito útil para fechar a semana.')).toBeVisible();
+    await page.getByRole('button', { name: 'Ocultar' }).click();
+    await expect(page.getByText('Removida')).toBeVisible();
+
+    // MCP tokens create -> one-time display -> revoke
+    await page.getByRole('button', { name: 'Tokens MCP' }).click();
+    await page.getByLabel('Rótulo do token').fill('Redação Teste');
+    await page.getByRole('button', { name: 'Gerar token MCP' }).click();
+    await expect(page.getByRole('status')).toContainText('st_mcp_example_token_once');
+    await page.getByRole('button', { name: 'Revogar' }).click();
+    await expect(page.getByText('Revogado')).toBeVisible();
+
+    // Audit log
+    await page.getByRole('button', { name: 'Auditoria' }).click();
+    await expect(page.getByText('approve_revision')).toBeVisible();
+    await expectNoEmDashInVisibleUi(page);
+  });
+});

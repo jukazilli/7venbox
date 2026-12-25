@@ -1,0 +1,1630 @@
+import { Client } from 'pg';
+import {
+  HOST_ONLY_SESSION_COOKIE_NAME,
+  buildClearHostOnlySessionCookie,
+  buildHostOnlySessionCookie,
+  generateOpaqueToken,
+  hashOpaqueToken,
+  validateCsrfOrigin,
+  verifyPassword,
+} from '@7venbox/auth-core';
+import {
+  DEFAULT_EDITORIAL_TIMEZONE,
+  EditorialError,
+  MCP_ALLOWED_SCOPES,
+  assertCanScheduleRevision,
+  computeContentSha256,
+  localDateTimeToUtcIso,
+  normalizeSlug,
+  parseMarkdownWithFrontmatter,
+  validateReviewChecklist,
+  type AdminRole,
+  type EditorialProductId,
+  type EditorialSource,
+  type ReviewChecklist,
+} from '@7venbox/editorial-core';
+import {
+  authenticateAdmin,
+  hasRequiredAdminRole,
+  readCookie,
+  type AuthenticatedAdmin,
+  type PainelEnv,
+} from './auth.ts';
+import { runScheduledPublisher } from './publisher.ts';
+
+const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 hours per SATORTENET.md
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VALID_PRODUCTS = new Set<string>(['tic', 'festi', 'linka']);
+const VALID_MEDIA_FORMATS = new Set<string>(['avif', 'webp']);
+const VALID_MEDIA_VARIANTS = new Set<string>(['cover-1600', 'card-800']);
+const MAX_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB
+
+const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
+
+function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(key, value);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+function jsonResponse(
+  payload: unknown,
+  status = 200,
+  extraHeaders: Readonly<Record<string, string>> = {},
+): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...SECURITY_HEADERS,
+      ...extraHeaders,
+    },
+  });
+}
+
+function getAllowedOrigins(env: PainelEnv, url: URL): readonly string[] {
+  const configured = env.ALLOWED_ORIGINS.split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+  return configured.includes(url.origin) ? configured : [...configured, url.origin];
+}
+
+function assertCsrf(request: Request, env: PainelEnv, url: URL): Response | null {
+  const origin = request.headers.get('Origin');
+  const secFetchSite = request.headers.get('Sec-Fetch-Site');
+  if (!validateCsrfOrigin(origin, getAllowedOrigins(env, url), secFetchSite)) {
+    return jsonResponse({ error: 'Origem da requisição não autorizada.' }, 403);
+  }
+  return null;
+}
+
+async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
+  const contentType = request.headers.get('Content-Type') ?? '';
+  if (!contentType.includes('application/json')) {
+    return null;
+  }
+  try {
+    const parsed: unknown = await request.json();
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function withDbClient<T>(env: PainelEnv, fn: (client: Client) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString: env.HYPERDRIVE.connectionString });
+  await client.connect();
+  try {
+    return await fn(client);
+  } finally {
+    await client.end();
+  }
+}
+
+async function writeAudit(
+  client: Client,
+  params: {
+    readonly productId: string;
+    readonly actorId: string;
+    readonly action: string;
+    readonly targetType: string;
+    readonly targetId?: string | null;
+    readonly outcome: 'allowed' | 'denied' | 'failed';
+    readonly metadata?: Record<string, unknown>;
+  },
+): Promise<void> {
+  await client.query(
+    `INSERT INTO editorial_audit_logs (
+       product_id, actor_type, actor_id, action, target_type, target_id, outcome, metadata
+     ) VALUES ($1, 'human_admin', $2, $3, $4, $5, $6, $7::jsonb)`,
+    [
+      params.productId,
+      params.actorId,
+      params.action,
+      params.targetType,
+      params.targetId ?? null,
+      params.outcome,
+      JSON.stringify(params.metadata ?? {}),
+    ],
+  );
+}
+
+async function requireAdmin(
+  client: Client,
+  request: Request,
+  env: PainelEnv,
+  minimumRole: AdminRole,
+): Promise<{ admin: AuthenticatedAdmin; error: null } | { admin: null; error: Response }> {
+  const admin = await authenticateAdmin(client, request, env);
+  if (!admin) {
+    return {
+      admin: null,
+      error: jsonResponse({ error: 'Autenticação administrativa necessária.' }, 401),
+    };
+  }
+  if (!hasRequiredAdminRole(admin.role, minimumRole)) {
+    return {
+      admin: null,
+      error: jsonResponse({ error: 'Permissão insuficiente para esta ação.' }, 403),
+    };
+  }
+  return { admin, error: null };
+}
+
+function parseSources(raw: unknown): readonly EditorialSource[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const result: EditorialSource[] = [];
+  for (const item of raw) {
+    if (typeof item === 'object' && item !== null) {
+      const rec = item as Record<string, unknown>;
+      const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+      const url = typeof rec.url === 'string' ? rec.url.trim() : '';
+      const checkedAt = typeof rec.checkedAt === 'string' ? rec.checkedAt.trim() : '';
+      if (label && url) {
+        result.push({ label, url, checkedAt });
+      }
+    }
+  }
+  return result;
+}
+
+function parseChecklist(raw: unknown): ReviewChecklist {
+  const rec = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  return {
+    sourcesVerified: rec.sourcesVerified === true,
+    coverAltVerified: rec.coverAltVerified === true,
+    toolCtaVerified: rec.toolCtaVerified === true,
+    seoMetadataVerified: rec.seoMetadataVerified === true,
+    humanClaimsVerified: rec.humanClaimsVerified === true,
+  };
+}
+
+function base64ToUint8Array(b64: string): Uint8Array {
+  const cleaned = b64.includes(',') ? (b64.split(',')[1] ?? '') : b64;
+  const binary = atob(cleaned);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function handleHealth(env: PainelEnv): Promise<Response> {
+  try {
+    const ok = await withDbClient(env, async (client) => {
+      const res = await client.query<{ ok: number }>('SELECT 1 AS ok');
+      return res.rows[0]?.ok === 1;
+    });
+    return jsonResponse({
+      ok,
+      service: 'satortenet-painel',
+      authMode: env.AUTH_MODE,
+      db: ok ? 'connected' : 'error',
+      r2: 'bound',
+      timestamp: new Date().toISOString(),
+    });
+  } catch {
+    return jsonResponse(
+      { ok: false, service: 'satortenet-painel', db: 'unavailable', r2: 'bound' },
+      503,
+    );
+  }
+}
+
+async function handleLogin(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  if (env.AUTH_MODE !== 'owner_session') {
+    return jsonResponse({ error: 'Login por senha desabilitado neste ambiente.' }, 403);
+  }
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+
+  const body = await readJsonBody(request);
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const password = typeof body?.password === 'string' ? body.password : '';
+  if (!email.includes('@') || !password) {
+    return jsonResponse({ error: 'E-mail ou senha inválidos.' }, 401);
+  }
+
+  const opaqueToken = generateOpaqueToken(32);
+  const tokenHash = await hashOpaqueToken(opaqueToken);
+  const expiresAtIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
+
+  const admin = await withDbClient(env, async (client) => {
+    const res = await client.query<{
+      id: string;
+      email: string;
+      display_name: string;
+      password_hash: string;
+      role: AdminRole;
+    }>(
+      `SELECT u.id, u.email, u.display_name, c.password_hash, r.role
+         FROM users u
+         JOIN user_credentials c ON c.user_id = u.id
+         JOIN editorial_admin_roles r ON r.user_id = u.id
+        WHERE lower(u.email) = $1
+          AND r.status = 'active'
+          AND u.deleted_at IS NULL
+        LIMIT 1`,
+      [email],
+    );
+    const row = res.rows[0];
+    if (!row) return null;
+
+    const valid = await verifyPassword(password, row.password_hash);
+    if (!valid) return null;
+
+    await client.query(
+      `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
+       VALUES ($1, 'painel', $2, $3)`,
+      [row.id, tokenHash, expiresAtIso],
+    );
+    await writeAudit(client, {
+      productId: 'painel',
+      actorId: row.id,
+      action: 'admin_login',
+      targetType: 'session',
+      outcome: 'allowed',
+    });
+    return {
+      userId: row.id,
+      email: row.email,
+      displayName: row.display_name,
+      role: row.role,
+    };
+  });
+
+  if (!admin) {
+    return jsonResponse({ error: 'Credenciais inválidas ou acesso não autorizado.' }, 401);
+  }
+
+  return jsonResponse({ admin }, 200, {
+    'Set-Cookie': buildHostOnlySessionCookie(opaqueToken, SESSION_TTL_SECONDS),
+  });
+}
+
+async function handleLogout(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+
+  const rawToken = readCookie(request, HOST_ONLY_SESSION_COOKIE_NAME);
+  if (rawToken && rawToken.length >= 32) {
+    const tokenHash = await hashOpaqueToken(rawToken);
+    await withDbClient(env, async (client) => {
+      await client.query(
+        `UPDATE product_sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL`,
+        [tokenHash],
+      );
+    });
+  }
+  return jsonResponse({ ok: true }, 200, { 'Set-Cookie': buildClearHostOnlySessionCookie() });
+}
+
+async function handleOverview(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const productParam = (url.searchParams.get('product') ?? 'tic').trim();
+  const productId = VALID_PRODUCTS.has(productParam) ? productParam : 'tic';
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const articlesRes = await client.query<{ status: string; count: number }>(
+        `SELECT status, COUNT(*)::int AS count
+           FROM editorial_articles
+          WHERE product_id = $1
+          GROUP BY status`,
+        [productId],
+      );
+      const schedulesRes = await client.query<{ count: number }>(
+        `SELECT COUNT(*)::int AS count
+           FROM editorial_schedules s
+           JOIN editorial_articles a ON a.id = s.article_id
+          WHERE a.product_id = $1 AND s.status = 'scheduled'`,
+        [productId],
+      );
+      const ratingsRes = await client.query<{ count: number }>(
+        `SELECT COUNT(*)::int AS count
+           FROM tool_ratings
+          WHERE product_id = $1 AND status = 'active'`,
+        [productId],
+      );
+      const mediaRes = await client.query<{ count: number }>(
+        `SELECT COUNT(*)::int AS count
+           FROM media_assets
+          WHERE product_id = $1`,
+        [productId],
+      );
+      await client.query('COMMIT');
+
+      const byStatus: Record<string, number> = {};
+      let totalArticles = 0;
+      for (const row of articlesRes.rows) {
+        byStatus[row.status] = row.count;
+        totalArticles += row.count;
+      }
+
+      return jsonResponse({
+        productId,
+        articles: { total: totalArticles, byStatus },
+        scheduledCount: schedulesRes.rows[0]?.count ?? 0,
+        activeRatingsCount: ratingsRes.rows[0]?.count ?? 0,
+        mediaAssetsCount: mediaRes.rows[0]?.count ?? 0,
+        externalAnalytics: {
+          searchConsole: null,
+          bingWebmaster: null,
+          cloudflareWebAnalytics: null,
+          adSense: null,
+        },
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleListArticles(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const productParam = (url.searchParams.get('product') ?? 'tic').trim();
+  const productId = VALID_PRODUCTS.has(productParam) ? productParam : 'tic';
+  const statusFilter = (url.searchParams.get('status') ?? '').trim();
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const params: unknown[] = [productId];
+      let statusClause = '';
+      if (statusFilter && statusFilter !== 'all') {
+        params.push(statusFilter);
+        statusClause = ` AND a.status = $2`;
+      }
+      const res = await client.query(
+        `SELECT a.id, a.product_id, a.slug, a.category, a.target_tool_id, a.cta_href, a.cta_label,
+                a.status, a.current_revision_id, a.published_revision_id, a.updated_at,
+                r.revision_number, r.title, r.status AS revision_status, r.ai_assisted,
+                (SELECT s.publish_at_utc FROM editorial_schedules s
+                  WHERE s.article_id = a.id AND s.status = 'scheduled'
+                  ORDER BY s.publish_at_utc ASC LIMIT 1) AS next_publish_at_utc
+           FROM editorial_articles a
+           LEFT JOIN editorial_revisions r ON r.id = a.current_revision_id
+          WHERE a.product_id = $1${statusClause}
+          ORDER BY a.updated_at DESC`,
+        params,
+      );
+      await client.query('COMMIT');
+      return jsonResponse({ articles: res.rows });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleGetArticle(
+  request: Request,
+  env: PainelEnv,
+  articleId: string,
+): Promise<Response> {
+  if (!UUID_PATTERN.test(articleId)) {
+    return jsonResponse({ error: 'Identificador inválido.' }, 400);
+  }
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const artRes = await client.query(`SELECT * FROM editorial_articles WHERE id = $1 LIMIT 1`, [
+        articleId,
+      ]);
+      const article = artRes.rows[0];
+      if (!article) {
+        await client.query('COMMIT');
+        return jsonResponse({ error: 'Artigo não encontrado.' }, 404);
+      }
+      const revRes = await client.query(
+        `SELECT * FROM editorial_revisions WHERE article_id = $1 ORDER BY revision_number DESC`,
+        [articleId],
+      );
+      const schRes = await client.query(
+        `SELECT * FROM editorial_schedules WHERE article_id = $1 ORDER BY created_at DESC`,
+        [articleId],
+      );
+      await client.query('COMMIT');
+      return jsonResponse({
+        article,
+        revisions: revRes.rows,
+        schedules: schRes.rows,
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleCreateArticle(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+
+  const body = await readJsonBody(request);
+  if (!body) return jsonResponse({ error: 'Corpo JSON inválido.' }, 400);
+
+  const productRaw = typeof body.productId === 'string' ? body.productId.trim() : 'tic';
+  if (!VALID_PRODUCTS.has(productRaw)) {
+    return jsonResponse({ error: 'Produto inválido.' }, 400);
+  }
+  const productId = productRaw as EditorialProductId;
+
+  let title = '';
+  let slug = '';
+  let category = 'Geral';
+  let seoDescription = '';
+  let excerpt = '';
+  let ctaHref = '/';
+  let ctaLabel = 'Abrir ferramenta';
+  let authorName = 'Redação Tic';
+  let coverAlt = '';
+  let coverRights = 'Ilustração original produzida para a satortenet.';
+  let coverMediaSlug: string | null = null;
+  let aiAssisted = false;
+  let sources: readonly EditorialSource[] = [];
+  let markdownBody = '';
+
+  if (typeof body.importMarkdown === 'string' && body.importMarkdown.trim() !== '') {
+    try {
+      const parsed = parseMarkdownWithFrontmatter(body.importMarkdown);
+      title = parsed.title;
+      slug = parsed.slug;
+      category = parsed.category;
+      seoDescription = parsed.seoDescription;
+      excerpt = parsed.excerpt;
+      ctaHref = parsed.ctaHref;
+      ctaLabel = parsed.ctaLabel;
+      authorName = parsed.authorName;
+      coverAlt = parsed.coverAlt;
+      coverRights = parsed.coverRights;
+      aiAssisted = parsed.aiAssisted;
+      sources = parsed.sources;
+      markdownBody = parsed.markdownBody;
+    } catch (err) {
+      return jsonResponse(
+        {
+          error: err instanceof EditorialError ? err.message : 'Markdown com frontmatter inválido.',
+        },
+        400,
+      );
+    }
+  } else {
+    title = typeof body.title === 'string' ? body.title.trim() : '';
+    slug = normalizeSlug(typeof body.slug === 'string' && body.slug.trim() ? body.slug : title);
+    category =
+      typeof body.category === 'string' && body.category.trim() ? body.category.trim() : 'Geral';
+    seoDescription = typeof body.seoDescription === 'string' ? body.seoDescription.trim() : '';
+    excerpt = typeof body.excerpt === 'string' ? body.excerpt.trim() : seoDescription;
+    ctaHref = typeof body.ctaHref === 'string' && body.ctaHref.trim() ? body.ctaHref.trim() : '/';
+    ctaLabel =
+      typeof body.ctaLabel === 'string' && body.ctaLabel.trim()
+        ? body.ctaLabel.trim()
+        : 'Abrir ferramenta';
+    authorName =
+      typeof body.authorName === 'string' && body.authorName.trim()
+        ? body.authorName.trim()
+        : 'Redação Tic';
+    coverAlt = typeof body.coverAlt === 'string' ? body.coverAlt.trim() : '';
+    coverRights =
+      typeof body.coverRights === 'string' && body.coverRights.trim()
+        ? body.coverRights.trim()
+        : 'Ilustração original produzida para a satortenet.';
+    coverMediaSlug =
+      typeof body.coverMediaSlug === 'string' && body.coverMediaSlug.trim()
+        ? body.coverMediaSlug.trim()
+        : null;
+    aiAssisted = body.aiAssisted === true;
+    sources = parseSources(body.sources);
+    markdownBody = typeof body.markdownBody === 'string' ? body.markdownBody.trim() : '';
+  }
+
+  if (title.length < 5 || slug.length < 3) {
+    return jsonResponse({ error: 'Informe um título válido (mínimo 5 caracteres).' }, 400);
+  }
+  if (seoDescription.length < 10) {
+    seoDescription = `${title}. Guia prático com exemplos verificáveis da satortenet.`;
+  }
+
+  const contentSha256 = await computeContentSha256(`${title}\n${seoDescription}\n${markdownBody}`);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'editor');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const artRes = await client.query<{ id: string }>(
+        `INSERT INTO editorial_articles (
+           product_id, slug, category, cta_href, cta_label, status, created_by
+         ) VALUES ($1, $2, $3, $4, $5, 'draft', $6)
+         RETURNING id`,
+        [productId, slug, category, ctaHref, ctaLabel, auth.admin.userId],
+      );
+      const articleId = artRes.rows[0]?.id;
+      if (!articleId) throw new Error('Falha ao criar artigo.');
+
+      const revRes = await client.query<{ id: string }>(
+        `INSERT INTO editorial_revisions (
+           article_id, revision_number, status, title, seo_description, excerpt, markdown_body,
+           sources, author_name, ai_assisted, cover_media_slug, cover_alt, cover_rights,
+           content_sha256, created_by
+         ) VALUES ($1, 1, 'draft', $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13)
+         RETURNING id`,
+        [
+          articleId,
+          title,
+          seoDescription,
+          excerpt || seoDescription,
+          markdownBody || 'Rascunho inicial.',
+          JSON.stringify(sources),
+          authorName,
+          aiAssisted,
+          coverMediaSlug,
+          coverAlt,
+          coverRights,
+          contentSha256,
+          auth.admin.userId,
+        ],
+      );
+      const revisionId = revRes.rows[0]?.id;
+      await client.query(`UPDATE editorial_articles SET current_revision_id = $1 WHERE id = $2`, [
+        revisionId,
+        articleId,
+      ]);
+      await writeAudit(client, {
+        productId,
+        actorId: auth.admin.userId,
+        action:
+          typeof body.importMarkdown === 'string' ? 'import_markdown_draft' : 'create_article',
+        targetType: 'article',
+        targetId: articleId,
+        outcome: 'allowed',
+        metadata: { slug, aiAssisted },
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ articleId, revisionId, slug }, 201);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      const pgCode =
+        typeof err === 'object' && err !== null && 'code' in err ? String(err.code) : '';
+      if (pgCode === '23505') {
+        return jsonResponse({ error: 'Já existe um artigo com este slug neste produto.' }, 409);
+      }
+      throw err;
+    }
+  });
+}
+
+async function handleSaveRevision(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  articleId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(articleId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  const body = await readJsonBody(request);
+  if (!body) return jsonResponse({ error: 'Corpo JSON inválido.' }, 400);
+
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const seoDescription = typeof body.seoDescription === 'string' ? body.seoDescription.trim() : '';
+  const excerpt = typeof body.excerpt === 'string' ? body.excerpt.trim() : seoDescription;
+  const markdownBody = typeof body.markdownBody === 'string' ? body.markdownBody : '';
+  const sources = parseSources(body.sources);
+  const authorName =
+    typeof body.authorName === 'string' && body.authorName.trim()
+      ? body.authorName.trim()
+      : 'Redação Tic';
+  const coverMediaSlug =
+    typeof body.coverMediaSlug === 'string' && body.coverMediaSlug.trim()
+      ? body.coverMediaSlug.trim()
+      : null;
+  const coverAlt = typeof body.coverAlt === 'string' ? body.coverAlt.trim() : '';
+  const coverRights =
+    typeof body.coverRights === 'string' && body.coverRights.trim()
+      ? body.coverRights.trim()
+      : 'Ilustração original produzida para a satortenet.';
+  const aiAssisted = body.aiAssisted === true;
+  const changeReason = typeof body.changeReason === 'string' ? body.changeReason.trim() : null;
+
+  if (title.length < 5 || seoDescription.length < 10) {
+    return jsonResponse({ error: 'Título ou descrição SEO muito curtos.' }, 400);
+  }
+
+  const contentSha256 = await computeContentSha256(`${title}\n${seoDescription}\n${markdownBody}`);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'editor');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const artRes = await client.query<{
+        id: string;
+        product_id: string;
+        current_revision_id: string | null;
+      }>(`SELECT id, product_id, current_revision_id FROM editorial_articles WHERE id = $1`, [
+        articleId,
+      ]);
+      const article = artRes.rows[0];
+      if (!article) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Artigo não encontrado.' }, 404);
+      }
+
+      let currentRev: { id: string; status: string; revision_number: number } | undefined;
+      if (article.current_revision_id) {
+        const revRes = await client.query<{
+          id: string;
+          status: string;
+          revision_number: number;
+        }>(`SELECT id, status, revision_number FROM editorial_revisions WHERE id = $1`, [
+          article.current_revision_id,
+        ]);
+        currentRev = revRes.rows[0];
+      }
+
+      let revisionId: string;
+      let createdNew = false;
+
+      if (currentRev && currentRev.status === 'draft') {
+        await client.query(
+          `UPDATE editorial_revisions
+              SET title = $1, seo_description = $2, excerpt = $3, markdown_body = $4,
+                  sources = $5::jsonb, author_name = $6, ai_assisted = $7,
+                  cover_media_slug = $8, cover_alt = $9, cover_rights = $10,
+                  change_reason = $11, content_sha256 = $12
+            WHERE id = $13`,
+          [
+            title,
+            seoDescription,
+            excerpt,
+            markdownBody,
+            JSON.stringify(sources),
+            authorName,
+            aiAssisted,
+            coverMediaSlug,
+            coverAlt,
+            coverRights,
+            changeReason,
+            contentSha256,
+            currentRev.id,
+          ],
+        );
+        revisionId = currentRev.id;
+      } else {
+        const maxRes = await client.query<{ next_num: number }>(
+          `SELECT COALESCE(MAX(revision_number), 0)::int + 1 AS next_num
+             FROM editorial_revisions WHERE article_id = $1`,
+          [articleId],
+        );
+        const nextNum = maxRes.rows[0]?.next_num ?? 1;
+        const insRes = await client.query<{ id: string }>(
+          `INSERT INTO editorial_revisions (
+             article_id, revision_number, status, title, seo_description, excerpt, markdown_body,
+             sources, author_name, ai_assisted, cover_media_slug, cover_alt, cover_rights,
+             change_reason, content_sha256, created_by
+           ) VALUES ($1, $2, 'draft', $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14, $15)
+           RETURNING id`,
+          [
+            articleId,
+            nextNum,
+            title,
+            seoDescription,
+            excerpt,
+            markdownBody,
+            JSON.stringify(sources),
+            authorName,
+            aiAssisted,
+            coverMediaSlug,
+            coverAlt,
+            coverRights,
+            changeReason ?? 'Nova revisão após revisão/aprovação anterior',
+            contentSha256,
+            auth.admin.userId,
+          ],
+        );
+        revisionId = insRes.rows[0]?.id ?? '';
+        createdNew = true;
+
+        // Cancel pending schedules for superseded workflow
+        await client.query(
+          `UPDATE editorial_schedules
+              SET status = 'canceled', last_error = 'Cancelado por nova revisão em rascunho.'
+            WHERE article_id = $1 AND status = 'scheduled'`,
+          [articleId],
+        );
+        await client.query(
+          `UPDATE editorial_articles
+              SET current_revision_id = $1, status = 'draft'
+            WHERE id = $2`,
+          [revisionId, articleId],
+        );
+      }
+
+      await writeAudit(client, {
+        productId: article.product_id,
+        actorId: auth.admin.userId,
+        action: createdNew ? 'create_new_revision' : 'update_draft_revision',
+        targetType: 'revision',
+        targetId: revisionId,
+        outcome: 'allowed',
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, revisionId, createdNew, contentSha256 });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleSubmitReview(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  articleId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(articleId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'editor');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const artRes = await client.query<{
+        product_id: string;
+        current_revision_id: string | null;
+      }>(`SELECT product_id, current_revision_id FROM editorial_articles WHERE id = $1`, [
+        articleId,
+      ]);
+      const article = artRes.rows[0];
+      if (!article || !article.current_revision_id) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Artigo ou revisão não encontrados.' }, 404);
+      }
+
+      const revRes = await client.query<{ status: string }>(
+        `SELECT status FROM editorial_revisions WHERE id = $1`,
+        [article.current_revision_id],
+      );
+      if (revRes.rows[0]?.status !== 'draft') {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Somente rascunhos podem ir para revisão.' }, 409);
+      }
+
+      await client.query(`UPDATE editorial_revisions SET status = 'review' WHERE id = $1`, [
+        article.current_revision_id,
+      ]);
+      await client.query(`UPDATE editorial_articles SET status = 'review' WHERE id = $1`, [
+        articleId,
+      ]);
+      await writeAudit(client, {
+        productId: article.product_id,
+        actorId: auth.admin.userId,
+        action: 'submit_review',
+        targetType: 'revision',
+        targetId: article.current_revision_id,
+        outcome: 'allowed',
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleApproveArticle(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  articleId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(articleId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  const body = await readJsonBody(request);
+  const checklist = parseChecklist(body?.checklist);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const artRes = await client.query<{
+        product_id: string;
+        cta_href: string;
+        current_revision_id: string | null;
+      }>(`SELECT product_id, cta_href, current_revision_id FROM editorial_articles WHERE id = $1`, [
+        articleId,
+      ]);
+      const article = artRes.rows[0];
+      if (!article || !article.current_revision_id) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Artigo não encontrado.' }, 404);
+      }
+
+      const revRes = await client.query<{
+        id: string;
+        status: string;
+        title: string;
+        seo_description: string;
+        markdown_body: string;
+        sources: unknown;
+        cover_alt: string;
+      }>(
+        `SELECT id, status, title, seo_description, markdown_body, sources, cover_alt
+           FROM editorial_revisions WHERE id = $1`,
+        [article.current_revision_id],
+      );
+      const rev = revRes.rows[0];
+      if (!rev) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Revisão não encontrada.' }, 404);
+      }
+      if (rev.status === 'approved') {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Revisão aprovada é imutável.' }, 409);
+      }
+
+      const validation = validateReviewChecklist({
+        title: rev.title,
+        seoDescription: rev.seo_description,
+        markdownBody: rev.markdown_body,
+        sources: parseSources(rev.sources),
+        coverAlt: rev.cover_alt,
+        ctaHref: article.cta_href,
+        checklist,
+      });
+      if (!validation.ok) {
+        await client.query('ROLLBACK');
+        return jsonResponse(
+          { error: 'Checklist de revisão incompleto.', issues: validation.issues },
+          400,
+        );
+      }
+
+      // Mark previous approved revision as superseded (allowed by DB trigger)
+      await client.query(
+        `UPDATE editorial_revisions
+            SET status = 'superseded'
+          WHERE article_id = $1 AND status = 'approved' AND id <> $2`,
+        [articleId, rev.id],
+      );
+      await client.query(
+        `UPDATE editorial_revisions
+            SET status = 'approved',
+                checklist = $1::jsonb,
+                approved_by = $2,
+                approved_at = now(),
+                reviewer_name = $3
+          WHERE id = $4`,
+        [JSON.stringify(checklist), auth.admin.userId, auth.admin.displayName, rev.id],
+      );
+      await client.query(`UPDATE editorial_articles SET status = 'approved' WHERE id = $1`, [
+        articleId,
+      ]);
+      await writeAudit(client, {
+        productId: article.product_id,
+        actorId: auth.admin.userId,
+        action: 'approve_revision',
+        targetType: 'revision',
+        targetId: rev.id,
+        outcome: 'allowed',
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, revisionId: rev.id });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleScheduleArticle(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  articleId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(articleId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  const body = await readJsonBody(request);
+  const localDateTime = typeof body?.localDateTime === 'string' ? body.localDateTime.trim() : '';
+  const timeZone =
+    typeof body?.timeZone === 'string' && body.timeZone.trim()
+      ? body.timeZone.trim()
+      : DEFAULT_EDITORIAL_TIMEZONE;
+
+  let publishAtUtcIso: string;
+  try {
+    publishAtUtcIso = localDateTimeToUtcIso(localDateTime, timeZone);
+  } catch (err) {
+    return jsonResponse(
+      { error: err instanceof EditorialError ? err.message : 'Data inválida.' },
+      400,
+    );
+  }
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const artRes = await client.query<{
+        product_id: string;
+        current_revision_id: string | null;
+      }>(`SELECT product_id, current_revision_id FROM editorial_articles WHERE id = $1`, [
+        articleId,
+      ]);
+      const article = artRes.rows[0];
+      if (!article || !article.current_revision_id) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Artigo não encontrado.' }, 404);
+      }
+
+      const revRes = await client.query<{ id: string; status: string }>(
+        `SELECT id, status FROM editorial_revisions WHERE id = $1`,
+        [article.current_revision_id],
+      );
+      const rev = revRes.rows[0];
+      if (!rev) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Revisão não encontrada.' }, 404);
+      }
+
+      try {
+        assertCanScheduleRevision(
+          rev.status as 'draft' | 'review' | 'approved' | 'superseded',
+          publishAtUtcIso,
+          new Date().toISOString(),
+        );
+      } catch (err) {
+        await client.query('ROLLBACK');
+        return jsonResponse(
+          { error: err instanceof EditorialError ? err.message : 'Agendamento não permitido.' },
+          409,
+        );
+      }
+
+      const idempotencyKey = `${articleId}:${rev.id}:${publishAtUtcIso}`;
+      const schRes = await client.query<{ id: string }>(
+        `INSERT INTO editorial_schedules (
+           article_id, revision_id, publish_at_utc, display_timezone, idempotency_key, status, created_by
+         ) VALUES ($1, $2, $3, $4, $5, 'scheduled', $6)
+         ON CONFLICT (idempotency_key) DO UPDATE SET status = editorial_schedules.status
+         RETURNING id`,
+        [articleId, rev.id, publishAtUtcIso, timeZone, idempotencyKey, auth.admin.userId],
+      );
+      await client.query(`UPDATE editorial_articles SET status = 'scheduled' WHERE id = $1`, [
+        articleId,
+      ]);
+      await writeAudit(client, {
+        productId: article.product_id,
+        actorId: auth.admin.userId,
+        action: 'schedule_publication',
+        targetType: 'schedule',
+        targetId: schRes.rows[0]?.id ?? null,
+        outcome: 'allowed',
+        metadata: { publishAtUtcIso, timeZone },
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, scheduleId: schRes.rows[0]?.id, publishAtUtcIso }, 201);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleCancelSchedule(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  scheduleId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(scheduleId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{ article_id: string }>(
+        `UPDATE editorial_schedules
+            SET status = 'canceled', last_error = 'Cancelado manualmente no painel.'
+          WHERE id = $1 AND status = 'scheduled'
+          RETURNING article_id`,
+        [scheduleId],
+      );
+      const row = res.rows[0];
+      if (!row) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Agendamento não encontrado ou já em execução.' }, 404);
+      }
+      await client.query(`UPDATE editorial_articles SET status = 'approved' WHERE id = $1`, [
+        row.article_id,
+      ]);
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: auth.admin.userId,
+        action: 'cancel_schedule',
+        targetType: 'schedule',
+        targetId: scheduleId,
+        outcome: 'allowed',
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleListMedia(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const productParam = (url.searchParams.get('product') ?? 'tic').trim();
+  const productId = VALID_PRODUCTS.has(productParam) ? productParam : 'tic';
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query(
+        `SELECT id, product_id, slug, variant, format, r2_key, mime_type, width, height, bytes,
+                alt_text, rights_note, created_at
+           FROM media_assets
+          WHERE product_id = $1
+          ORDER BY created_at DESC`,
+        [productId],
+      );
+      await client.query('COMMIT');
+      return jsonResponse({ assets: res.rows });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleUploadMedia(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+
+  const body = await readJsonBody(request);
+  if (!body) return jsonResponse({ error: 'Corpo JSON inválido.' }, 400);
+
+  const productId = typeof body.productId === 'string' ? body.productId.trim() : 'tic';
+  const slug = normalizeSlug(typeof body.slug === 'string' ? body.slug : '');
+  const format = typeof body.format === 'string' ? body.format.trim().toLowerCase() : '';
+  const variant = typeof body.variant === 'string' ? body.variant.trim() : 'cover-1600';
+  const altText = typeof body.altText === 'string' ? body.altText.trim() : '';
+  const rightsNote =
+    typeof body.rightsNote === 'string' && body.rightsNote.trim()
+      ? body.rightsNote.trim()
+      : 'Imagem original enviada pelo painel satortenet.';
+  const dataBase64 = typeof body.dataBase64 === 'string' ? body.dataBase64.trim() : '';
+
+  if (
+    !VALID_PRODUCTS.has(productId) ||
+    slug.length < 3 ||
+    !VALID_MEDIA_FORMATS.has(format) ||
+    !VALID_MEDIA_VARIANTS.has(variant) ||
+    altText.length < 5 ||
+    !dataBase64
+  ) {
+    return jsonResponse({ error: 'Dados de mídia inválidos.' }, 400);
+  }
+
+  let bytes: Uint8Array;
+  try {
+    bytes = base64ToUint8Array(dataBase64);
+  } catch {
+    return jsonResponse({ error: 'Arquivo codificado inválido.' }, 400);
+  }
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_MEDIA_BYTES) {
+    return jsonResponse({ error: 'A imagem deve ter até 2 MB.' }, 400);
+  }
+
+  const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
+  const sha256 = Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  const shortHash = sha256.slice(0, 12);
+  const r2Key = `${productId}/${slug}/${variant}-${shortHash}.${format}`;
+  const mimeType = format === 'avif' ? 'image/avif' : 'image/webp';
+  const width = variant === 'cover-1600' ? 1600 : 800;
+  const height = variant === 'cover-1600' ? 900 : 450;
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'editor');
+    if (auth.error) return auth.error;
+
+    await env.MEDIA_BUCKET.put(r2Key, bytes, {
+      httpMetadata: {
+        contentType: mimeType,
+        cacheControl: 'public, max-age=31536000, immutable',
+      },
+    });
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{ id: string }>(
+        `INSERT INTO media_assets (
+           product_id, slug, variant, format, r2_key, mime_type, width, height, bytes, sha256,
+           alt_text, rights_note
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         ON CONFLICT (product_id, slug, variant, format)
+         DO UPDATE SET r2_key = EXCLUDED.r2_key, bytes = EXCLUDED.bytes, sha256 = EXCLUDED.sha256,
+                       alt_text = EXCLUDED.alt_text, rights_note = EXCLUDED.rights_note
+         RETURNING id`,
+        [
+          productId,
+          slug,
+          variant,
+          format,
+          r2Key,
+          mimeType,
+          width,
+          height,
+          bytes.byteLength,
+          sha256,
+          altText,
+          rightsNote,
+        ],
+      );
+      await writeAudit(client, {
+        productId,
+        actorId: auth.admin.userId,
+        action: 'upload_media',
+        targetType: 'media_asset',
+        targetId: res.rows[0]?.id ?? null,
+        outcome: 'allowed',
+        metadata: { r2Key, bytes: bytes.byteLength },
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, id: res.rows[0]?.id, r2Key, bytes: bytes.byteLength }, 201);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleMediaProxy(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    const key = decodeURIComponent(url.pathname.slice('/media/'.length));
+    if (!key || key.includes('..') || key.startsWith('/')) {
+      return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+    }
+    const obj = await env.MEDIA_BUCKET.get(key);
+    if (!obj) {
+      return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+    }
+    return new Response(obj.body, {
+      status: 200,
+      headers: {
+        'Content-Type': obj.httpMetadata?.contentType ?? 'application/octet-stream',
+        ...SECURITY_HEADERS,
+      },
+    });
+  });
+}
+
+async function handleListRatings(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const productParam = (url.searchParams.get('product') ?? 'tic').trim();
+  const productId = VALID_PRODUCTS.has(productParam) ? productParam : 'tic';
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query(
+        `SELECT id, product_id, tool_id, value, comment, status, created_at
+           FROM tool_ratings
+          WHERE product_id = $1
+          ORDER BY created_at DESC
+          LIMIT 100`,
+        [productId],
+      );
+      await client.query('COMMIT');
+      return jsonResponse({ ratings: res.rows });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleModerateRating(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  ratingId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(ratingId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  const body = await readJsonBody(request);
+  const nextStatus = body?.status === 'removed_policy' ? 'removed_policy' : 'active';
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{ product_id: string }>(
+        `UPDATE tool_ratings SET status = $1 WHERE id = $2 RETURNING product_id`,
+        [nextStatus, ratingId],
+      );
+      const row = res.rows[0];
+      if (!row) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Avaliação não encontrada.' }, 404);
+      }
+      await writeAudit(client, {
+        productId: row.product_id,
+        actorId: auth.admin.userId,
+        action: 'moderate_rating',
+        targetType: 'tool_rating',
+        targetId: ratingId,
+        outcome: 'allowed',
+        metadata: { nextStatus },
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, status: nextStatus });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleListMcpTokens(request: Request, env: PainelEnv): Promise<Response> {
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query(
+        `SELECT t.id, t.label, t.scopes, t.allowed_products, t.expires_at, t.revoked_at,
+                t.last_used_at, t.created_at, c.name AS client_name
+           FROM editorial_oauth_tokens t
+           JOIN editorial_oauth_clients c ON c.id = t.client_id
+          ORDER BY t.created_at DESC`,
+      );
+      await client.query('COMMIT');
+      return jsonResponse({ tokens: res.rows });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleCreateMcpToken(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+
+  const body = await readJsonBody(request);
+  const label = typeof body?.label === 'string' ? body.label.trim() : '';
+  const clientName =
+    typeof body?.clientName === 'string' && body.clientName.trim()
+      ? body.clientName.trim()
+      : 'Cliente MCP';
+  const rawScopes = Array.isArray(body?.scopes) ? body.scopes : [];
+  const scopes = rawScopes.filter(
+    (s): s is string =>
+      typeof s === 'string' && (MCP_ALLOWED_SCOPES as readonly string[]).includes(s),
+  );
+  const rawProducts = Array.isArray(body?.allowedProducts) ? body.allowedProducts : ['tic'];
+  const allowedProducts = rawProducts.filter(
+    (p): p is string => typeof p === 'string' && VALID_PRODUCTS.has(p),
+  );
+  const ttlDays =
+    typeof body?.ttlDays === 'number' &&
+    Number.isInteger(body.ttlDays) &&
+    body.ttlDays >= 1 &&
+    body.ttlDays <= 365
+      ? body.ttlDays
+      : 30;
+
+  if (label.length < 2 || scopes.length === 0 || allowedProducts.length === 0) {
+    return jsonResponse({ error: 'Informe rótulo, escopos e produtos válidos.' }, 400);
+  }
+
+  const rawToken = `st_mcp_${generateOpaqueToken(32)}`;
+  const tokenHash = await hashOpaqueToken(rawToken);
+  const expiresAtIso = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000).toISOString();
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const cliRes = await client.query<{ id: string }>(
+        `INSERT INTO editorial_oauth_clients (name, allowed_products, allowed_scopes, status, created_by)
+         VALUES ($1, $2::text[], $3::text[], 'active', $4)
+         RETURNING id`,
+        [clientName, allowedProducts, scopes, auth.admin.userId],
+      );
+      const clientId = cliRes.rows[0]?.id;
+      const tokRes = await client.query<{ id: string }>(
+        `INSERT INTO editorial_oauth_tokens (
+           client_id, label, token_hash, scopes, allowed_products, expires_at, created_by
+         ) VALUES ($1, $2, $3, $4::text[], $5::text[], $6, $7)
+         RETURNING id`,
+        [clientId, label, tokenHash, scopes, allowedProducts, expiresAtIso, auth.admin.userId],
+      );
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: auth.admin.userId,
+        action: 'create_mcp_token',
+        targetType: 'oauth_token',
+        targetId: tokRes.rows[0]?.id ?? null,
+        outcome: 'allowed',
+        metadata: { label, scopes, allowedProducts, ttlDays },
+      });
+      await client.query('COMMIT');
+      return jsonResponse(
+        {
+          id: tokRes.rows[0]?.id,
+          label,
+          tokenOnce: rawToken,
+          scopes,
+          allowedProducts,
+          expiresAt: expiresAtIso,
+        },
+        201,
+      );
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleRevokeMcpToken(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  tokenId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(tokenId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query(
+        `UPDATE editorial_oauth_tokens SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL`,
+        [tokenId],
+      );
+      if (res.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Token não encontrado ou já revogado.' }, 404);
+      }
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: auth.admin.userId,
+        action: 'revoke_mcp_token',
+        targetType: 'oauth_token',
+        targetId: tokenId,
+        outcome: 'allowed',
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleListAudit(request: Request, env: PainelEnv): Promise<Response> {
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query(
+        `SELECT id, product_id, actor_type, actor_id, action, target_type, target_id,
+                outcome, metadata, created_at
+           FROM editorial_audit_logs
+          ORDER BY created_at DESC
+          LIMIT 100`,
+      );
+      await client.query('COMMIT');
+      return jsonResponse({ logs: res.rows });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+export default {
+  async fetch(request: Request, env: PainelEnv): Promise<Response> {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    const { method } = request;
+
+    if (pathname === '/api/v1/health' && method === 'GET') {
+      return handleHealth(env);
+    }
+    if (pathname === '/api/v1/admin/session' && method === 'GET') {
+      return withDbClient(env, async (client) => {
+        const admin = await authenticateAdmin(client, request, env);
+        if (!admin)
+          return jsonResponse({ authenticated: false, admin: null, authMode: env.AUTH_MODE });
+        return jsonResponse({ authenticated: true, admin, authMode: env.AUTH_MODE });
+      });
+    }
+    if (pathname === '/api/v1/admin/login' && method === 'POST') {
+      return handleLogin(request, env, url);
+    }
+    if (pathname === '/api/v1/admin/logout' && method === 'POST') {
+      return handleLogout(request, env, url);
+    }
+    if (pathname === '/api/v1/admin/overview' && method === 'GET') {
+      return handleOverview(request, env, url);
+    }
+    if (pathname === '/api/v1/admin/articles' && method === 'GET') {
+      return handleListArticles(request, env, url);
+    }
+    if (pathname === '/api/v1/admin/articles' && method === 'POST') {
+      return handleCreateArticle(request, env, url);
+    }
+
+    const articleDetailMatch = /^\/api\/v1\/admin\/articles\/([^/]+)$/.exec(pathname);
+    if (articleDetailMatch && method === 'GET') {
+      return handleGetArticle(request, env, articleDetailMatch[1] ?? '');
+    }
+    const articleRevMatch = /^\/api\/v1\/admin\/articles\/([^/]+)\/revisions$/.exec(pathname);
+    if (articleRevMatch && method === 'POST') {
+      return handleSaveRevision(request, env, url, articleRevMatch[1] ?? '');
+    }
+    const submitReviewMatch = /^\/api\/v1\/admin\/articles\/([^/]+)\/submit-review$/.exec(pathname);
+    if (submitReviewMatch && method === 'POST') {
+      return handleSubmitReview(request, env, url, submitReviewMatch[1] ?? '');
+    }
+    const approveMatch = /^\/api\/v1\/admin\/articles\/([^/]+)\/approve$/.exec(pathname);
+    if (approveMatch && method === 'POST') {
+      return handleApproveArticle(request, env, url, approveMatch[1] ?? '');
+    }
+    const scheduleMatch = /^\/api\/v1\/admin\/articles\/([^/]+)\/schedule$/.exec(pathname);
+    if (scheduleMatch && method === 'POST') {
+      return handleScheduleArticle(request, env, url, scheduleMatch[1] ?? '');
+    }
+    const cancelScheduleMatch = /^\/api\/v1\/admin\/schedules\/([^/]+)\/cancel$/.exec(pathname);
+    if (cancelScheduleMatch && method === 'POST') {
+      return handleCancelSchedule(request, env, url, cancelScheduleMatch[1] ?? '');
+    }
+
+    if (pathname === '/api/v1/admin/media' && method === 'GET') {
+      return handleListMedia(request, env, url);
+    }
+    if (pathname === '/api/v1/admin/media' && method === 'POST') {
+      return handleUploadMedia(request, env, url);
+    }
+    if (pathname.startsWith('/media/') && (method === 'GET' || method === 'HEAD')) {
+      return handleMediaProxy(request, env, url);
+    }
+
+    if (pathname === '/api/v1/admin/ratings' && method === 'GET') {
+      return handleListRatings(request, env, url);
+    }
+    const moderateRatingMatch = /^\/api\/v1\/admin\/ratings\/([^/]+)\/moderate$/.exec(pathname);
+    if (moderateRatingMatch && method === 'POST') {
+      return handleModerateRating(request, env, url, moderateRatingMatch[1] ?? '');
+    }
+
+    if (pathname === '/api/v1/admin/mcp-tokens' && method === 'GET') {
+      return handleListMcpTokens(request, env);
+    }
+    if (pathname === '/api/v1/admin/mcp-tokens' && method === 'POST') {
+      return handleCreateMcpToken(request, env, url);
+    }
+    const revokeTokenMatch = /^\/api\/v1\/admin\/mcp-tokens\/([^/]+)\/revoke$/.exec(pathname);
+    if (revokeTokenMatch && method === 'POST') {
+      return handleRevokeMcpToken(request, env, url, revokeTokenMatch[1] ?? '');
+    }
+
+    if (pathname === '/api/v1/admin/audit' && method === 'GET') {
+      return handleListAudit(request, env);
+    }
+    if (pathname.startsWith('/api/')) {
+      return jsonResponse({ error: 'Rota administrativa não encontrada.' }, 404);
+    }
+
+    const assetResponse = await env.ASSETS.fetch(request);
+    return withSecurityHeaders(assetResponse);
+  },
+
+  async scheduled(
+    _controller: ScheduledController,
+    env: PainelEnv,
+    ctx: ExecutionContext,
+  ): Promise<void> {
+    ctx.waitUntil(
+      runScheduledPublisher(env).then((summary) => {
+        console.log(JSON.stringify({ event: 'cron_publisher_done', ...summary }));
+      }),
+    );
+  },
+} satisfies ExportedHandler<PainelEnv>;
