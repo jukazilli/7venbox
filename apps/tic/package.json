@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview --host 127.0.0.1 --port 4321",
-    "typecheck": "astro check && tsc --project tsconfig.json",
+    "typecheck": "astro check && tsc --project tsconfig.json && tsc --project tsconfig.worker.json",
     "test:e2e": "playwright test"
   },
   "dependencies": {

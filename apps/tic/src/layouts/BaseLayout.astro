@@ -17,11 +17,14 @@ interface Props {
   hideChrome?: boolean;
 }
 
+const defaultRobots =
+  import.meta.env.PUBLIC_ROBOTS_POLICY ?? 'index,follow,max-image-preview:large';
+
 const {
   title,
   description,
   canonicalPath,
-  robots = 'index,follow,max-image-preview:large',
+  robots = defaultRobots,
   ogType = 'website',
   ogImage = '/images/como-calcular-horas-trabalhadas.svg',
   jsonLd,

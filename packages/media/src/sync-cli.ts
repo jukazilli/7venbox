@@ -20,13 +20,17 @@ function getRepoRoot(): string {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 }
 
-function runWranglerPut(repoRoot: string, bucket: string, artifact: OptimizedMediaArtifact, filePath: string): void {
-  const pnpmCmd = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+function runWranglerPut(
+  repoRoot: string,
+  bucket: string,
+  artifact: OptimizedMediaArtifact,
+  filePath: string,
+): void {
+  const wranglerBin = path.join(repoRoot, 'node_modules/wrangler/bin/wrangler.js');
   execFileSync(
-    pnpmCmd,
+    process.execPath,
     [
-      'exec',
-      'wrangler',
+      wranglerBin,
       'r2',
       'object',
       'put',

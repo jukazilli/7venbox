@@ -1,3 +1,5 @@
+import mediaManifest from './media-manifest.json';
+
 export interface ArticleMetadata {
   readonly slug: string;
   readonly title: string;
@@ -15,7 +17,17 @@ export interface ArticleMetadata {
   readonly ctaLabel: string;
 }
 
-export const SITE_URL = 'https://tic.satortenet.com';
+export const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://tic.satortenet.com';
+
+const USE_R2_MEDIA = import.meta.env.PUBLIC_USE_R2_MEDIA === 'true';
+
+function resolveCoverImage(slug: string, localFallback: string): string {
+  if (!USE_R2_MEDIA) {
+    return localFallback;
+  }
+  const entry = (mediaManifest as Record<string, { readonly coverWebp?: string }>)[slug];
+  return entry?.coverWebp ?? localFallback;
+}
 
 export const ARTICLES: readonly ArticleMetadata[] = [
   {
@@ -29,7 +41,10 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: '/images/como-organizar-escala-de-trabalho-sem-lacunas.svg',
+    coverImage: resolveCoverImage(
+      'como-organizar-escala-de-trabalho-sem-lacunas',
+      '/images/como-organizar-escala-de-trabalho-sem-lacunas.svg',
+    ),
     coverAlt:
       'Ilustração editorial mostrando cobertura de 24 horas em três turnos de 8 horas com pausas flexíveis e duas pessoas simultâneas.',
     coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
@@ -47,7 +62,10 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: '/images/capacidade-de-equipe-horas-necessarias-e-disponiveis.svg',
+    coverImage: resolveCoverImage(
+      'capacidade-de-equipe-horas-necessarias-e-disponiveis',
+      '/images/capacidade-de-equipe-horas-necessarias-e-disponiveis.svg',
+    ),
     coverAlt:
       'Ilustração editorial comparando 120 horas nominais de equipe contra 108 horas efetivas após descontar 12 horas de ausências.',
     coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
@@ -65,7 +83,10 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: '/images/como-estimar-prazo-por-horas-disponiveis.svg',
+    coverImage: resolveCoverImage(
+      'como-estimar-prazo-por-horas-disponiveis',
+      '/images/como-estimar-prazo-por-horas-disponiveis.svg',
+    ),
     coverAlt:
       'Ilustração editorial minimalista mostrando a distribuição de 15 horas de trabalho ao longo dos dias até a entrega em 28 de dezembro.',
     coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
@@ -83,7 +104,10 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: '/images/diferenca-entre-dias-corridos-e-dias-uteis.svg',
+    coverImage: resolveCoverImage(
+      'diferenca-entre-dias-corridos-e-dias-uteis',
+      '/images/diferenca-entre-dias-corridos-e-dias-uteis.svg',
+    ),
     coverAlt:
       'Ilustração editorial minimalista de um calendário semanal destacando dias úteis em azul e fim de semana em cinza claro.',
     coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
@@ -101,7 +125,10 @@ export const ARTICLES: readonly ArticleMetadata[] = [
     publishedAtIso: '2026-12-24',
     updatedAtIso: '2026-12-24',
     publishedLabel: '24 dez. 2026',
-    coverImage: '/images/como-calcular-horas-trabalhadas.svg',
+    coverImage: resolveCoverImage(
+      'como-calcular-horas-trabalhadas',
+      '/images/como-calcular-horas-trabalhadas.svg',
+    ),
     coverAlt:
       'Ilustração editorial minimalista representando cálculo de horas trabalhadas e intervalos em um relógio linear azul e cinza.',
     coverRights: 'Ilustração original produzida para o Tic (Satortenet).',
