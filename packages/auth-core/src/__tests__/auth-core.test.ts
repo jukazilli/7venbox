@@ -12,8 +12,10 @@ import {
   evaluateSessionState,
   generateOpaqueToken,
   hashOpaqueToken,
+  hashPassword,
   validateCsrfOrigin,
   validateReturnTo,
+  verifyPassword,
   verifyPkceChallenge,
   type InviteRecord,
   type ProductSession,
@@ -189,5 +191,14 @@ describe('auth-core security, sessions, RBAC and Neon RLS DDL (ADR-002)', () => 
       .filter((line) => !line.trimStart().startsWith('--'))
       .join('\n');
     expect(sqlWithoutComments.toLowerCase()).not.toContain('supabase');
+  });
+
+  it('hashes and verifies passwords via Web Crypto PBKDF2-SHA256', async () => {
+    const hash = await hashPassword('SenhaForte123!');
+    expect(hash.startsWith('pbkdf2_sha256$100000$')).toBe(true);
+    expect(await verifyPassword('SenhaForte123!', hash)).toBe(true);
+    expect(await verifyPassword('SenhaErrada999!', hash)).toBe(false);
+    expect(await verifyPassword('SenhaForte123!', 'invalid-hash')).toBe(false);
+    await expect(hashPassword('curta')).rejects.toThrow(AuthDomainError);
   });
 });

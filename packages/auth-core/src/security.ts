@@ -202,3 +202,88 @@ export function validateCsrfOrigin(
   }
   return allowedOrigins.includes(requestOrigin);
 }
+
+const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_SALT_BYTES = 16;
+const PBKDF2_KEY_BITS = 256;
+
+function fromBase64Url(encoded: string): Uint8Array {
+  const padded = encoded.replaceAll('-', '+').replaceAll('_', '/');
+  const padLen = (4 - (padded.length % 4)) % 4;
+  const binary = atob(padded + '='.repeat(padLen));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * Hashes a user password using native Web Crypto PBKDF2-SHA256 (compatible with Cloudflare Workers).
+ * Format: `pbkdf2_sha256$<iterations>$<salt_b64url>$<derived_b64url>`.
+ */
+export async function hashPassword(password: string): Promise<string> {
+  if (password.length < 8 || password.length > 256) {
+    throw new AuthDomainError('INVALID_PKCE_INPUT', 'A senha deve ter entre 8 e 256 caracteres.');
+  }
+  const salt = new Uint8Array(PBKDF2_SALT_BYTES);
+  crypto.getRandomValues(salt);
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const derived = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      hash: 'SHA-256',
+      salt,
+      iterations: PBKDF2_ITERATIONS,
+    },
+    keyMaterial,
+    PBKDF2_KEY_BITS,
+  );
+  return `pbkdf2_sha256$${PBKDF2_ITERATIONS}$${toBase64Url(salt)}$${toBase64Url(new Uint8Array(derived))}`;
+}
+
+/**
+ * Verifies a password against a PBKDF2-SHA256 hash using constant-time comparison.
+ */
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+  const parts = storedHash.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') {
+    return false;
+  }
+  const iterations = Number(parts[1]);
+  const saltB64 = parts[2] ?? '';
+  const expectedB64 = parts[3] ?? '';
+  if (!Number.isInteger(iterations) || iterations < 10_000 || iterations > 600_000) {
+    return false;
+  }
+  try {
+    const salt = fromBase64Url(saltB64);
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(password),
+      'PBKDF2',
+      false,
+      ['deriveBits'],
+    );
+    const saltBuffer = new Uint8Array(salt);
+    const derived = await crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        hash: 'SHA-256',
+        salt: saltBuffer,
+        iterations,
+      },
+      keyMaterial,
+      PBKDF2_KEY_BITS,
+    );
+    return timingSafeEqualString(toBase64Url(new Uint8Array(derived)), expectedB64);
+  } catch {
+    return false;
+  }
+}

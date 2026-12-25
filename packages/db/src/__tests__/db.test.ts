@@ -33,7 +33,7 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
 
   it('discovers ordered SQL migrations with RLS enabled and no Supabase dependency', () => {
     const migrations = discoverMigrations();
-    expect(migrations.map((m) => m.version)).toEqual(['001', '002']);
+    expect(migrations.map((m) => m.version)).toEqual(['001', '002', '003']);
 
     for (const migration of migrations) {
       expect(migration.checksumSha256).toMatch(/^[a-f0-9]{64}$/);
@@ -47,5 +47,7 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
     expect(migrations[0]?.sql).toContain('FORCE ROW LEVEL SECURITY');
     expect(migrations[1]?.sql).toContain('satortenet_app');
     expect(migrations[1]?.sql).toContain('oidc_auth_states');
+    expect(migrations[2]?.sql).toContain('media_assets');
+    expect(migrations[2]?.sql).toContain('user_credentials');
   });
 });
