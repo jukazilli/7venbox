@@ -20,6 +20,8 @@
     "db:status": "node packages/db/src/cli.ts status",
     "db:migrate": "node packages/db/src/cli.ts up",
     "db:verify-rls": "node packages/db/src/cli.ts verify-rls",
+    "editorial:seed": "node packages/db/src/seed-editorial.ts",
+    "admin:grant-role": "node packages/db/src/admin-cli.ts",
     "media:optimize": "node packages/media/src/sync-cli.ts",
     "media:sync": "node packages/media/src/sync-cli.ts --upload",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
