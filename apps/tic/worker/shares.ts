@@ -39,6 +39,16 @@ export function isShareRateLimited(recent10m: number, recent24h: number): boolea
   return recent10m >= SHARE_RATE_LIMIT_10M || recent24h >= SHARE_RATE_LIMIT_24H;
 }
 
+function getPrimaryTableTitle(toolId: string): string {
+  if (toolId === 'escalas') {
+    return 'Por data e turno';
+  }
+  if (toolId === 'dias') {
+    return 'Feriados no período';
+  }
+  return 'Detalhamento';
+}
+
 function neutralizeCsvCell(value: string): string {
   const safe = FORMULA_PREFIX_PATTERN.test(value) ? `'${value}` : value;
   return `"${safe.replaceAll('"', '""')}"`;
@@ -70,7 +80,7 @@ export function buildSharedCsv(snapshot: ShareSnapshotPayload): string {
 
   if (snapshot.tableHeaders && snapshot.tableRows && snapshot.tableRows.length > 0) {
     lines.push('');
-    pushRow([snapshot.toolId === 'escalas' ? 'Por data e turno' : 'Detalhamento']);
+    pushRow([getPrimaryTableTitle(snapshot.toolId)]);
     pushRow(snapshot.tableHeaders);
     for (const row of snapshot.tableRows) {
       pushRow(row);
@@ -381,7 +391,7 @@ export function renderSharedResultHtml({
          </div>`
       : '';
 
-  const primaryTableTitle = snapshot.toolId === 'escalas' ? 'Por data e turno' : 'Detalhamento';
+  const primaryTableTitle = getPrimaryTableTitle(snapshot.toolId);
   const primaryTableHtml =
     primaryHeaders && primaryRows && primaryHeaders.length > 0 && primaryRows.length > 0
       ? `<section class="section" aria-label="${primaryTableTitle}">

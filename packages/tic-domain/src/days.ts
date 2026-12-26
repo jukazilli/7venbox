@@ -1,9 +1,12 @@
 import {
+  BRAZIL_FIXED_HOLIDAYS_DATASET,
   MAX_DATE_SPAN_DAYS,
   formatCivilDateIso,
   formatCivilDateLongPtBr,
   formatCivilDatePtBr,
+  formatNextYearHolidayWeekday,
   getNonWorkingReasons,
+  getWeekdayFullLabel,
   normalizeExcludedDates,
   parseCivilDate,
   type CivilCalendarConfig,
@@ -15,6 +18,63 @@ export interface BlockedDayDetail {
   readonly date: string;
   readonly datePtBr: string;
   readonly reasons: readonly string[];
+}
+
+export interface HolidayOrExceptionDetail {
+  readonly date: string;
+  readonly datePtBr: string;
+  readonly weekdayLabel: string;
+  readonly reasonLabel: string;
+  readonly isFixedHoliday: boolean;
+  readonly fallsOnUnselectedWeekday: boolean;
+  readonly nextYearLabel: string;
+}
+
+export interface BlockedDaysSummary {
+  readonly weekdayOnlyCount: number;
+  readonly highlights: readonly HolidayOrExceptionDetail[];
+}
+
+/**
+ * Separates pure unselected-weekday entries (weekends/off-days) from actual holidays
+ * and manually excluded dates so UI/PDF/Excel/WhatsApp views stay concise and actionable.
+ */
+export function summarizeBlockedDays(blocked: readonly BlockedDayDetail[]): BlockedDaysSummary {
+  let weekdayOnlyCount = 0;
+  const highlights: HolidayOrExceptionDetail[] = [];
+
+  for (const item of blocked) {
+    const nonWeekdayReasons = item.reasons.filter((reason) => reason !== 'Dia não selecionado');
+    const fallsOnUnselectedWeekday = item.reasons.includes('Dia não selecionado');
+
+    if (nonWeekdayReasons.length === 0) {
+      if (fallsOnUnselectedWeekday) {
+        weekdayOnlyCount += 1;
+      }
+      continue;
+    }
+
+    const fixedName = BRAZIL_FIXED_HOLIDAYS_DATASET.fixedByMonthDay[item.date.slice(5)];
+    const isFixedHoliday = Boolean(
+      fixedName && nonWeekdayReasons.some((reason) => reason === fixedName),
+    );
+    const reasonLabel = fallsOnUnselectedWeekday
+      ? `${nonWeekdayReasons.join(', ')} (fora da semana útil)`
+      : nonWeekdayReasons.join(', ');
+    const nextYearLabel = isFixedHoliday ? (formatNextYearHolidayWeekday(item.date) ?? '-') : '-';
+
+    highlights.push({
+      date: item.date,
+      datePtBr: item.datePtBr,
+      weekdayLabel: getWeekdayFullLabel(item.date),
+      reasonLabel,
+      isFixedHoliday,
+      fallsOnUnselectedWeekday,
+      nextYearLabel,
+    });
+  }
+
+  return { weekdayOnlyCount, highlights };
 }
 
 export interface CountDaysInput {

@@ -6,9 +6,12 @@ import {
   createDefaultCalendar,
   formatCivilDateLongPtBr,
   formatCivilDatePtBr,
+  formatNextYearHolidayWeekday,
+  getWeekdayFullLabel,
   normalizeExcludedDates,
   parseCivilDate,
   shiftDate,
+  summarizeBlockedDays,
   summarizeCalendarPremise,
 } from '../index.ts';
 
@@ -172,6 +175,83 @@ describe('countDays (T03 / A06 / T-A10 / R12-A04)', () => {
         calendar: manualCal,
       }),
     ).toThrow(/3\.660/);
+  });
+
+  it('summarizes blocked days showing only holidays/exceptions with weekday and next year', () => {
+    const r = countDays({
+      from: '2026-12-01',
+      to: '2027-03-31',
+      includeFrom: true,
+      includeTo: true,
+      calendar: defaultCal,
+    });
+    expect(r.usefulDays).toBe(85);
+    expect(r.totalDays).toBe(121);
+    const summary = summarizeBlockedDays(r.blocked);
+    expect(summary.weekdayOnlyCount).toBe(34);
+    expect(summary.highlights).toHaveLength(2);
+    expect(summary.highlights[0]).toEqual({
+      date: '2026-12-25',
+      datePtBr: '25/12/2026',
+      weekdayLabel: 'Sexta-feira',
+      reasonLabel: 'Natal',
+      isFixedHoliday: true,
+      fallsOnUnselectedWeekday: false,
+      nextYearLabel: 'Sábado (25/12/2027)',
+    });
+    expect(summary.highlights[1]).toEqual({
+      date: '2027-01-01',
+      datePtBr: '01/01/2027',
+      weekdayLabel: 'Sexta-feira',
+      reasonLabel: 'Confraternização Universal',
+      isFixedHoliday: true,
+      fallsOnUnselectedWeekday: false,
+      nextYearLabel: 'Sábado (01/01/2028)',
+    });
+
+    // Fixed holiday falling on Sunday (2026-11-15)
+    const sundayHoliday = countDays({
+      from: '2026-11-14',
+      to: '2026-11-16',
+      includeFrom: true,
+      includeTo: true,
+      calendar: defaultCal,
+    });
+    const sundaySummary = summarizeBlockedDays(sundayHoliday.blocked);
+    expect(sundaySummary.weekdayOnlyCount).toBe(1);
+    expect(sundaySummary.highlights).toHaveLength(1);
+    expect(sundaySummary.highlights[0]?.fallsOnUnselectedWeekday).toBe(true);
+    expect(sundaySummary.highlights[0]?.reasonLabel).toContain('(fora da semana útil)');
+    expect(sundaySummary.highlights[0]?.nextYearLabel).toBe('Segunda-feira (15/11/2027)');
+
+    // Manual blocked date without fixed holiday
+    const manualOnly = countDays({
+      from: '2026-12-01',
+      to: '2026-12-10',
+      includeFrom: true,
+      includeTo: true,
+      calendar: { ...defaultCal, excluded: ['2026-12-08'] },
+    });
+    const manualSummary = summarizeBlockedDays(manualOnly.blocked);
+    expect(manualSummary.highlights).toHaveLength(1);
+    expect(manualSummary.highlights[0]?.isFixedHoliday).toBe(false);
+    expect(manualSummary.highlights[0]?.nextYearLabel).toBe('-');
+
+    // Period with only weekends (zero holidays/exceptions)
+    const weekendsOnly = countDays({
+      from: '2026-12-01',
+      to: '2026-12-10',
+      includeFrom: true,
+      includeTo: true,
+      calendar: defaultCal,
+    });
+    const weekendSummary = summarizeBlockedDays(weekendsOnly.blocked);
+    expect(weekendSummary.highlights).toHaveLength(0);
+    expect(weekendSummary.weekdayOnlyCount).toBe(2);
+
+    // Leap day Feb 29 has no next-year equivalent
+    expect(getWeekdayFullLabel('2026-12-25')).toBe('Sexta-feira');
+    expect(formatNextYearHolidayWeekday('2024-02-29')).toBeNull();
   });
 });
 

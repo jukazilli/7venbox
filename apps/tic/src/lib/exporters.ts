@@ -18,6 +18,16 @@ function slugifyFilename(value: string): string {
     .replace(/^-|-$/g, '');
 }
 
+function getPrimaryTableTitle(toolId?: string): string {
+  if (toolId === 'escalas') {
+    return 'Por data e turno';
+  }
+  if (toolId === 'dias') {
+    return 'Feriados no período';
+  }
+  return 'Detalhamento';
+}
+
 function sanitizeSheetName(raw: string): string {
   return (
     raw
@@ -246,9 +256,12 @@ export async function exportXlsx(snapshot: ToolExportSnapshot): Promise<void> {
   ];
 
   if (snapshot.tableHeaders && snapshot.tableRows && snapshot.tableRows.length > 0) {
-    const primarySheetTitle = snapshot.toolId === 'escalas' ? 'Por data e turno' : 'Detalhamento';
     sheets.push(
-      buildStyledTableSheet(primarySheetTitle, snapshot.tableHeaders, snapshot.tableRows),
+      buildStyledTableSheet(
+        getPrimaryTableTitle(snapshot.toolId),
+        snapshot.tableHeaders,
+        snapshot.tableRows,
+      ),
     );
   }
 
@@ -439,8 +452,11 @@ export async function exportPdf(snapshot: ToolExportSnapshot): Promise<void> {
   }
 
   if (snapshot.tableHeaders && snapshot.tableRows && snapshot.tableRows.length > 0) {
-    const primaryTableTitle = snapshot.toolId === 'escalas' ? 'Por data e turno' : 'Detalhamento';
-    renderVectorTable(primaryTableTitle, snapshot.tableHeaders, snapshot.tableRows);
+    renderVectorTable(
+      getPrimaryTableTitle(snapshot.toolId),
+      snapshot.tableHeaders,
+      snapshot.tableRows,
+    );
   }
 
   if (snapshot.premises.length > 0) {

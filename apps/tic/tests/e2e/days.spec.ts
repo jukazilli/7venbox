@@ -66,6 +66,27 @@ test.describe('Tic Dias vertical slice (E2E, calendar, exports, SEO, WCAG 2.2 AA
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/contador-de-dias');
 
+    // Fill 01/12/2026 to 31/03/2027 -> 85 useful days, 121 calendar days, 2 fixed holidays (no weekend dump)
+    await page.getByLabel('Data inicial', { exact: true }).fill('2026-12-01');
+    await page.getByLabel('Data final', { exact: true }).fill('2027-03-31');
+    await expect(page.getByRole('region', { name: 'Resultado' })).toContainText('85 dias úteis');
+    await expect(page.getByRole('region', { name: 'Resultado' })).toContainText(
+      '121 dias corridos',
+    );
+    await page.getByText('Ver detalhes do cálculo', { exact: true }).click();
+    const detailTable = page.locator('.tic-detail-table');
+    await expect(detailTable).toContainText('Natal');
+    await expect(detailTable).toContainText('Sexta-feira');
+    await expect(detailTable).toContainText('Sábado (25/12/2027)');
+    await expect(detailTable).toContainText('Confraternização Universal');
+    await expect(detailTable).toContainText('Sábado (01/01/2028)');
+    await expect(detailTable).not.toContainText('Dia não selecionado');
+
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'tic-dias-desktop.png'),
+      fullPage: true,
+    });
+
     // Fill 24/12/2026 to 28/12/2026 -> 2 useful days, 5 calendar days
     await page.getByLabel('Data inicial', { exact: true }).fill('2026-12-24');
     await page.getByLabel('Data final', { exact: true }).fill('2026-12-28');
@@ -75,11 +96,6 @@ test.describe('Tic Dias vertical slice (E2E, calendar, exports, SEO, WCAG 2.2 AA
     // Ensure no user dates leaked into URL
     expect(page.url()).not.toContain('2026-12-24');
     expect(page.url()).not.toContain('2026-12-28');
-
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, 'tic-dias-desktop.png'),
-      fullPage: true,
-    });
 
     // Exclude start date -> 1 useful day, 4 calendar days
     await page.getByText('Opções de contagem', { exact: true }).click();

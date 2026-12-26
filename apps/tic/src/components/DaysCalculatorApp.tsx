@@ -6,6 +6,7 @@ import {
   createDefaultCalendar,
   formatCivilDatePtBr,
   shiftDate,
+  summarizeBlockedDays,
   summarizeCalendarPremise,
   type CivilCalendarConfig,
   type ShiftDirection,
@@ -146,34 +147,54 @@ export function DaysCalculatorApp() {
     }
   }, [originDate, amount, direction, kind, calendar]);
 
-  const countSnapshot: ToolExportSnapshot | null = countEval.result
-    ? {
-        toolId: 'dias',
-        toolPath: '/contador-de-dias',
-        title: 'Contador de dias úteis',
-        modeLabel: 'Contar dias',
-        primaryLabel: 'Entre as datas escolhidas são',
-        primaryValue: `${countEval.result.usefulDays} ${countEval.result.usefulDays === 1 ? 'dia útil' : 'dias úteis'}`,
-        context: `${countEval.result.totalDays} ${countEval.result.totalDays === 1 ? 'dia corrido' : 'dias corridos'}. ${includeFrom && includeTo ? 'Incluindo as duas datas.' : 'Conforme extremidades selecionadas.'}`,
-        premises: [
-          premiseSummary,
-          'Contagem civil de datas; não substitui regras de prazos judiciais, processuais ou fiscais.',
-        ],
-        facts: [
-          { label: 'Data inicial', value: formatCivilDatePtBr(countEval.result.from) },
-          { label: 'Data final', value: formatCivilDatePtBr(countEval.result.to) },
-          { label: 'Dias úteis', value: String(countEval.result.usefulDays) },
-          { label: 'Dias corridos', value: String(countEval.result.totalDays) },
-          { label: 'Datas não úteis no período', value: String(countEval.result.blocked.length) },
-        ],
-        tableHeaders: ['Data', 'Motivo'],
-        tableRows: countEval.result.blocked
-          .slice(0, 100)
-          .map((item) => [item.datePtBr, item.reasons.join(', ')]),
-        ruleVersion: RULE_VERSION,
-        generatedAtIso: nowIso(),
-      }
-    : null;
+  const blockedSummary = useMemo(
+    () => (countEval.result ? summarizeBlockedDays(countEval.result.blocked) : null),
+    [countEval.result],
+  );
+
+  const countSnapshot: ToolExportSnapshot | null =
+    countEval.result && blockedSummary
+      ? {
+          toolId: 'dias',
+          toolPath: '/contador-de-dias',
+          title: 'Contador de dias úteis',
+          modeLabel: 'Contar dias',
+          primaryLabel: 'Entre as datas escolhidas são',
+          primaryValue: `${countEval.result.usefulDays} ${countEval.result.usefulDays === 1 ? 'dia útil' : 'dias úteis'}`,
+          context: `${countEval.result.totalDays} ${countEval.result.totalDays === 1 ? 'dia corrido' : 'dias corridos'}. ${includeFrom && includeTo ? 'Incluindo as duas datas.' : 'Conforme extremidades selecionadas.'}`,
+          premises: [
+            premiseSummary,
+            'Contagem civil de datas; não substitui regras de prazos judiciais, processuais ou fiscais.',
+          ],
+          facts: [
+            { label: 'Data inicial', value: formatCivilDatePtBr(countEval.result.from) },
+            { label: 'Data final', value: formatCivilDatePtBr(countEval.result.to) },
+            { label: 'Dias úteis', value: String(countEval.result.usefulDays) },
+            { label: 'Dias corridos', value: String(countEval.result.totalDays) },
+            {
+              label: 'Feriados e datas extras',
+              value: String(blockedSummary.highlights.length),
+            },
+            {
+              label: 'Finais de semana / dias não úteis',
+              value: String(blockedSummary.weekdayOnlyCount),
+            },
+          ],
+          ...(blockedSummary.highlights.length > 0
+            ? {
+                tableHeaders: ['Data', 'Dia da semana', 'Feriado / motivo', 'No próximo ano'],
+                tableRows: blockedSummary.highlights.map((item) => [
+                  item.datePtBr,
+                  item.weekdayLabel,
+                  item.reasonLabel,
+                  item.nextYearLabel,
+                ]),
+              }
+            : {}),
+          ruleVersion: RULE_VERSION,
+          generatedAtIso: nowIso(),
+        }
+      : null;
 
   const shiftSnapshot: ToolExportSnapshot | null = shiftEval.result
     ? {
@@ -295,7 +316,7 @@ export function DaysCalculatorApp() {
               ) : null}
 
               <div aria-live="polite">
-                {countEval.result && countSnapshot ? (
+                {countEval.result && countSnapshot && blockedSummary ? (
                   <>
                     <ResultSummary
                       label="Entre as datas escolhidas são"
@@ -307,34 +328,54 @@ export function DaysCalculatorApp() {
                           value: String(countEval.result.totalDays),
                         },
                         {
-                          label: 'Datas não úteis no período',
-                          value: String(countEval.result.blocked.length),
+                          label: 'Feriados e datas extras',
+                          value: String(blockedSummary.highlights.length),
+                        },
+                        {
+                          label: 'Dias fora da semana útil',
+                          value: String(blockedSummary.weekdayOnlyCount),
                         },
                       ]}
                       details={
-                        countEval.result.blocked.length > 0 ? (
+                        blockedSummary.highlights.length > 0 ? (
                           <div className="tic-detail-table-wrap">
                             <table className="tic-detail-table">
                               <thead>
                                 <tr>
                                   <th>Data</th>
-                                  <th>Não conta como útil</th>
+                                  <th>Dia da semana</th>
+                                  <th>Feriado / motivo</th>
+                                  <th>No próximo ano</th>
                                 </tr>
                               </thead>
                               <tbody>
-                                {countEval.result.blocked.slice(0, 100).map((item) => (
+                                {blockedSummary.highlights.map((item) => (
                                   <tr key={item.date}>
                                     <td>{item.datePtBr}</td>
-                                    <td>{item.reasons.join(', ')}</td>
+                                    <td>{item.weekdayLabel}</td>
+                                    <td>{item.reasonLabel}</td>
+                                    <td>{item.nextYearLabel}</td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
-                            {countEval.result.blocked.length > 100 ? (
-                              <p className="tic-premise">Primeiras 100 datas excluídas.</p>
+                            {blockedSummary.weekdayOnlyCount > 0 ? (
+                              <p className="tic-premise">
+                                Mais {blockedSummary.weekdayOnlyCount}{' '}
+                                {blockedSummary.weekdayOnlyCount === 1 ? 'dia' : 'dias'} fora da
+                                semana útil selecionada (não listados para manter o resumo
+                                objetivo).
+                              </p>
                             ) : null}
                           </div>
-                        ) : undefined
+                        ) : (
+                          <p className="tic-premise">
+                            Nenhum feriado ou data extra excluída no período;{' '}
+                            {blockedSummary.weekdayOnlyCount}{' '}
+                            {blockedSummary.weekdayOnlyCount === 1 ? 'dia ficou' : 'dias ficaram'}{' '}
+                            fora da semana útil selecionada.
+                          </p>
+                        )
                       }
                       actions={
                         <>

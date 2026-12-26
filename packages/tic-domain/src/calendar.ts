@@ -9,6 +9,16 @@ const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const WEEKDAY_SHORT_LABELS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;
 
+export const WEEKDAY_FULL_LABELS = [
+  'Segunda-feira',
+  'Terça-feira',
+  'Quarta-feira',
+  'Quinta-feira',
+  'Sexta-feira',
+  'Sábado',
+  'Domingo',
+] as const;
+
 const PT_BR_MONTHS = [
   'janeiro',
   'fevereiro',
@@ -124,6 +134,35 @@ export function formatCivilDateLongPtBr(iso: string): string {
  */
 export function getWeekdayIndex(dayIndex: number): number {
   return (new Date(dayIndex * MS_PER_DAY).getUTCDay() + 6) % 7;
+}
+
+/**
+ * Returns the full Portuguese weekday label for a civil ISO date (YYYY-MM-DD).
+ */
+export function getWeekdayFullLabel(iso: string): string {
+  const dayIndex = parseCivilDate(iso);
+  return WEEKDAY_FULL_LABELS[getWeekdayIndex(dayIndex)] ?? '';
+}
+
+/**
+ * Formats the weekday and date for the same month/day in the following year,
+ * e.g. '2026-12-25' -> 'Sábado (25/12/2027)'. Returns null for Feb 29 on non-leap next years
+ * or dates exceeding MAX_CIVIL_YEAR.
+ */
+export function formatNextYearHolidayWeekday(iso: string): string | null {
+  const trimmed = iso.trim();
+  parseCivilDate(trimmed);
+  const year = Number(trimmed.slice(0, 4)) + 1;
+  if (year > MAX_CIVIL_YEAR) {
+    return null;
+  }
+  const nextIso = `${String(year).padStart(4, '0')}${trimmed.slice(4)}`;
+  try {
+    const weekday = getWeekdayFullLabel(nextIso);
+    return `${weekday} (${formatCivilDatePtBr(nextIso)})`;
+  } catch {
+    return null;
+  }
 }
 
 /**
