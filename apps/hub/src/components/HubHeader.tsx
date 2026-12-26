@@ -1,37 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchSession, isApiAutoProbeEnabled, logoutUser, type AuthUser } from '../lib/api.ts';
 import { getHubProducts } from '../lib/catalog.ts';
 import { ProductGlyph, SatorMark } from './ProductGlyph.tsx';
 
 export interface HubHeaderProps {
   readonly ticUrl: string;
+  readonly accountUrl: string;
   readonly activeNav?: string | undefined;
 }
 
-export function HubHeader({ ticUrl, activeNav }: HubHeaderProps) {
+export function HubHeader({ ticUrl, accountUrl, activeNav }: HubHeaderProps) {
   const products = getHubProducts(ticUrl);
+  const normalizedAccountUrl = accountUrl.replace(/\/+$/, '');
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loggingOut, setLoggingOut] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const prodButtonRef = useRef<HTMLButtonElement | null>(null);
   const burgerRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!isApiAutoProbeEnabled()) {
-      return;
-    }
-    let active = true;
-    void fetchSession().then((res) => {
-      if (active && res.ok && res.data.authenticated && res.data.user) {
-        setUser(res.data.user);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent): void {
@@ -58,19 +42,6 @@ export function HubHeader({ ticUrl, activeNav }: HubHeaderProps) {
       window.removeEventListener('click', handleClickOutside);
     };
   }, [menuOpen, mobileOpen]);
-
-  async function handleLogout(): Promise<void> {
-    setLoggingOut(true);
-    const res = await logoutUser();
-    setLoggingOut(false);
-    if (res.ok) {
-      setUser(null);
-      setMobileOpen(false);
-      if (typeof window !== 'undefined' && window.location.pathname === '/minha-conta') {
-        window.location.href = '/';
-      }
-    }
-  }
 
   return (
     <header className="hub-header" ref={headerRef}>
@@ -131,45 +102,22 @@ export function HubHeader({ ticUrl, activeNav }: HubHeaderProps) {
           </a>
 
           <div className="account-nav" aria-label="Conta">
-            {user ? (
-              <>
-                <a
-                  className="account-login-link"
-                  href="/minha-conta"
-                  aria-current={activeNav === 'account' ? 'page' : undefined}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Minha conta
-                </a>
-                <button
-                  type="button"
-                  className="btn ghost"
-                  disabled={loggingOut}
-                  onClick={() => void handleLogout()}
-                >
-                  {loggingOut ? 'Saindo...' : 'Sair'}
-                </button>
-              </>
-            ) : (
-              <>
-                <a
-                  className="account-login-link"
-                  href="/entrar"
-                  aria-current={activeNav === 'login' ? 'page' : undefined}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Entrar
-                </a>
-                <a
-                  className="btn"
-                  href="/criar-conta"
-                  aria-current={activeNav === 'register' ? 'page' : undefined}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Criar conta
-                </a>
-              </>
-            )}
+            <a
+              className="account-login-link"
+              href={`${normalizedAccountUrl}/entrar`}
+              aria-current={activeNav === 'login' ? 'page' : undefined}
+              onClick={() => setMobileOpen(false)}
+            >
+              Entrar
+            </a>
+            <a
+              className="btn"
+              href={`${normalizedAccountUrl}/criar-conta`}
+              aria-current={activeNav === 'register' ? 'page' : undefined}
+              onClick={() => setMobileOpen(false)}
+            >
+              Criar conta
+            </a>
           </div>
 
           <div id="menu" hidden={!menuOpen}>

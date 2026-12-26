@@ -13,6 +13,20 @@ export interface AdminUser {
   readonly authMethod?: string;
 }
 
+export interface EcosystemMetrics {
+  readonly totalUsers: number;
+  readonly verifiedUsers: number;
+  readonly unverifiedUsers: number;
+  readonly blockedUsers: number;
+  readonly newUsers7d: number;
+  readonly newUsers30d: number;
+  readonly activeSessionsTotal: number;
+  readonly activeSessionsByProduct: Readonly<Record<string, number>>;
+  readonly savedActivitiesTotal: number;
+  readonly savedActivitiesByTool: Readonly<Record<string, number>>;
+  readonly activeSharedResults: number;
+}
+
 export interface OverviewData {
   readonly productId: string;
   readonly articles: {
@@ -22,12 +36,45 @@ export interface OverviewData {
   readonly scheduledCount: number;
   readonly activeRatingsCount: number;
   readonly mediaAssetsCount: number;
+  readonly ecosystemMetrics?: EcosystemMetrics;
   readonly externalAnalytics: {
     readonly searchConsole: string | null;
     readonly bingWebmaster: string | null;
     readonly cloudflareWebAnalytics: string | null;
     readonly adSense: string | null;
   };
+}
+
+export interface AdminUserRecord {
+  readonly id: string;
+  readonly email: string;
+  readonly display_name: string;
+  readonly email_verified: boolean;
+  readonly status: 'active' | 'blocked';
+  readonly blocked_at: string | null;
+  readonly blocked_reason: string | null;
+  readonly created_at: string;
+  readonly last_login_at: string | null;
+  readonly admin_role: AdminRole | null;
+  readonly active_sessions_count: number;
+  readonly active_products: readonly string[];
+  readonly saved_activities_count: number;
+}
+
+export interface UsersListResponse {
+  readonly summary: {
+    readonly totalUsers: number;
+    readonly verifiedUsers: number;
+    readonly unverifiedUsers: number;
+    readonly blockedUsers: number;
+    readonly newUsers7d: number;
+    readonly newUsers30d: number;
+    readonly activeSessionsTotal: number;
+  };
+  readonly total: number;
+  readonly limit: number;
+  readonly offset: number;
+  readonly users: readonly AdminUserRecord[];
 }
 
 export interface ArticleListItem {
@@ -314,4 +361,39 @@ export function revokeMcpToken(tokenId: string) {
 
 export function fetchAuditLogs() {
   return callAdmin<{ logs: readonly AuditLogItem[] }>('/api/v1/admin/audit');
+}
+
+export function fetchAdminUsers(params: {
+  readonly q?: string;
+  readonly status?: string;
+  readonly limit?: number;
+  readonly offset?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params.q) qs.set('q', params.q);
+  if (params.status && params.status !== 'all') qs.set('status', params.status);
+  if (typeof params.limit === 'number') qs.set('limit', String(params.limit));
+  if (typeof params.offset === 'number') qs.set('offset', String(params.offset));
+  return callAdmin<UsersListResponse>(`/api/v1/admin/users?${qs.toString()}`);
+}
+
+export function blockAdminUser(userId: string, reason?: string) {
+  return callAdmin<{ ok: boolean; status: string; revokedSessions: number }>(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/block`,
+    { method: 'POST', body: JSON.stringify({ ...(reason ? { reason } : {}) }) },
+  );
+}
+
+export function unblockAdminUser(userId: string) {
+  return callAdmin<{ ok: boolean; status: string }>(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/unblock`,
+    { method: 'POST', body: JSON.stringify({}) },
+  );
+}
+
+export function revokeAdminUserSessions(userId: string) {
+  return callAdmin<{ ok: boolean; revokedSessions: number }>(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/revoke-sessions`,
+    { method: 'POST', body: JSON.stringify({}) },
+  );
 }

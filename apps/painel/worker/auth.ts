@@ -205,7 +205,7 @@ export async function authenticateAdmin(
       `SELECT r.user_id, r.email, r.role, u.display_name
          FROM editorial_admin_roles r
          JOIN users u ON u.id = r.user_id
-        WHERE lower(r.email) = $1 AND r.status = 'active' AND u.deleted_at IS NULL
+        WHERE lower(r.email) = $1 AND r.status = 'active' AND u.deleted_at IS NULL AND u.status = 'active'
         LIMIT 1`,
       [verified.email],
     );
@@ -248,6 +248,7 @@ export async function authenticateAdmin(
         WHERE s.token_hash = $1
           AND r.status = 'active'
           AND u.deleted_at IS NULL
+          AND u.status = 'active'
         LIMIT 1`,
       [tokenHash],
     );

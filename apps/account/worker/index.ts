@@ -6,6 +6,7 @@ import {
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
   buildOtpEmailContent,
+  constantTimeEqual,
   evaluateAuthRateLimit,
   evaluateOtpSendRateLimit,
   evaluateSessionState,
@@ -17,7 +18,9 @@ import {
   hashPassword,
   hashRateLimitKey,
   isWeakPassword,
+  parseAllowedOrigins,
   parseTurnstileHostnames,
+  readCookieValue,
   sendResendEmail,
   validateCsrfOrigin,
   verifyDummyPassword,
@@ -52,6 +55,9 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
 };
 
 const SSO_ALLOWED_CLIENTS: Readonly<Record<string, readonly string[]>> = {
@@ -104,32 +110,16 @@ function jsonResponse(
   });
 }
 
-function getAllowedOrigins(env: AccountEnv, requestUrl: URL): readonly string[] {
-  const configured = env.ALLOWED_ORIGINS.split(',')
-    .map((item) => item.trim())
-    .filter((item) => item !== '');
-  return configured.includes(requestUrl.origin) ? configured : [...configured, requestUrl.origin];
-}
-
-function readCookie(request: Request, name: string): string | null {
-  const header = request.headers.get('Cookie');
-  if (!header) {
-    return null;
-  }
-  for (const part of header.split(';')) {
-    const trimmed = part.trim();
-    const prefix = `${name}=`;
-    if (trimmed.startsWith(prefix)) {
-      return trimmed.slice(prefix.length);
-    }
-  }
-  return null;
-}
-
 function assertCsrf(request: Request, env: AccountEnv, requestUrl: URL): Response | null {
   const origin = request.headers.get('Origin');
   const secFetchSite = request.headers.get('Sec-Fetch-Site');
-  if (!validateCsrfOrigin(origin, getAllowedOrigins(env, requestUrl), secFetchSite)) {
+  if (
+    !validateCsrfOrigin(
+      origin,
+      parseAllowedOrigins(env.ALLOWED_ORIGINS, requestUrl.origin),
+      secFetchSite,
+    )
+  ) {
     return jsonResponse({ error: 'Origem da requisição não autorizada.' }, 403);
   }
   return null;
@@ -176,7 +166,7 @@ async function getAuthenticatedSession(
   readonly emailVerified: boolean;
   readonly displayName: string;
 } | null> {
-  const rawToken = readCookie(request, HOST_ONLY_SESSION_COOKIE_NAME);
+  const rawToken = readCookieValue(request.headers.get('Cookie'), HOST_ONLY_SESSION_COOKIE_NAME);
   if (!rawToken || rawToken.length < 32) {
     return null;
   }
@@ -197,7 +187,7 @@ async function getAuthenticatedSession(
             u.email, u.email_verified, u.display_name
        FROM product_sessions s
        JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = $1 AND u.deleted_at IS NULL
+      WHERE s.token_hash = $1 AND u.deleted_at IS NULL AND u.status = 'active'
       LIMIT 1`,
     [tokenHash],
   );
@@ -384,7 +374,7 @@ async function verifyStoredOtp(
   }
 
   const candidateHash = await hashOtpCode(params.purpose, params.email, params.code);
-  if (candidateHash !== row.code_hash) {
+  if (!constantTimeEqual(candidateHash, row.code_hash)) {
     const nextAttempts = row.attempts + 1;
     await client.query(
       `UPDATE email_otp_tokens
@@ -592,15 +582,15 @@ async function handleVerifyEmail(request: Request, env: AccountEnv, url: URL): P
         display_name: string;
         email_verified: boolean;
       }>(
-        `UPDATE users SET email_verified = true, updated_at = now()
-          WHERE id = $1 AND deleted_at IS NULL
+        `UPDATE users SET email_verified = true, last_login_at = now(), updated_at = now()
+          WHERE id = $1 AND deleted_at IS NULL AND status = 'active'
           RETURNING id, email, display_name, email_verified`,
         [check.userId],
       );
       const user = userRes.rows[0];
       if (!user) {
         await client.query('ROLLBACK');
-        return { ok: false as const, error: 'Conta não encontrada.' };
+        return { ok: false as const, error: 'Conta indisponível ou bloqueada.' };
       }
       await client.query(
         `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
@@ -680,7 +670,7 @@ async function handleResendOtp(request: Request, env: AccountEnv, url: URL): Pro
       }>(
         `SELECT id, display_name, email_verified
            FROM users
-          WHERE lower(email) = $1 AND deleted_at IS NULL
+          WHERE lower(email) = $1 AND deleted_at IS NULL AND status = 'active'
           LIMIT 1`,
         [email],
       );
@@ -785,9 +775,10 @@ async function handleLogin(request: Request, env: AccountEnv, url: URL): Promise
         email: string;
         email_verified: boolean;
         display_name: string;
+        status: string;
         password_hash: string;
       }>(
-        `SELECT u.id, u.email, u.email_verified, u.display_name, c.password_hash
+        `SELECT u.id, u.email, u.email_verified, u.display_name, u.status, c.password_hash
            FROM users u
            JOIN user_credentials c ON c.user_id = u.id
           WHERE lower(u.email) = $1 AND u.deleted_at IS NULL
@@ -817,10 +808,15 @@ async function handleLogin(request: Request, env: AccountEnv, url: URL): Promise
         await client.query('COMMIT');
         return { kind: 'invalid' as const };
       }
+      if (row.status === 'blocked') {
+        await client.query('COMMIT');
+        return { kind: 'blocked' as const };
+      }
       if (!row.email_verified) {
         await client.query('COMMIT');
         return { kind: 'unverified' as const, email: row.email };
       }
+      await client.query(`UPDATE users SET last_login_at = now() WHERE id = $1`, [row.id]);
       await client.query(
         `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
          VALUES ($1, 'account', $2, $3)`,
@@ -847,6 +843,15 @@ async function handleLogin(request: Request, env: AccountEnv, url: URL): Promise
       { error: 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.' },
       429,
       { 'Retry-After': String(outcome.retryAfterSeconds) },
+    );
+  }
+  if (outcome.kind === 'blocked') {
+    return jsonResponse(
+      {
+        error: 'Sua conta está bloqueada. Entre em contato com o suporte se precisar de ajuda.',
+        code: 'ACCOUNT_BLOCKED',
+      },
+      403,
     );
   }
   if (outcome.kind === 'unverified') {
@@ -915,7 +920,7 @@ async function handleForgotPassword(
       }
       await client.query('RESET ROLE');
       const userRes = await client.query<{ id: string; display_name: string }>(
-        `SELECT id, display_name FROM users WHERE lower(email) = $1 AND deleted_at IS NULL LIMIT 1`,
+        `SELECT id, display_name FROM users WHERE lower(email) = $1 AND deleted_at IS NULL AND status = 'active' LIMIT 1`,
         [email],
       );
       const user = userRes.rows[0];
@@ -979,6 +984,14 @@ async function handleResetPassword(request: Request, env: AccountEnv, url: URL):
         return check;
       }
       await client.query('RESET ROLE');
+      const statusCheck = await client.query<{ id: string }>(
+        `SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL AND status = 'active' LIMIT 1`,
+        [check.userId],
+      );
+      if (!statusCheck.rows[0]) {
+        await client.query('ROLLBACK');
+        return { ok: false as const, error: 'Conta indisponível ou bloqueada.' };
+      }
       await client.query(
         `UPDATE user_credentials SET password_hash = $2, updated_at = now() WHERE user_id = $1`,
         [check.userId, newHash],
@@ -1029,7 +1042,7 @@ async function handleSession(request: Request, env: AccountEnv): Promise<Respons
 async function handleLogout(request: Request, env: AccountEnv, url: URL): Promise<Response> {
   const csrfError = assertCsrf(request, env, url);
   if (csrfError) return csrfError;
-  const rawToken = readCookie(request, HOST_ONLY_SESSION_COOKIE_NAME);
+  const rawToken = readCookieValue(request.headers.get('Cookie'), HOST_ONLY_SESSION_COOKIE_NAME);
   if (rawToken && rawToken.length >= 32) {
     const tokenHash = await hashOpaqueToken(rawToken);
     await withDbClient(env, async (client) => {
@@ -1155,6 +1168,19 @@ async function handleGrantIntegration(
     try {
       await client.query('SET LOCAL ROLE satortenet_app');
       await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [session.userId]);
+      const existingRes = await client.query<{ id: string }>(
+        `SELECT id FROM integration_grants
+          WHERE actor_user_id = $1
+            AND source_product = $2
+            AND target_product = $3
+            AND revoked_at IS NULL
+          LIMIT 1`,
+        [session.userId, match.sourceProduct, match.targetProduct],
+      );
+      if (existingRes.rows[0]?.id) {
+        await client.query('COMMIT');
+        return { id: existingRes.rows[0].id, created: false };
+      }
       const res = await client.query<{ id: string }>(
         `INSERT INTO integration_grants (
            actor_user_id, source_product, target_product, scopes, purpose, policy_version
@@ -1163,17 +1189,17 @@ async function handleGrantIntegration(
         [session.userId, match.sourceProduct, match.targetProduct, [match.scope], match.purpose],
       );
       await client.query('COMMIT');
-      return res.rows[0]?.id ?? null;
+      return { id: res.rows[0]?.id ?? '', created: true };
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
     }
   });
 
-  if (!created) {
+  if (!created || !created.id) {
     return jsonResponse({ error: 'Sessão inválida.' }, 401);
   }
-  return jsonResponse({ ok: true, id: created }, 201);
+  return jsonResponse({ ok: true, id: created.id }, created.created ? 201 : 200);
 }
 
 async function handleRevokeIntegration(
@@ -1328,9 +1354,13 @@ async function handleSsoToken(request: Request, env: AccountEnv): Promise<Respon
         email: string;
         display_name: string;
         email_verified: boolean;
-      }>(`SELECT id, email, display_name, email_verified FROM users WHERE id = $1 LIMIT 1`, [
-        row.user_id,
-      ]);
+      }>(
+        `SELECT id, email, display_name, email_verified
+           FROM users
+          WHERE id = $1 AND deleted_at IS NULL AND status = 'active' AND email_verified = true
+          LIMIT 1`,
+        [row.user_id],
+      );
       const user = userRes.rows[0];
       if (!user) {
         await client.query('ROLLBACK');

@@ -59,7 +59,7 @@ test.describe('Tic Phase A: Header V13, Account UI, Ratings T21, Institutional, 
     expect(sitemap).not.toContain('/minhas-atividades');
   });
 
-  test('account register -> save activity -> list -> delete and T21 rating threshold', async ({
+  test('account SSO handoff -> save activity -> list -> delete and T21 rating threshold', async ({
     page,
   }) => {
     let authenticated = false;
@@ -200,13 +200,27 @@ test.describe('Tic Phase A: Header V13, Account UI, Ratings T21, Institutional, 
       await route.continue();
     });
 
-    // Register via UI
+    // Verify centralized account handoff on /criar-conta and /entrar (zero local password form)
     await page.goto('/criar-conta');
-    await page.getByLabel('Nome').fill('Pessoa Teste');
-    await page.getByLabel('E-mail').fill('teste@satortenet.com');
-    await page.getByLabel('Senha').fill('SenhaSegura123');
-    await page.locator('form').getByRole('button', { name: 'Criar conta' }).click();
-    await expect(page).toHaveURL(/\/minhas-atividades$/);
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Continuar para criar conta' })).toHaveAttribute(
+      'href',
+      /account\.satortenet\.com\/criar-conta/,
+    );
+
+    await page.goto('/entrar');
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Continuar para entrar' })).toHaveAttribute(
+      'href',
+      /account\.satortenet\.com\/entrar/,
+    );
+    await expect(page.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute(
+      'href',
+      /account\.satortenet\.com\/recuperar-senha/,
+    );
+
+    // Simulate active host-only session issued after OIDC+PKCE callback
+    authenticated = true;
 
     // Go to Horas, calculate, save activity & submit T21 rating
     await page.goto('/calculadora-de-horas');

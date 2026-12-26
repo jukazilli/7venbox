@@ -67,6 +67,14 @@ test.describe('satortenet account (OTP, Forgot Password, Dashboard, WCAG 2.2 AA)
         });
         return;
       }
+      if (url.endsWith('/api/v1/auth/session') && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ authenticated: false, user: null }),
+        });
+        return;
+      }
       await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
     });
 
@@ -105,5 +113,52 @@ test.describe('satortenet account (OTP, Forgot Password, Dashboard, WCAG 2.2 AA)
       );
       expect(overflow).toBe(false);
     }
+  });
+
+  test('redirects authenticated user to dashboard and auto-completes SSO when params are present', async ({
+    page,
+  }) => {
+    let ssoAuthorizeCalled = false;
+    await page.route('**/api/v1/auth/session', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          authenticated: true,
+          user: {
+            id: 'u1',
+            email: 'ana@exemplo.com',
+            emailVerified: true,
+            displayName: 'Ana Silva',
+          },
+        }),
+      });
+    });
+    await page.route('**/api/v1/account/integrations', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ catalog: [], grants: [] }),
+      });
+    });
+    await page.route('**/api/v1/sso/authorize', async (route) => {
+      ssoAuthorizeCalled = true;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ redirectUrl: 'http://127.0.0.1:4327/?sso_ok=1' }),
+      });
+    });
+
+    await page.goto('/entrar');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { name: 'Olá, Ana Silva' })).toBeVisible();
+
+    const challenge = 'c'.repeat(43);
+    await page.goto(
+      `/entrar?client_id=tic&redirect_uri=${encodeURIComponent('https://tic.satortenet.com/api/v1/auth/sso/callback')}&code_challenge=${challenge}&state=state_12345678`,
+    );
+    await expect(page).toHaveURL(/\?sso_ok=1$/);
+    expect(ssoAuthorizeCalled).toBe(true);
   });
 });

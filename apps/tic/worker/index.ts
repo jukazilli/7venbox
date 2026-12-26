@@ -3,19 +3,15 @@ import {
   HOST_ONLY_SESSION_COOKIE_NAME,
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
-  evaluateAuthRateLimit,
+  constantTimeEqual,
+  createPkcePair,
   evaluateSessionState,
-  extractClientIp,
   generateOpaqueToken,
   hashOpaqueToken,
-  hashPassword,
-  hashRateLimitKey,
-  isWeakPassword,
-  parseTurnstileHostnames,
+  parseAllowedOrigins,
+  readCookieValue,
   validateCsrfOrigin,
-  verifyDummyPassword,
-  verifyPassword,
-  verifyTurnstileToken as verifyTurnstileChallenge,
+  validateReturnTo,
   type ProductId,
   type ProductSession,
 } from '@7venbox/auth-core';
@@ -39,11 +35,16 @@ export interface Env {
   readonly HYPERDRIVE: Hyperdrive;
   readonly PRODUCT_ID: ProductId;
   readonly ALLOWED_ORIGINS: string;
+  readonly ACCOUNT_URL?: string;
+  readonly ACCOUNT_SERVICE?: Fetcher;
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly TURNSTILE_HOSTNAMES?: string;
 }
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const OIDC_STATE_TTL_SECONDS = 600; // 10 minutes
+const OIDC_VERIFIER_COOKIE_NAME = '__Host-satortenet_oidc_v';
+const DEFAULT_ACCOUNT_URL = 'https://account.satortenet.com';
 const SHARE_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{24,80}$/;
 const ALLOWED_MEDIA_CONTENT_TYPES = new Set<string>(['image/avif', 'image/webp', 'image/svg+xml']);
@@ -65,35 +66,14 @@ function jsonResponse(
   });
 }
 
-function getAllowedOrigins(env: Env, requestUrl: URL): readonly string[] {
-  const configured = env.ALLOWED_ORIGINS.split(',')
-    .map((item) => item.trim())
-    .filter((item) => item !== '');
-  if (!configured.includes(requestUrl.origin)) {
-    return [...configured, requestUrl.origin];
-  }
-  return configured;
-}
-
-function readCookie(request: Request, name: string): string | null {
-  const header = request.headers.get('Cookie');
-  if (!header) {
-    return null;
-  }
-  for (const part of header.split(';')) {
-    const trimmed = part.trim();
-    const prefix = `${name}=`;
-    if (trimmed.startsWith(prefix)) {
-      return trimmed.slice(prefix.length);
-    }
-  }
-  return null;
+function getAccountOrigin(env: Env): string {
+  return (env.ACCOUNT_URL?.trim() || DEFAULT_ACCOUNT_URL).replace(/\/+$/, '');
 }
 
 function assertCsrf(request: Request, env: Env, requestUrl: URL): Response | null {
   const origin = request.headers.get('Origin');
   const secFetchSite = request.headers.get('Sec-Fetch-Site');
-  const allowedOrigins = getAllowedOrigins(env, requestUrl);
+  const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGINS, requestUrl.origin);
   if (!validateCsrfOrigin(origin, allowedOrigins, secFetchSite)) {
     return jsonResponse({ error: 'Origem da requisição não autorizada.' }, 403);
   }
@@ -122,7 +102,7 @@ async function getAuthenticatedSession(
   readonly email: string;
   readonly displayName: string;
 } | null> {
-  const rawToken = readCookie(request, HOST_ONLY_SESSION_COOKIE_NAME);
+  const rawToken = readCookieValue(request.headers.get('Cookie'), HOST_ONLY_SESSION_COOKIE_NAME);
   if (!rawToken || rawToken.length < 32) {
     return null;
   }
@@ -142,7 +122,7 @@ async function getAuthenticatedSession(
             u.email, u.display_name
        FROM product_sessions s
        JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = $1 AND u.deleted_at IS NULL
+      WHERE s.token_hash = $1 AND u.deleted_at IS NULL AND u.status = 'active'
       LIMIT 1`,
     [tokenHash],
   );
@@ -265,275 +245,191 @@ async function readJsonBody(request: Request): Promise<Record<string, unknown> |
   }
 }
 
-async function handleRegister(request: Request, env: Env, url: URL): Promise<Response> {
-  const csrfError = assertCsrf(request, env, url);
-  if (csrfError) {
-    return csrfError;
-  }
-  const body = await readJsonBody(request);
-  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
-  const password = typeof body?.password === 'string' ? body.password : '';
-  const displayName = typeof body?.displayName === 'string' ? body.displayName.trim() : '';
+async function handleSsoStart(request: Request, env: Env, url: URL): Promise<Response> {
+  const intent = url.searchParams.get('intent') === 'register' ? 'register' : 'login';
+  const rawNext = url.searchParams.get('next') ?? '/minhas-atividades';
+  const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGINS, url.origin);
+  const returnTo = validateReturnTo(rawNext, allowedOrigins, '/minhas-atividades');
+  const accountOrigin = getAccountOrigin(env);
+  const callbackUrl = `${url.origin}/api/v1/auth/sso/callback`;
 
-  if (!email.includes('@') || email.length < 5 || email.length > 254) {
-    return jsonResponse({ error: 'Informe um e-mail válido.' }, 400);
-  }
-  if (displayName.length < 1 || displayName.length > 120) {
-    return jsonResponse({ error: 'Informe um nome entre 1 e 120 caracteres.' }, 400);
-  }
-  if (password.length < 8 || password.length > 256) {
-    return jsonResponse({ error: 'A senha deve ter entre 8 e 256 caracteres.' }, 400);
-  }
-  if (isWeakPassword(password, email)) {
-    return jsonResponse(
-      {
-        error: 'Escolha uma senha mais forte, evitando sequências comuns ou seu próprio e-mail.',
-      },
-      400,
-    );
-  }
+  const state = generateOpaqueToken(24);
+  const nonce = generateOpaqueToken(24);
+  const pkce = await createPkcePair();
+  const stateHash = await hashOpaqueToken(state);
+  const nonceHash = await hashOpaqueToken(nonce);
+  const pkceVerifierHash = await hashOpaqueToken(pkce.codeVerifier);
+  const expiresAtIso = new Date(Date.now() + OIDC_STATE_TTL_SECONDS * 1000).toISOString();
 
-  const clientIp = extractClientIp(request);
-  if (env.TURNSTILE_SECRET_KEY?.trim()) {
-    const verification = await verifyTurnstileChallenge({
-      secret: env.TURNSTILE_SECRET_KEY,
-      token: body?.turnstileToken,
-      clientIp,
-      expectedAction: 'register',
-      expectedHostnames: parseTurnstileHostnames(env.TURNSTILE_HOSTNAMES, url.hostname),
-    });
-    if (!verification.ok) {
-      return jsonResponse(
-        { error: 'Verificação de segurança inválida ou expirada. Tente novamente.' },
-        403,
-      );
-    }
-  }
-
-  const ipHash = await hashRateLimitKey(`${env.PRODUCT_ID}:register:ip`, clientIp);
-  const passwordHash = await hashPassword(password);
-  const opaqueToken = generateOpaqueToken(32);
-  const tokenHash = await hashOpaqueToken(opaqueToken);
-  const expiresAtIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
-
-  try {
-    const outcome = await withDbClient(env, async (client) => {
-      await client.query('BEGIN');
-      try {
-        await client.query('SET LOCAL ROLE satortenet_app');
-        const rlRes = await client.query<{ recent_short: number; recent_long: number }>(
-          `SELECT
-             COUNT(*) FILTER (WHERE created_at > now() - interval '60 minutes')::int AS recent_short,
-             COUNT(*) FILTER (WHERE created_at > now() - interval '24 hours')::int AS recent_long
-           FROM auth_rate_limits
-           WHERE product_id = $1 AND action = 'register' AND ip_hash = $2
-             AND created_at > now() - interval '24 hours'`,
-          [env.PRODUCT_ID, ipHash],
-        );
-        const rl = evaluateAuthRateLimit('register', {
-          recentShortIp: rlRes.rows[0]?.recent_short ?? 0,
-          recentLongIp: rlRes.rows[0]?.recent_long ?? 0,
-        });
-        if (rl.blocked) {
-          await client.query('ROLLBACK');
-          return { kind: 'rate_limited' as const, retryAfterSeconds: rl.retryAfterSeconds };
-        }
-        await client.query('RESET ROLE');
-
-        const userRes = await client.query<{ id: string; email: string; display_name: string }>(
-          `INSERT INTO users (email, email_verified, display_name)
-           VALUES ($1, false, $2)
-           RETURNING id, email, display_name`,
-          [email, displayName],
-        );
-        const created = userRes.rows[0];
-        if (!created) {
-          throw new Error('Falha ao criar conta.');
-        }
-        await client.query(
-          `INSERT INTO user_credentials (user_id, password_hash) VALUES ($1, $2)`,
-          [created.id, passwordHash],
-        );
-        await client.query(
-          `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
-           VALUES ($1, $2, $3, $4)`,
-          [created.id, env.PRODUCT_ID, tokenHash, expiresAtIso],
-        );
-        await client.query('SET LOCAL ROLE satortenet_app');
-        await client.query(
-          `INSERT INTO auth_rate_limits (product_id, action, ip_hash, email_hash)
-           VALUES ($1, 'register', $2, NULL)`,
-          [env.PRODUCT_ID, ipHash],
-        );
-        await client.query('COMMIT');
-        return { kind: 'created' as const, user: created };
-      } catch (err) {
-        await client.query('ROLLBACK');
-        throw err;
-      }
-    });
-
-    if (outcome.kind === 'rate_limited') {
-      return jsonResponse(
-        { error: 'Muitas contas criadas a partir desta conexão. Tente novamente mais tarde.' },
-        429,
-        { 'Retry-After': String(outcome.retryAfterSeconds) },
-      );
-    }
-
-    return jsonResponse(
-      {
-        user: {
-          id: outcome.user.id,
-          email: outcome.user.email,
-          displayName: outcome.user.display_name,
-        },
-      },
-      201,
-      { 'Set-Cookie': buildHostOnlySessionCookie(opaqueToken, SESSION_TTL_SECONDS) },
-    );
-  } catch (err) {
-    const pgCode = typeof err === 'object' && err !== null && 'code' in err ? String(err.code) : '';
-    if (pgCode === '23505') {
-      return jsonResponse({ error: 'Já existe uma conta para este e-mail.' }, 409);
-    }
-    console.error(JSON.stringify({ event: 'register_error', code: pgCode }));
-    return jsonResponse({ error: 'Não foi possível criar a conta.' }, 500);
-  }
-}
-
-async function handleLogin(request: Request, env: Env, url: URL): Promise<Response> {
-  const csrfError = assertCsrf(request, env, url);
-  if (csrfError) {
-    return csrfError;
-  }
-  const body = await readJsonBody(request);
-  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
-  const password = typeof body?.password === 'string' ? body.password : '';
-
-  if (!email.includes('@') || password.length === 0) {
-    return jsonResponse({ error: 'Credenciais inválidas.' }, 401);
-  }
-
-  const clientIp = extractClientIp(request);
-  if (env.TURNSTILE_SECRET_KEY?.trim()) {
-    const verification = await verifyTurnstileChallenge({
-      secret: env.TURNSTILE_SECRET_KEY,
-      token: body?.turnstileToken,
-      clientIp,
-      expectedAction: 'login',
-      expectedHostnames: parseTurnstileHostnames(env.TURNSTILE_HOSTNAMES, url.hostname),
-    });
-    if (!verification.ok) {
-      return jsonResponse(
-        { error: 'Verificação de segurança inválida ou expirada. Tente novamente.' },
-        403,
-      );
-    }
-  }
-
-  const ipHash = await hashRateLimitKey(`${env.PRODUCT_ID}:login:ip`, clientIp);
-  const emailHash = await hashRateLimitKey(`${env.PRODUCT_ID}:login:email`, email);
-  const opaqueToken = generateOpaqueToken(32);
-  const tokenHash = await hashOpaqueToken(opaqueToken);
-  const expiresAtIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
-
-  const loginOutcome = await withDbClient(env, async (client) => {
+  await withDbClient(env, async (client) => {
     await client.query('BEGIN');
     try {
       await client.query('SET LOCAL ROLE satortenet_app');
-      const rlRes = await client.query<{
-        recent_short_ip: number;
-        recent_short_pair: number;
-        recent_long_email: number;
-      }>(
-        `SELECT
-           COUNT(*) FILTER (WHERE ip_hash = $2 AND created_at > now() - interval '15 minutes')::int AS recent_short_ip,
-           COUNT(*) FILTER (WHERE ip_hash = $2 AND email_hash = $3 AND created_at > now() - interval '15 minutes')::int AS recent_short_pair,
-           COUNT(*) FILTER (WHERE email_hash = $3 AND created_at > now() - interval '60 minutes')::int AS recent_long_email
-         FROM auth_rate_limits
-         WHERE product_id = $1 AND action = 'login_fail'
-           AND created_at > now() - interval '60 minutes'
-           AND (ip_hash = $2 OR email_hash = $3)`,
-        [env.PRODUCT_ID, ipHash, emailHash],
-      );
-      const rl = evaluateAuthRateLimit('login', {
-        recentShortIp: rlRes.rows[0]?.recent_short_ip ?? 0,
-        recentShortPair: rlRes.rows[0]?.recent_short_pair ?? 0,
-        recentLongEmail: rlRes.rows[0]?.recent_long_email ?? 0,
-      });
-      if (rl.blocked) {
-        await client.query('ROLLBACK');
-        return { kind: 'rate_limited' as const, retryAfterSeconds: rl.retryAfterSeconds };
-      }
-      await client.query('RESET ROLE');
-
-      const res = await client.query<{
-        id: string;
-        email: string;
-        display_name: string;
-        password_hash: string;
-      }>(
-        `SELECT u.id, u.email, u.display_name, c.password_hash
-           FROM users u
-           JOIN user_credentials c ON c.user_id = u.id
-          WHERE lower(u.email) = $1 AND u.deleted_at IS NULL
-          LIMIT 1`,
-        [email],
-      );
-      const row = res.rows[0];
-      if (!row) {
-        await verifyDummyPassword(password);
-        await client.query('SET LOCAL ROLE satortenet_app');
-        await client.query(
-          `INSERT INTO auth_rate_limits (product_id, action, ip_hash, email_hash)
-           VALUES ($1, 'login_fail', $2, $3)`,
-          [env.PRODUCT_ID, ipHash, emailHash],
-        );
-        await client.query('COMMIT');
-        return { kind: 'invalid' as const };
-      }
-      const valid = await verifyPassword(password, row.password_hash);
-      if (!valid) {
-        await client.query('SET LOCAL ROLE satortenet_app');
-        await client.query(
-          `INSERT INTO auth_rate_limits (product_id, action, ip_hash, email_hash)
-           VALUES ($1, 'login_fail', $2, $3)`,
-          [env.PRODUCT_ID, ipHash, emailHash],
-        );
-        await client.query('COMMIT');
-        return { kind: 'invalid' as const };
-      }
+      await client.query(`SELECT set_config('app.current_product_id', $1, true)`, [env.PRODUCT_ID]);
       await client.query(
-        `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
-         VALUES ($1, $2, $3, $4)`,
-        [row.id, env.PRODUCT_ID, tokenHash, expiresAtIso],
+        `INSERT INTO oidc_auth_states (
+           product_id, state_hash, nonce_hash, pkce_verifier_hash, return_to, expires_at
+         ) VALUES ($1, $2, $3, $4, $5, $6)`,
+        [env.PRODUCT_ID, stateHash, nonceHash, pkceVerifierHash, returnTo, expiresAtIso],
       );
       await client.query('COMMIT');
-      return {
-        kind: 'ok' as const,
-        user: { id: row.id, email: row.email, displayName: row.display_name },
-      };
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
     }
   });
 
-  if (loginOutcome.kind === 'rate_limited') {
-    return jsonResponse(
-      { error: 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.' },
-      429,
-      { 'Retry-After': String(loginOutcome.retryAfterSeconds) },
-    );
-  }
-  if (loginOutcome.kind !== 'ok') {
-    return jsonResponse({ error: 'E-mail ou senha incorretos.' }, 401);
+  const target = new URL(`/${intent === 'register' ? 'criar-conta' : 'entrar'}`, accountOrigin);
+  target.searchParams.set('client_id', env.PRODUCT_ID);
+  target.searchParams.set('redirect_uri', callbackUrl);
+  target.searchParams.set('code_challenge', pkce.codeChallenge);
+  target.searchParams.set('state', state);
+
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: target.toString(),
+      'Set-Cookie': buildHostOnlySessionCookie(
+        pkce.codeVerifier,
+        OIDC_STATE_TTL_SECONDS,
+        OIDC_VERIFIER_COOKIE_NAME,
+      ),
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+async function handleSsoCallback(request: Request, env: Env, url: URL): Promise<Response> {
+  const clearVerifierCookie = buildClearHostOnlySessionCookie(OIDC_VERIFIER_COOKIE_NAME);
+  const failRedirect = () =>
+    new Response(null, {
+      status: 302,
+      headers: {
+        Location: `${url.origin}/minhas-atividades?sso_error=1`,
+        'Set-Cookie': clearVerifierCookie,
+        'Cache-Control': 'no-store',
+      },
+    });
+
+  const code = url.searchParams.get('code')?.trim() ?? '';
+  const state = url.searchParams.get('state')?.trim() ?? '';
+  const verifier =
+    readCookieValue(request.headers.get('Cookie'), OIDC_VERIFIER_COOKIE_NAME)?.trim() ?? '';
+
+  if (code.length < 32 || state.length < 24 || verifier.length < 43) {
+    return failRedirect();
   }
 
-  return jsonResponse({ user: loginOutcome.user }, 200, {
-    'Set-Cookie': buildHostOnlySessionCookie(opaqueToken, SESSION_TTL_SECONDS),
+  const stateHash = await hashOpaqueToken(state);
+  const verifierHash = await hashOpaqueToken(verifier);
+  const callbackUrl = `${url.origin}/api/v1/auth/sso/callback`;
+
+  const stateRow = await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(`SELECT set_config('app.current_product_id', $1, true)`, [env.PRODUCT_ID]);
+      const res = await client.query<{
+        id: string;
+        pkce_verifier_hash: string;
+        return_to: string;
+        expires_at: Date;
+        consumed_at: Date | null;
+      }>(
+        `SELECT id, pkce_verifier_hash, return_to, expires_at, consumed_at
+           FROM oidc_auth_states
+          WHERE state_hash = $1
+          FOR UPDATE`,
+        [stateHash],
+      );
+      const row = res.rows[0];
+      if (
+        !row ||
+        row.consumed_at !== null ||
+        row.expires_at.getTime() <= Date.now() ||
+        !constantTimeEqual(verifierHash, row.pkce_verifier_hash)
+      ) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+      await client.query(`UPDATE oidc_auth_states SET consumed_at = now() WHERE id = $1`, [row.id]);
+      await client.query('COMMIT');
+      return row;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
   });
+
+  if (!stateRow) {
+    return failRedirect();
+  }
+
+  const accountOrigin = getAccountOrigin(env);
+  const tokenPayload = JSON.stringify({
+    code,
+    codeVerifier: verifier,
+    clientId: env.PRODUCT_ID,
+    redirectUri: callbackUrl,
+  });
+  let tokenResp: Response;
+  try {
+    tokenResp = env.ACCOUNT_SERVICE
+      ? await env.ACCOUNT_SERVICE.fetch('https://account.satortenet.com/api/v1/sso/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: tokenPayload,
+        })
+      : await fetch(`${accountOrigin}/api/v1/sso/token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: tokenPayload,
+        });
+  } catch {
+    return failRedirect();
+  }
+
+  if (!tokenResp.ok) {
+    return failRedirect();
+  }
+  let userId = '';
+  try {
+    const parsed = (await tokenResp.json()) as {
+      user?: { id?: unknown };
+    };
+    if (typeof parsed?.user?.id === 'string' && UUID_PATTERN.test(parsed.user.id)) {
+      userId = parsed.user.id;
+    }
+  } catch {
+    return failRedirect();
+  }
+  if (!userId) {
+    return failRedirect();
+  }
+
+  const opaqueToken = generateOpaqueToken(32);
+  const tokenHash = await hashOpaqueToken(opaqueToken);
+  const expiresAtIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
+
+  await withDbClient(env, async (client) => {
+    await client.query(
+      `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, $4)`,
+      [userId, env.PRODUCT_ID, tokenHash, expiresAtIso],
+    );
+  });
+
+  const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGINS, url.origin);
+  const safeDest = validateReturnTo(stateRow.return_to, allowedOrigins, '/minhas-atividades');
+  const finalLocation = safeDest.startsWith('http') ? safeDest : `${url.origin}${safeDest}`;
+
+  const headers = new Headers({
+    Location: finalLocation,
+    'Cache-Control': 'no-store',
+  });
+  headers.append('Set-Cookie', buildHostOnlySessionCookie(opaqueToken, SESSION_TTL_SECONDS));
+  headers.append('Set-Cookie', clearVerifierCookie);
+  return new Response(null, { status: 302, headers });
 }
 
 async function handleSession(request: Request, env: Env): Promise<Response> {
@@ -554,7 +450,7 @@ async function handleLogout(request: Request, env: Env, url: URL): Promise<Respo
   if (csrfError) {
     return csrfError;
   }
-  const rawToken = readCookie(request, HOST_ONLY_SESSION_COOKIE_NAME);
+  const rawToken = readCookieValue(request.headers.get('Cookie'), HOST_ONLY_SESSION_COOKIE_NAME);
   if (rawToken && rawToken.length >= 32) {
     const tokenHash = await hashOpaqueToken(rawToken);
     await withDbClient(env, async (client) => {
@@ -1091,11 +987,37 @@ export default {
       const token = url.pathname.slice('/api/v1/shares/'.length);
       return handleRevokeShare(request, env, url, token);
     }
+    if (url.pathname === '/entrar' || url.pathname === '/entrar/') {
+      const next = url.searchParams.get('next') ?? '/minhas-atividades';
+      return Response.redirect(
+        `${url.origin}/api/v1/auth/sso/start?intent=login&next=${encodeURIComponent(next)}`,
+        302,
+      );
+    }
+    if (url.pathname === '/criar-conta' || url.pathname === '/criar-conta/') {
+      const next = url.searchParams.get('next') ?? '/minhas-atividades';
+      return Response.redirect(
+        `${url.origin}/api/v1/auth/sso/start?intent=register&next=${encodeURIComponent(next)}`,
+        302,
+      );
+    }
+    if (url.pathname === '/api/v1/auth/sso/start' && request.method === 'GET') {
+      return handleSsoStart(request, env, url);
+    }
+    if (url.pathname === '/api/v1/auth/sso/callback' && request.method === 'GET') {
+      return handleSsoCallback(request, env, url);
+    }
     if (url.pathname === '/api/v1/auth/register' && request.method === 'POST') {
-      return handleRegister(request, env, url);
+      return jsonResponse(
+        { error: 'A autenticação foi centralizada em account.satortenet.com.' },
+        410,
+      );
     }
     if (url.pathname === '/api/v1/auth/login' && request.method === 'POST') {
-      return handleLogin(request, env, url);
+      return jsonResponse(
+        { error: 'A autenticação foi centralizada em account.satortenet.com.' },
+        410,
+      );
     }
     if (url.pathname === '/api/v1/auth/session' && request.method === 'GET') {
       return handleSession(request, env);

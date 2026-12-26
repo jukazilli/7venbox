@@ -710,3 +710,37 @@
     padding: var(--space-5);
   }
 }
+
+.pn-badge--danger {
+  background: #fdecec;
+  color: #a12e3c;
+  border: 1px solid #e6b3ba;
+}
+
+.pn-users-toolbar {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.pn-users-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.pn-users-search > .tic-field {
+  flex: 1 1 16rem;
+}
+
+.pn-user-cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pn-block-form {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 12rem;
+}

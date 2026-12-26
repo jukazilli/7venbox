@@ -8,7 +8,9 @@ import {
   generateOpaqueToken,
   hashOpaqueToken,
   hashRateLimitKey,
+  parseAllowedOrigins,
   parseTurnstileHostnames,
+  readCookieValue,
   validateCsrfOrigin,
   verifyDummyPassword,
   verifyPassword,
@@ -32,7 +34,6 @@ import {
 import {
   authenticateAdmin,
   hasRequiredAdminRole,
-  readCookie,
   type AuthenticatedAdmin,
   type PainelEnv,
 } from './auth.ts';
@@ -82,29 +83,35 @@ function jsonResponse(
   });
 }
 
-function getAllowedOrigins(env: PainelEnv, url: URL): readonly string[] {
-  const configured = env.ALLOWED_ORIGINS.split(',')
-    .map((item) => item.trim())
-    .filter((item) => item !== '');
-  return configured.includes(url.origin) ? configured : [...configured, url.origin];
-}
-
 function assertCsrf(request: Request, env: PainelEnv, url: URL): Response | null {
   const origin = request.headers.get('Origin');
   const secFetchSite = request.headers.get('Sec-Fetch-Site');
-  if (!validateCsrfOrigin(origin, getAllowedOrigins(env, url), secFetchSite)) {
+  if (
+    !validateCsrfOrigin(origin, parseAllowedOrigins(env.ALLOWED_ORIGINS, url.origin), secFetchSite)
+  ) {
     return jsonResponse({ error: 'Origem da requisição não autorizada.' }, 403);
   }
   return null;
 }
 
-async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
+async function readJsonBody(
+  request: Request,
+  maxBytes = 64_000,
+): Promise<Record<string, unknown> | null> {
   const contentType = request.headers.get('Content-Type') ?? '';
   if (!contentType.includes('application/json')) {
     return null;
   }
+  const contentLength = Number(request.headers.get('Content-Length') ?? '0');
+  if (contentLength > maxBytes) {
+    return null;
+  }
   try {
-    const parsed: unknown = await request.json();
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > maxBytes) {
+      return null;
+    }
+    const parsed: unknown = JSON.parse(raw);
     if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
       return parsed as Record<string, unknown>;
     }
@@ -314,6 +321,7 @@ async function handleLogin(request: Request, env: PainelEnv, url: URL): Promise<
           WHERE lower(u.email) = $1
             AND r.status = 'active'
             AND u.deleted_at IS NULL
+            AND u.status = 'active'
           LIMIT 1`,
         [email],
       );
@@ -342,6 +350,7 @@ async function handleLogin(request: Request, env: PainelEnv, url: URL): Promise<
         return { kind: 'invalid' as const };
       }
 
+      await client.query(`UPDATE users SET last_login_at = now() WHERE id = $1`, [row.id]);
       await client.query(
         `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
          VALUES ($1, 'painel', $2, $3)`,
@@ -390,7 +399,7 @@ async function handleLogout(request: Request, env: PainelEnv, url: URL): Promise
   const csrfError = assertCsrf(request, env, url);
   if (csrfError) return csrfError;
 
-  const rawToken = readCookie(request, HOST_ONLY_SESSION_COOKIE_NAME);
+  const rawToken = readCookieValue(request.headers.get('Cookie'), HOST_ONLY_SESSION_COOKIE_NAME);
   if (rawToken && rawToken.length >= 32) {
     const tokenHash = await hashOpaqueToken(rawToken);
     await withDbClient(env, async (client) => {
@@ -440,6 +449,41 @@ async function handleOverview(request: Request, env: PainelEnv, url: URL): Promi
           WHERE product_id = $1`,
         [productId],
       );
+      const userStatsRes = await client.query<{
+        total_users: number;
+        verified_users: number;
+        unverified_users: number;
+        blocked_users: number;
+        new_users_7d: number;
+        new_users_30d: number;
+      }>(
+        `SELECT
+           COUNT(*)::int AS total_users,
+           COUNT(*) FILTER (WHERE email_verified = true)::int AS verified_users,
+           COUNT(*) FILTER (WHERE email_verified = false)::int AS unverified_users,
+           COUNT(*) FILTER (WHERE status = 'blocked')::int AS blocked_users,
+           COUNT(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS new_users_7d,
+           COUNT(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS new_users_30d
+         FROM users
+         WHERE deleted_at IS NULL`,
+      );
+      const sessionsByProductRes = await client.query<{ product_id: string; count: number }>(
+        `SELECT product_id, COUNT(*)::int AS count
+           FROM product_sessions
+          WHERE revoked_at IS NULL AND expires_at > now()
+          GROUP BY product_id`,
+      );
+      const activitiesByToolRes = await client.query<{ tool_id: string; count: number }>(
+        `SELECT tool_id, COUNT(*)::int AS count
+           FROM personal_activities
+          WHERE deleted_at IS NULL
+          GROUP BY tool_id`,
+      );
+      const sharedRes = await client.query<{ count: number }>(
+        `SELECT COUNT(*)::int AS count
+           FROM shared_results
+          WHERE revoked_at IS NULL AND expires_at > now()`,
+      );
       await client.query('COMMIT');
 
       const byStatus: Record<string, number> = {};
@@ -449,12 +493,40 @@ async function handleOverview(request: Request, env: PainelEnv, url: URL): Promi
         totalArticles += row.count;
       }
 
+      const activeSessionsByProduct: Record<string, number> = {};
+      let activeSessionsTotal = 0;
+      for (const row of sessionsByProductRes.rows) {
+        activeSessionsByProduct[row.product_id] = row.count;
+        activeSessionsTotal += row.count;
+      }
+
+      const savedActivitiesByTool: Record<string, number> = {};
+      let savedActivitiesTotal = 0;
+      for (const row of activitiesByToolRes.rows) {
+        savedActivitiesByTool[row.tool_id] = row.count;
+        savedActivitiesTotal += row.count;
+      }
+
+      const uStats = userStatsRes.rows[0];
       return jsonResponse({
         productId,
         articles: { total: totalArticles, byStatus },
         scheduledCount: schedulesRes.rows[0]?.count ?? 0,
         activeRatingsCount: ratingsRes.rows[0]?.count ?? 0,
         mediaAssetsCount: mediaRes.rows[0]?.count ?? 0,
+        ecosystemMetrics: {
+          totalUsers: uStats?.total_users ?? 0,
+          verifiedUsers: uStats?.verified_users ?? 0,
+          unverifiedUsers: uStats?.unverified_users ?? 0,
+          blockedUsers: uStats?.blocked_users ?? 0,
+          newUsers7d: uStats?.new_users_7d ?? 0,
+          newUsers30d: uStats?.new_users_30d ?? 0,
+          activeSessionsTotal,
+          activeSessionsByProduct,
+          savedActivitiesTotal,
+          savedActivitiesByTool,
+          activeSharedResults: sharedRes.rows[0]?.count ?? 0,
+        },
         externalAnalytics: {
           searchConsole: null,
           bingWebmaster: null,
@@ -1232,7 +1304,7 @@ async function handleUploadMedia(request: Request, env: PainelEnv, url: URL): Pr
   const csrfError = assertCsrf(request, env, url);
   if (csrfError) return csrfError;
 
-  const body = await readJsonBody(request);
+  const body = await readJsonBody(request, 4_000_000);
   if (!body) return jsonResponse({ error: 'Corpo JSON inválido.' }, 400);
 
   const productId = typeof body.productId === 'string' ? body.productId.trim() : 'tic';
@@ -1605,6 +1677,275 @@ async function handleListAudit(request: Request, env: PainelEnv): Promise<Respon
   });
 }
 
+async function handleListUsers(request: Request, env: PainelEnv, url: URL): Promise<Response> {
+  const queryText = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+  const statusFilter = (url.searchParams.get('status') ?? 'all').trim();
+  const rawLimit = Number(url.searchParams.get('limit') ?? '50');
+  const rawOffset = Number(url.searchParams.get('offset') ?? '0');
+  const limit = Number.isInteger(rawLimit) && rawLimit >= 1 && rawLimit <= 100 ? rawLimit : 50;
+  const offset = Number.isInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    const conditions: string[] = ['u.deleted_at IS NULL'];
+    const params: unknown[] = [];
+
+    if (queryText) {
+      params.push(`%${queryText}%`);
+      conditions.push(
+        `(lower(u.email) LIKE $${params.length} OR lower(u.display_name) LIKE $${params.length})`,
+      );
+    }
+    if (statusFilter === 'active') {
+      conditions.push(`u.status = 'active'`);
+    } else if (statusFilter === 'blocked') {
+      conditions.push(`u.status = 'blocked'`);
+    } else if (statusFilter === 'unverified') {
+      conditions.push(`u.email_verified = false`);
+    }
+
+    const whereSql = conditions.join(' AND ');
+    const summaryRes = await client.query<{
+      total_users: number;
+      verified_users: number;
+      unverified_users: number;
+      blocked_users: number;
+      new_users_7d: number;
+      new_users_30d: number;
+      active_sessions_total: number;
+    }>(
+      `SELECT
+         COUNT(*)::int AS total_users,
+         COUNT(*) FILTER (WHERE email_verified = true)::int AS verified_users,
+         COUNT(*) FILTER (WHERE email_verified = false)::int AS unverified_users,
+         COUNT(*) FILTER (WHERE status = 'blocked')::int AS blocked_users,
+         COUNT(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS new_users_7d,
+         COUNT(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS new_users_30d,
+         (SELECT COUNT(*)::int FROM product_sessions WHERE revoked_at IS NULL AND expires_at > now()) AS active_sessions_total
+       FROM users
+       WHERE deleted_at IS NULL`,
+    );
+
+    const countRes = await client.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM users u WHERE ${whereSql}`,
+      params,
+    );
+    const listParams = [...params, limit, offset];
+    const usersRes = await client.query(
+      `SELECT u.id, u.email, u.display_name, u.email_verified, u.status,
+              u.blocked_at, u.blocked_reason, u.created_at, u.last_login_at,
+              r.role AS admin_role,
+              COALESCE((
+                SELECT COUNT(*)::int FROM product_sessions s
+                 WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.expires_at > now()
+              ), 0) AS active_sessions_count,
+              COALESCE((
+                SELECT array_agg(DISTINCT s.product_id) FROM product_sessions s
+                 WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.expires_at > now()
+              ), ARRAY[]::text[]) AS active_products,
+              COALESCE((
+                SELECT COUNT(*)::int FROM personal_activities a
+                 WHERE a.user_id = u.id AND a.deleted_at IS NULL
+              ), 0) AS saved_activities_count
+         FROM users u
+         LEFT JOIN editorial_admin_roles r ON r.user_id = u.id AND r.status = 'active'
+        WHERE ${whereSql}
+        ORDER BY u.created_at DESC
+        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      listParams,
+    );
+
+    const s = summaryRes.rows[0];
+    return jsonResponse({
+      summary: {
+        totalUsers: s?.total_users ?? 0,
+        verifiedUsers: s?.verified_users ?? 0,
+        unverifiedUsers: s?.unverified_users ?? 0,
+        blockedUsers: s?.blocked_users ?? 0,
+        newUsers7d: s?.new_users_7d ?? 0,
+        newUsers30d: s?.new_users_30d ?? 0,
+        activeSessionsTotal: s?.active_sessions_total ?? 0,
+      },
+      total: countRes.rows[0]?.total ?? 0,
+      limit,
+      offset,
+      users: usersRes.rows,
+    });
+  });
+}
+
+async function handleBlockUser(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  targetUserId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(targetUserId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  const body = await readJsonBody(request);
+  const reasonRaw = typeof body?.reason === 'string' ? body.reason.trim() : '';
+  const reason = reasonRaw.slice(0, 500) || null;
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    if (auth.admin.userId === targetUserId) {
+      return jsonResponse({ error: 'Você não pode bloquear sua própria conta.' }, 400);
+    }
+
+    await client.query('BEGIN');
+    try {
+      const targetRes = await client.query<{
+        id: string;
+        email: string;
+        admin_role: string | null;
+      }>(
+        `SELECT u.id, u.email, r.role AS admin_role
+           FROM users u
+           LEFT JOIN editorial_admin_roles r ON r.user_id = u.id AND r.status = 'active'
+          WHERE u.id = $1 AND u.deleted_at IS NULL
+          LIMIT 1`,
+        [targetUserId],
+      );
+      const target = targetRes.rows[0];
+      if (!target) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Usuário não encontrado.' }, 404);
+      }
+      if (target.admin_role === 'owner') {
+        await client.query('ROLLBACK');
+        return jsonResponse(
+          { error: 'Não é permitido bloquear outra conta com papel owner ativo.' },
+          403,
+        );
+      }
+
+      await client.query(
+        `UPDATE users
+            SET status = 'blocked', blocked_at = now(), blocked_reason = $2, blocked_by = $3, updated_at = now()
+          WHERE id = $1`,
+        [targetUserId, reason, auth.admin.userId],
+      );
+      const sessRes = await client.query(
+        `UPDATE product_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
+        [targetUserId],
+      );
+      await client.query(
+        `UPDATE email_otp_tokens SET consumed_at = now() WHERE user_id = $1 AND consumed_at IS NULL`,
+        [targetUserId],
+      );
+      await client.query(
+        `UPDATE sso_authorization_codes SET consumed_at = now() WHERE user_id = $1 AND consumed_at IS NULL`,
+        [targetUserId],
+      );
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: auth.admin.userId,
+        action: 'block_user',
+        targetType: 'user',
+        targetId: targetUserId,
+        outcome: 'allowed',
+        metadata: { reason, revokedSessions: sessRes.rowCount ?? 0 },
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, status: 'blocked', revokedSessions: sessRes.rowCount ?? 0 });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleUnblockUser(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  targetUserId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(targetUserId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      const res = await client.query<{ id: string }>(
+        `UPDATE users
+            SET status = 'active', blocked_at = NULL, blocked_reason = NULL, blocked_by = NULL, updated_at = now()
+          WHERE id = $1 AND deleted_at IS NULL
+          RETURNING id`,
+        [targetUserId],
+      );
+      if (!res.rows[0]) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Usuário não encontrado.' }, 404);
+      }
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: auth.admin.userId,
+        action: 'unblock_user',
+        targetType: 'user',
+        targetId: targetUserId,
+        outcome: 'allowed',
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, status: 'active' });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleRevokeUserSessions(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  targetUserId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(targetUserId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      const res = await client.query(
+        `UPDATE product_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
+        [targetUserId],
+      );
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: auth.admin.userId,
+        action: 'revoke_user_sessions',
+        targetType: 'user',
+        targetId: targetUserId,
+        outcome: 'allowed',
+        metadata: { revokedSessions: res.rowCount ?? 0 },
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, revokedSessions: res.rowCount ?? 0 });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
 export default {
   async fetch(request: Request, env: PainelEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -1694,6 +2035,23 @@ export default {
 
     if (pathname === '/api/v1/admin/audit' && method === 'GET') {
       return handleListAudit(request, env);
+    }
+    if (pathname === '/api/v1/admin/users' && method === 'GET') {
+      return handleListUsers(request, env, url);
+    }
+    const blockUserMatch = /^\/api\/v1\/admin\/users\/([^/]+)\/block$/.exec(pathname);
+    if (blockUserMatch && method === 'POST') {
+      return handleBlockUser(request, env, url, blockUserMatch[1] ?? '');
+    }
+    const unblockUserMatch = /^\/api\/v1\/admin\/users\/([^/]+)\/unblock$/.exec(pathname);
+    if (unblockUserMatch && method === 'POST') {
+      return handleUnblockUser(request, env, url, unblockUserMatch[1] ?? '');
+    }
+    const revokeSessionsMatch = /^\/api\/v1\/admin\/users\/([^/]+)\/revoke-sessions$/.exec(
+      pathname,
+    );
+    if (revokeSessionsMatch && method === 'POST') {
+      return handleRevokeUserSessions(request, env, url, revokeSessionsMatch[1] ?? '');
     }
     if (pathname.startsWith('/api/')) {
       return jsonResponse({ error: 'Rota administrativa não encontrada.' }, 404);

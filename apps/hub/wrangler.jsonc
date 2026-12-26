@@ -26,6 +26,7 @@
   ],
   "vars": {
     "PRODUCT_ID": "hub",
+    "ACCOUNT_URL": "http://127.0.0.1:4327",
     "ALLOWED_ORIGINS": "http://127.0.0.1:4323,http://localhost:4323,http://127.0.0.1:4324,http://localhost:4324"
   },
   "env": {
@@ -44,6 +45,7 @@
       ],
       "vars": {
         "PRODUCT_ID": "hub",
+        "ACCOUNT_URL": "https://account.satortenet.com",
         "ALLOWED_ORIGINS": "https://satortenet.com",
         "TURNSTILE_HOSTNAMES": "satortenet.com"
       }

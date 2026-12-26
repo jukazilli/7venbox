@@ -98,6 +98,38 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
         created_at: '2026-12-25T12:00:00.000Z',
       },
     ];
+    const moderatedUsers = [
+      {
+        id: 'u-admin',
+        email: 'owner@exemplo.test',
+        display_name: 'Owner Teste',
+        email_verified: true,
+        status: 'active',
+        blocked_at: null,
+        blocked_reason: null,
+        created_at: '2026-12-20T12:00:00.000Z',
+        last_login_at: '2026-12-26T12:00:00.000Z',
+        admin_role: 'owner',
+        active_sessions_count: 1,
+        active_products: ['painel'],
+        saved_activities_count: 0,
+      },
+      {
+        id: 'u-member',
+        email: 'membro@exemplo.test',
+        display_name: 'Membro Teste',
+        email_verified: false,
+        status: 'active',
+        blocked_at: null,
+        blocked_reason: null as string | null,
+        created_at: '2026-12-25T12:00:00.000Z',
+        last_login_at: '2026-12-25T13:00:00.000Z',
+        admin_role: null,
+        active_sessions_count: 1,
+        active_products: ['tic'],
+        saved_activities_count: 3,
+      },
+    ];
 
     await page.route('**/api/v1/admin/**', async (route) => {
       const req = route.request();
@@ -153,6 +185,19 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
             scheduledCount: schedules.filter((s) => s.status === 'scheduled').length,
             activeRatingsCount: ratings.filter((r) => r.status === 'active').length,
             mediaAssetsCount: 0,
+            ecosystemMetrics: {
+              totalUsers: 2,
+              verifiedUsers: 1,
+              unverifiedUsers: 1,
+              blockedUsers: 0,
+              newUsers7d: 2,
+              newUsers30d: 2,
+              activeSessionsTotal: 1,
+              activeSessionsByProduct: { account: 1 },
+              savedActivitiesTotal: 3,
+              savedActivitiesByTool: { horas: 3 },
+              activeSharedResults: 1,
+            },
             externalAnalytics: {
               searchConsole: null,
               bingWebmaster: null,
@@ -390,6 +435,74 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
         return;
       }
 
+      if (url.pathname === '/api/v1/admin/users' && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            summary: {
+              totalUsers: 2,
+              verifiedUsers: 1,
+              unverifiedUsers: 1,
+              blockedUsers: moderatedUsers[1]?.status === 'blocked' ? 1 : 0,
+              newUsers7d: 2,
+              newUsers30d: 2,
+              activeSessionsTotal: moderatedUsers.reduce(
+                (acc, u) => acc + u.active_sessions_count,
+                0,
+              ),
+            },
+            total: moderatedUsers.length,
+            limit: 50,
+            offset: 0,
+            users: moderatedUsers,
+          }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/users/u-member/block' && method === 'POST') {
+        const body = req.postDataJSON() as { reason?: string };
+        if (moderatedUsers[1]) {
+          moderatedUsers[1].status = 'blocked';
+          moderatedUsers[1].blocked_reason = body.reason ?? null;
+          moderatedUsers[1].active_sessions_count = 0;
+          moderatedUsers[1].active_products = [];
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, status: 'blocked', revokedSessions: 1 }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/users/u-member/unblock' && method === 'POST') {
+        if (moderatedUsers[1]) {
+          moderatedUsers[1].status = 'active';
+          moderatedUsers[1].blocked_reason = null;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, status: 'active' }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/users/u-member/revoke-sessions' && method === 'POST') {
+        if (moderatedUsers[1]) {
+          moderatedUsers[1].active_sessions_count = 0;
+          moderatedUsers[1].active_products = [];
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, revokedSessions: 1 }),
+        });
+        return;
+      }
+
       await route.continue();
     });
 
@@ -401,8 +514,28 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
     await page.getByRole('button', { name: 'Entrar no painel' }).click();
 
     await expect(page.getByRole('heading', { name: 'Visão geral editorial' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Contas e uso das ferramentas' })).toBeVisible();
     await expectNoA11yViolations(page);
     await expectNoEmDashInVisibleUi(page);
+
+    // Users moderation view: list, block with reason, unblock, WCAG & zero overflow
+    await page.getByRole('button', { name: 'Usuários', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Usuários' })).toBeVisible();
+    await expect(page.getByText('membro@exemplo.test')).toBeVisible();
+    await expectNoA11yViolations(page);
+    await expectNoEmDashInVisibleUi(page);
+
+    await page.getByRole('button', { name: 'Bloquear' }).click();
+    await page.getByLabel('Motivo do bloqueio (opcional)').fill('Abuso automatizado');
+    await page.getByRole('button', { name: 'Confirmar bloqueio' }).click();
+    await expect(page.getByRole('status')).toContainText('bloqueada');
+    await expect(page.getByText('Bloqueado', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Desbloquear' }).click();
+    await expect(page.getByRole('status')).toContainText('desbloqueada');
+
+    await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Visão geral editorial' })).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, 'painel-overview-desktop.png'),
       fullPage: true,

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { fetchSession, isApiAutoProbeEnabled, logoutUser, type AuthUser } from '../lib/api.ts';
 
+const ACCOUNT_URL = (
+  import.meta.env.PUBLIC_ACCOUNT_URL?.trim() || 'https://account.satortenet.com'
+).replace(/\/+$/, '');
+
 export interface HeaderAuthSlotProps {
   readonly activeNav?: string | undefined;
 }
@@ -49,6 +53,9 @@ export function HeaderAuthSlot({ activeNav }: HeaderAuthSlotProps) {
           aria-current={activeNav === 'activities' ? 'page' : undefined}
         >
           Minhas atividades
+        </a>
+        <a className="tic-header__auth-link" href={`${ACCOUNT_URL}/`}>
+          Minha conta
         </a>
         <button
           type="button"

@@ -87,29 +87,6 @@ export function fetchSession(): Promise<ApiResult<SessionResponse>> {
   return requestJson<SessionResponse>('/api/v1/auth/session', { method: 'GET' });
 }
 
-export function loginUser(payload: {
-  readonly email: string;
-  readonly password: string;
-  readonly turnstileToken?: string;
-}): Promise<ApiResult<{ readonly user: AuthUser }>> {
-  return requestJson<{ readonly user: AuthUser }>('/api/v1/auth/login', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
-export function registerUser(payload: {
-  readonly displayName: string;
-  readonly email: string;
-  readonly password: string;
-  readonly turnstileToken?: string;
-}): Promise<ApiResult<{ readonly user: AuthUser }>> {
-  return requestJson<{ readonly user: AuthUser }>('/api/v1/auth/register', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
 export function logoutUser(): Promise<ApiResult<{ readonly ok: boolean }>> {
   return requestJson<{ readonly ok: boolean }>('/api/v1/auth/logout', {
     method: 'POST',

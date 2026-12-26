@@ -15,11 +15,13 @@ import {
   MediaLibraryView,
   RatingsTriageView,
 } from './SecondaryViews.tsx';
+import { UsersModerationView } from './UsersModerationView.tsx';
 
-type SectionId = 'overview' | 'articles' | 'media' | 'ratings' | 'mcp' | 'audit';
+type SectionId = 'overview' | 'users' | 'articles' | 'media' | 'ratings' | 'mcp' | 'audit';
 
 const NAV_ITEMS: readonly (readonly [SectionId, string])[] = [
   ['overview', 'Visão geral'],
+  ['users', 'Usuários'],
   ['articles', 'Artigos'],
   ['media', 'Mídia R2'],
   ['ratings', 'Avaliações'],
@@ -185,6 +187,79 @@ export function PainelApp() {
               </div>
             </div>
 
+            <div className="pn-block">
+              <div className="pn-page-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                <div>
+                  <h2 className="tic-h2">Contas e uso das ferramentas</h2>
+                  <p className="tic-premise" style={{ marginTop: 'var(--space-1)' }}>
+                    Dados reais de cadastro, sessões ativas, atividades salvas e links
+                    compartilhados.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="tic-btn tic-btn--secondary"
+                  onClick={() => setSection('users')}
+                >
+                  Gerenciar usuários
+                </button>
+              </div>
+              <div className="pn-stats-grid" aria-label="Métricas de usuários e uso">
+                <div className="pn-stat">
+                  <p className="pn-stat__value">{overview?.ecosystemMetrics?.totalUsers ?? 0}</p>
+                  <p className="pn-stat__label">Contas cadastradas</p>
+                </div>
+                <div className="pn-stat">
+                  <p className="pn-stat__value">{overview?.ecosystemMetrics?.newUsers7d ?? 0}</p>
+                  <p className="pn-stat__label">Novas em 7 dias</p>
+                </div>
+                <div className="pn-stat">
+                  <p className="pn-stat__value">
+                    {overview?.ecosystemMetrics?.activeSessionsTotal ?? 0}
+                  </p>
+                  <p className="pn-stat__label">Sessões ativas</p>
+                </div>
+                <div className="pn-stat">
+                  <p className="pn-stat__value">
+                    {overview?.ecosystemMetrics?.savedActivitiesTotal ?? 0}
+                  </p>
+                  <p className="pn-stat__label">Atividades salvas</p>
+                </div>
+              </div>
+              <div className="pn-link-list">
+                <div className="pn-ext-row">
+                  <strong>E-mails verificados / bloqueados</strong>
+                  <span className="tic-premise">
+                    {overview?.ecosystemMetrics?.verifiedUsers ?? 0} verificados,{' '}
+                    {overview?.ecosystemMetrics?.unverifiedUsers ?? 0} pendentes,{' '}
+                    {overview?.ecosystemMetrics?.blockedUsers ?? 0} bloqueados
+                  </span>
+                </div>
+                <div className="pn-ext-row">
+                  <strong>Sessões por aplicativo</strong>
+                  <span className="tic-premise">
+                    {Object.entries(overview?.ecosystemMetrics?.activeSessionsByProduct ?? {})
+                      .map(([k, v]) => `${k}: ${v}`)
+                      .join(', ') || 'Nenhuma sessão ativa'}
+                  </span>
+                </div>
+                <div className="pn-ext-row">
+                  <strong>Atividades salvas por ferramenta</strong>
+                  <span className="tic-premise">
+                    {Object.entries(overview?.ecosystemMetrics?.savedActivitiesByTool ?? {})
+                      .map(([k, v]) => `${k}: ${v}`)
+                      .join(', ') || 'Nenhuma atividade salva'}
+                  </span>
+                </div>
+                <div className="pn-ext-row">
+                  <strong>Links compartilhados ativos (WhatsApp)</strong>
+                  <span className="tic-premise">
+                    {overview?.ecosystemMetrics?.activeSharedResults ?? 0} links ativos
+                  </span>
+                </div>
+              </div>
+            </div>
+
             <div className="pn-block pn-block--flush">
               <div>
                 <h2 className="tic-h2">Ferramentas externas de SEO e métricas</h2>
@@ -235,6 +310,9 @@ export function PainelApp() {
           </section>
         )}
 
+        {section === 'users' && (
+          <UsersModerationView role={admin.role} currentAdminId={admin.userId} />
+        )}
         {section === 'articles' && <ArticlesWorkspace productId={productId} role={admin.role} />}
         {section === 'media' && <MediaLibraryView productId={productId} role={admin.role} />}
         {section === 'ratings' && <RatingsTriageView productId={productId} role={admin.role} />}

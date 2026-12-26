@@ -34,15 +34,53 @@ async function sha256Base64Url(value: string): Promise<string> {
   return toBase64Url(new Uint8Array(digest));
 }
 
-function timingSafeEqualString(a: string, b: string): boolean {
-  if (a.length !== b.length) {
+/**
+ * Constant-time string comparison using byte-level XOR (UTF-8 encoded)
+ * without early exit when lengths match.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const bytesA = encoder.encode(a);
+  const bytesB = encoder.encode(b);
+  if (bytesA.byteLength !== bytesB.byteLength) {
     return false;
   }
   let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= (a.charCodeAt(i) ?? 0) ^ (b.charCodeAt(i) ?? 0);
+  for (let i = 0; i < bytesA.byteLength; i += 1) {
+    diff |= (bytesA[i] ?? 0) ^ (bytesB[i] ?? 0);
   }
   return diff === 0;
+}
+
+/**
+ * Extracts a named cookie value from a raw Cookie HTTP header.
+ */
+export function readCookieValue(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader || !name) {
+    return null;
+  }
+  const prefix = `${name}=`;
+  for (const part of cookieHeader.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return trimmed.slice(prefix.length);
+    }
+  }
+  return null;
+}
+
+/**
+ * Parses a comma-separated origin allowlist and guarantees fallbackOrigin is present.
+ */
+export function parseAllowedOrigins(
+  configuredRaw: string | undefined,
+  fallbackOrigin: string,
+): readonly string[] {
+  const configured = (configuredRaw ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+  return configured.includes(fallbackOrigin) ? configured : [...configured, fallbackOrigin];
 }
 
 /**
@@ -178,7 +216,7 @@ export async function verifyPkceChallenge(
     return false;
   }
   const derived = await sha256Base64Url(codeVerifier);
-  return timingSafeEqualString(derived, expectedChallenge);
+  return constantTimeEqual(derived, expectedChallenge);
 }
 
 /**
@@ -282,7 +320,7 @@ export async function verifyPassword(password: string, storedHash: string): Prom
       keyMaterial,
       PBKDF2_KEY_BITS,
     );
-    return timingSafeEqualString(toBase64Url(new Uint8Array(derived)), expectedB64);
+    return constantTimeEqual(toBase64Url(new Uint8Array(derived)), expectedB64);
   } catch {
     return false;
   }

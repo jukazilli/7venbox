@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Field, TurnstileWidget } from '@7venbox/ui';
 import {
   authorizeSso,
+  fetchSession,
+  isApiAutoProbeEnabled,
   loginAccount,
   registerAccount,
   requestPasswordResetOtp,
@@ -48,9 +50,44 @@ export function AccountAuthApp({ mode }: AccountAuthAppProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [redirectingSso, setRedirectingSso] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+
+  useEffect(() => {
+    if (!isApiAutoProbeEnabled()) {
+      setCheckingSession(false);
+      return;
+    }
+    let active = true;
+    void fetchSession().then(async (res) => {
+      if (!active) return;
+      if (res.ok && res.data.authenticated && res.data.user) {
+        const sso = readSsoParams();
+        if (sso) {
+          setRedirectingSso(true);
+          const authz = await authorizeSso(sso);
+          if (!active) return;
+          if (authz.ok) {
+            window.location.href = authz.data.redirectUrl;
+            return;
+          }
+          setRedirectingSso(false);
+          setError(authz.error);
+          setCheckingSession(false);
+          return;
+        }
+        window.location.replace('/');
+        return;
+      }
+      setCheckingSession(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -162,7 +199,9 @@ export function AccountAuthApp({ mode }: AccountAuthAppProps) {
     setSubmitting(false);
     if (!res.ok) {
       if (res.code === 'EMAIL_NOT_VERIFIED') {
-        setNotice('Confirme seu e-mail com o código de 6 dígitos para ativar seu acesso.');
+        setNotice(
+          'Confirme seu e-mail com o código de 6 dígitos para ativar seu acesso. Se o código anterior expirou, clique em "Reenviar código".',
+        );
         setStep('verify_otp');
         return;
       }
@@ -225,6 +264,23 @@ export function AccountAuthApp({ mode }: AccountAuthAppProps) {
     }
     setNotice(res.data.message);
     setCooldown(60);
+  }
+
+  if (redirectingSso) {
+    return (
+      <section className="acc-auth-shell" aria-busy="true">
+        <h1 className="acc-h1">Redirecionando para o aplicativo...</h1>
+        <p className="acc-sub">Confirmando sua sessão segura em satortenet account.</p>
+      </section>
+    );
+  }
+
+  if (checkingSession) {
+    return (
+      <section className="acc-auth-shell" aria-busy="true">
+        <p className="acc-sub">Verificando sua sessão...</p>
+      </section>
+    );
   }
 
   if (step === 'reset_done') {

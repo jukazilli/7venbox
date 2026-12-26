@@ -124,77 +124,37 @@ test.describe('Satortenet Hub V12 Fidelity, Launcher & Account Flow (WCAG 2.2 AA
     await expect(dialog).toBeHidden();
   });
 
-  test('supports login, account view and logout against mocked Hub API and passes axe on all subpages', async ({
+  test('points account links to centralized account.satortenet.com and passes axe on all public subpages', async ({
     page,
   }) => {
-    let signedIn = false;
-
-    await page.route('**/api/v1/auth/session', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(
-          signedIn
-            ? {
-                authenticated: true,
-                user: { id: 'u1', email: 'ana@satortenet.test', displayName: 'Ana Teste' },
-              }
-            : { authenticated: false, user: null },
-        ),
-      });
-    });
-
-    await page.route('**/api/v1/auth/login', async (route) => {
-      signedIn = true;
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          user: { id: 'u1', email: 'ana@satortenet.test', displayName: 'Ana Teste' },
-        }),
-      });
-    });
-
-    await page.route('**/api/v1/auth/logout', async (route) => {
-      signedIn = false;
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ ok: true }),
-      });
-    });
-
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
 
-    for (const route of [
-      '/entrar',
-      '/criar-conta',
-      '/sobre',
-      '/privacidade',
-      '/termos',
-      '/contato',
-    ]) {
+    const loginHref = await page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Entrar' })
+      .getAttribute('href');
+    const registerHref = await page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Criar conta' })
+      .getAttribute('href');
+    const footerAccountHref = await page
+      .locator('footer')
+      .getByRole('link', { name: 'Minha conta' })
+      .getAttribute('href');
+
+    expect(loginHref).toMatch(/\/entrar$/);
+    expect(loginHref).toContain('account.satortenet.com');
+    expect(registerHref).toMatch(/\/criar-conta$/);
+    expect(registerHref).toContain('account.satortenet.com');
+    expect(footerAccountHref).toContain('account.satortenet.com/');
+
+    for (const route of ['/sobre', '/privacidade', '/termos', '/contato']) {
       await page.goto(route);
       await page.waitForLoadState('networkidle');
       await expectNoA11yViolations(page);
     }
-
-    // Perform login -> /minha-conta -> logout
-    await page.goto('/entrar');
-    await page.getByLabel('E-mail').fill('ana@satortenet.test');
-    await page.getByLabel('Senha').fill('SenhaForte123!');
-    await page.locator('form button[type="submit"]').click();
-
-    await page.waitForURL('**/minha-conta');
-    await expect(page.getByText('Ana Teste')).toBeVisible();
-    await expect(page.getByText('ana@satortenet.test')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Minhas atividades' })).toBeVisible();
-    await expectNoA11yViolations(page);
-
-    await page.getByRole('button', { name: 'Sair' }).click();
-    await expect(
-      page.locator('.hub-account-card').getByRole('link', { name: 'Entrar' }),
-    ).toBeVisible();
   });
 
   test('has zero horizontal overflow at 360px and 320px and mobile burger toggles menu', async ({

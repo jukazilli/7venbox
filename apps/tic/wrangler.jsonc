@@ -16,8 +16,22 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/media/*", "/r/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/media/*",
+      "/r/*",
+      "/entrar",
+      "/entrar/",
+      "/criar-conta",
+      "/criar-conta/"
+    ]
   },
+  "services": [
+    {
+      "binding": "ACCOUNT_SERVICE",
+      "service": "satortenet-account-test"
+    }
+  ],
   "r2_buckets": [
     {
       "binding": "MEDIA_BUCKET",
@@ -32,6 +46,7 @@
   ],
   "vars": {
     "PRODUCT_ID": "tic",
+    "ACCOUNT_URL": "http://127.0.0.1:4327",
     "ALLOWED_ORIGINS": "http://127.0.0.1:4321,http://localhost:4321"
   },
   "env": {
@@ -51,8 +66,15 @@
           "id": "770da4f6bde24971a6214764edacb465"
         }
       ],
+      "services": [
+        {
+          "binding": "ACCOUNT_SERVICE",
+          "service": "satortenet-account"
+        }
+      ],
       "vars": {
         "PRODUCT_ID": "tic",
+        "ACCOUNT_URL": "https://account.satortenet.com",
         "ALLOWED_ORIGINS": "https://tic.satortenet.com",
         "TURNSTILE_HOSTNAMES": "tic.satortenet.com"
       }

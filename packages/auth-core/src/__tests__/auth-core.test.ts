@@ -9,6 +9,7 @@ import {
   buildOtpEmailContent,
   canConsumeInvite,
   canPerformOrgAction,
+  constantTimeEqual,
   createPkcePair,
   evaluateAuthRateLimit,
   evaluateOtpSendRateLimit,
@@ -20,7 +21,9 @@ import {
   hashPassword,
   hashRateLimitKey,
   isWeakPassword,
+  parseAllowedOrigins,
   parseTurnstileHostnames,
+  readCookieValue,
   sendResendEmail,
   validateCsrfOrigin,
   validateReturnTo,
@@ -438,5 +441,30 @@ describe('auth-core security, sessions, RBAC and Neon RLS DDL (ADR-002)', () => 
       fetchImpl: async () => new Response('err', { status: 500 }),
     });
     expect(errSend.ok).toBe(false);
+  });
+
+  it('provides constantTimeEqual, readCookieValue and parseAllowedOrigins helpers', () => {
+    expect(constantTimeEqual('abc123', 'abc123')).toBe(true);
+    expect(constantTimeEqual('abc123', 'abc124')).toBe(false);
+    expect(constantTimeEqual('abc', 'abcd')).toBe(false);
+    expect(constantTimeEqual('ação', 'ação')).toBe(true);
+    expect(constantTimeEqual('ação', 'acao')).toBe(false);
+
+    expect(
+      readCookieValue(
+        'foo=bar; __Host-satortenet_session=tok123; a=b',
+        '__Host-satortenet_session',
+      ),
+    ).toBe('tok123');
+    expect(readCookieValue('foo=bar', '__Host-satortenet_session')).toBeNull();
+    expect(readCookieValue(null, '__Host-satortenet_session')).toBeNull();
+
+    expect(
+      parseAllowedOrigins('https://a.example, https://b.example', 'https://c.example'),
+    ).toEqual(['https://a.example', 'https://b.example', 'https://c.example']);
+    expect(parseAllowedOrigins('https://a.example', 'https://a.example')).toEqual([
+      'https://a.example',
+    ]);
+    expect(parseAllowedOrigins(undefined, 'https://a.example')).toEqual(['https://a.example']);
   });
 });

@@ -45,6 +45,7 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
       '007',
       '008',
       '009',
+      '010',
     ]);
 
     for (const migration of migrations) {
@@ -75,6 +76,9 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
     expect(migrations[7]?.sql).toContain('auth_rate_limits');
     expect(migrations[8]?.sql).toContain('email_otp_tokens');
     expect(migrations[8]?.sql).toContain('sso_authorization_codes');
+    expect(migrations[9]?.sql).toContain('blocked_reason');
+    expect(migrations[9]?.sql).toContain('last_login_at');
+    expect(migrations[9]?.sql).toContain('integration_grants_active_uq');
   });
 
   it('resolves staging, test and production env files from CLI flags', () => {
