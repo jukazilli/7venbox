@@ -1,4 +1,10 @@
-import { loadRootEnv, maskDatabaseUrl, resolveDatabaseConfig } from './env.ts';
+import {
+  loadRootEnv,
+  maskDatabaseUrl,
+  parseEnvFlag,
+  resolveDatabaseConfig,
+  resolveEnvFilename,
+} from './env.ts';
 import {
   applyPendingMigrations,
   createDirectClient,
@@ -7,16 +13,24 @@ import {
 } from './migrator.ts';
 
 async function main(): Promise<void> {
-  const command = process.argv[2] ?? 'status';
+  const args = process.argv.slice(2);
+  const envName = parseEnvFlag(args);
+  const positional = args.filter((arg) => !arg.startsWith('--'));
+  const command = positional[0] ?? 'status';
   if (!['status', 'up', 'verify-rls'].includes(command)) {
-    throw new Error(`Comando inválido: ${command}. Use: status | up | verify-rls`);
+    throw new Error(
+      `Comando inválido: ${command}. Use: status | up | verify-rls [--env=staging|test|production]`,
+    );
   }
 
-  const loadedEnvPath = loadRootEnv();
+  const filename = resolveEnvFilename(envName);
+  const loadedEnvPath = loadRootEnv(process.cwd(), envName);
   const config = resolveDatabaseConfig();
   const client = createDirectClient(config.directUrl);
 
-  console.log(`env: ${loadedEnvPath ? '.env carregado' : 'variáveis do processo'}`);
+  console.log(
+    `env: ${envName} (${loadedEnvPath ? `${filename} carregado` : 'variáveis do processo'})`,
+  );
   console.log(`target: ${maskDatabaseUrl(config.directUrl)}`);
 
   await client.connect();

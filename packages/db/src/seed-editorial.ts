@@ -1,5 +1,11 @@
 import crypto from 'node:crypto';
-import { loadRootEnv, maskDatabaseUrl, resolveDatabaseConfig } from './env.ts';
+import {
+  loadRootEnv,
+  maskDatabaseUrl,
+  parseEnvFlag,
+  resolveDatabaseConfig,
+  resolveEnvFilename,
+} from './env.ts';
 import { createDirectClient } from './migrator.ts';
 
 interface SeedArticle {
@@ -198,11 +204,13 @@ Das 22:00 às 06:00 do dia seguinte com 60 minutos de pausa, somamos 1.440 minut
 ];
 
 async function main(): Promise<void> {
-  const loaded = loadRootEnv();
+  const envName = parseEnvFlag(process.argv.slice(2));
+  const filename = resolveEnvFilename(envName);
+  const loaded = loadRootEnv(process.cwd(), envName);
   const config = resolveDatabaseConfig();
   const client = createDirectClient(config.directUrl);
 
-  console.log(`env: ${loaded ? '.env carregado' : 'variáveis do processo'}`);
+  console.log(`env: ${envName} (${loaded ? `${filename} carregado` : 'variáveis do processo'})`);
   console.log(`target: ${maskDatabaseUrl(config.directUrl)}`);
 
   await client.connect();

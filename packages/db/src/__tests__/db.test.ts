@@ -4,6 +4,8 @@ import {
   discoverMigrations,
   maskDatabaseUrl,
   normalizePgConnectionString,
+  parseEnvFlag,
+  resolveEnvFilename,
 } from '../index.ts';
 
 describe('@7venbox/db utilities and migration files (offline)', () => {
@@ -70,5 +72,17 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
     expect(migrations[5]?.sql).toContain('shared_results');
     expect(migrations[6]?.sql).toContain('creator_ip_hash');
     expect(migrations[7]?.sql).toContain('auth_rate_limits');
+  });
+
+  it('resolves staging, test and production env files from CLI flags', () => {
+    expect(parseEnvFlag([])).toBe('staging');
+    expect(parseEnvFlag(['up', '--env=test'])).toBe('test');
+    expect(parseEnvFlag(['status', '--env=prod'])).toBe('production');
+    expect(parseEnvFlag(['status', '--env=production'])).toBe('production');
+    expect(parseEnvFlag(['status', '--env=staging'])).toBe('staging');
+    expect(() => parseEnvFlag(['--env=invalid'])).toThrow(/Ambiente inválido/);
+    expect(resolveEnvFilename('staging')).toBe('.env');
+    expect(resolveEnvFilename('test')).toBe('.env.test');
+    expect(resolveEnvFilename('production')).toBe('.env.production');
   });
 });

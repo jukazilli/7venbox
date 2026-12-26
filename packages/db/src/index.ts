@@ -3,8 +3,11 @@ export {
   loadRootEnv,
   maskDatabaseUrl,
   normalizePgConnectionString,
+  parseEnvFlag,
   resolveDatabaseConfig,
+  resolveEnvFilename,
   type DatabaseConfig,
+  type TargetEnvName,
 } from './env.ts';
 export {
   applyPendingMigrations,

@@ -1,24 +1,67 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+export type TargetEnvName = 'staging' | 'test' | 'production';
+
 export interface DatabaseConfig {
   readonly pooledUrl: string;
   readonly directUrl: string;
 }
 
+export function resolveEnvFilename(envName: TargetEnvName): string {
+  switch (envName) {
+    case 'test':
+      return '.env.test';
+    case 'production':
+      return '.env.production';
+    default:
+      return '.env';
+  }
+}
+
+export function parseEnvFlag(argv: readonly string[]): TargetEnvName {
+  for (const arg of argv) {
+    if (!arg.startsWith('--env=')) {
+      continue;
+    }
+    const raw = arg.slice('--env='.length).trim().toLowerCase();
+    if (raw === 'staging') {
+      return 'staging';
+    }
+    if (raw === 'test') {
+      return 'test';
+    }
+    if (raw === 'prod' || raw === 'production') {
+      return 'production';
+    }
+    throw new Error(`Ambiente inválido em --env=${raw}. Use: staging | test | production`);
+  }
+  return 'staging';
+}
+
 /**
- * Walks upward from `startDir` looking for `pnpm-workspace.yaml` and loads `.env`
- * via Node's native `process.loadEnvFile` without overriding existing environment variables.
+ * Walks upward from `startDir` looking for `pnpm-workspace.yaml` and loads the environment
+ * file for `envName` (`.env`, `.env.test`, or `.env.production`) via Node's native
+ * `process.loadEnvFile` without overriding existing environment variables.
  */
-export function loadRootEnv(startDir = process.cwd()): string | null {
+export function loadRootEnv(
+  startDir = process.cwd(),
+  envName: TargetEnvName = 'staging',
+): string | null {
+  const filename = resolveEnvFilename(envName);
   let cursor = path.resolve(startDir);
   while (true) {
     const marker = path.join(cursor, 'pnpm-workspace.yaml');
     if (fs.existsSync(marker)) {
-      const envPath = path.join(cursor, '.env');
+      const envPath = path.join(cursor, filename);
       if (fs.existsSync(envPath)) {
         const snapshot = new Map<string, string | undefined>();
-        for (const key of ['DATABASE_URL', 'DATABASE_URL_DIRECT', 'PUBLIC_SITE_URL']) {
+        for (const key of [
+          'DATABASE_URL',
+          'DATABASE_URL_DIRECT',
+          'PUBLIC_SITE_URL',
+          'OWNER_INITIAL_PASSWORD',
+        ]) {
           snapshot.set(key, process.env[key]);
         }
         process.loadEnvFile(envPath);
