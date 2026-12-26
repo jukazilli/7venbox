@@ -5,11 +5,15 @@ import { ProductGlyph } from './ProductGlyph.tsx';
 
 export interface HubProductsSectionProps {
   readonly ticUrl: string;
+  readonly myfitpenpalUrl?: string;
 }
 
 function formatRatingLabel(product: HubProduct, ratings: RatingsSummaryMap): string {
   if (product.embreve) {
     return 'Em breve';
+  }
+  if (product.accessModel === 'paid_license') {
+    return 'Área de assinantes';
   }
   const entry = ratings[product.id];
   if (!entry || entry.media === null || entry.total < entry.minPublicCount) {
@@ -18,8 +22,15 @@ function formatRatingLabel(product: HubProduct, ratings: RatingsSummaryMap): str
   return `${entry.media.toFixed(1).replace('.', ',')} de 5 (${entry.total} avaliações)`;
 }
 
-export function HubProductsSection({ ticUrl }: HubProductsSectionProps) {
-  const products = useMemo(() => getHubProducts(ticUrl), [ticUrl]);
+export function HubProductsSection({ ticUrl, myfitpenpalUrl }: HubProductsSectionProps) {
+  const products = useMemo(
+    () =>
+      getHubProducts({
+        ticUrl,
+        ...(myfitpenpalUrl ? { myfitpenpalUrl } : {}),
+      }),
+    [ticUrl, myfitpenpalUrl],
+  );
   const [ratings, setRatings] = useState<RatingsSummaryMap>({});
   const [query, setQuery] = useState('');
   const [shortcutLabel, setShortcutLabel] = useState('Ctrl K');
@@ -126,7 +137,11 @@ export function HubProductsSection({ ticUrl }: HubProductsSectionProps) {
                     <p>{product.texto}</p>
                     <span className="rate">{ratingLabel}</span>
                     <span className="go">
-                      {product.embreve ? 'Em breve' : `Abrir o ${product.nome}`}
+                      {product.embreve
+                        ? 'Em breve'
+                        : product.accessModel === 'paid_license'
+                          ? `Acessar ${product.nome}`
+                          : `Abrir o ${product.nome}`}
                     </span>
                   </>
                 );

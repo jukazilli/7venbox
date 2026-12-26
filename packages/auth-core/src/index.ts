@@ -68,6 +68,21 @@ export {
   type AuthDomainErrorCode,
   type PkcePair,
 } from './security.ts';
+export {
+  EDITORIAL_PRODUCT_IDS,
+  ENTITLEMENT_PRODUCT_IDS,
+  HUB_VISIBLE_PRODUCTS,
+  PAID_LICENSE_PRODUCTS,
+  PANEL_VISIBLE_PRODUCTS,
+  PRODUCT_NAMES,
+  PRODUCT_REGISTRY,
+  getProductById,
+  type ProductAccessModel,
+  type ProductDefinition,
+  type ProductIconKey,
+  type ProductStatus,
+  type RegisteredProductId,
+} from './products.ts';
 export type {
   AuditEventInput,
   AuthUser,

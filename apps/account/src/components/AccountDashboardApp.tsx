@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { PRODUCT_NAMES } from '@7venbox/auth-core';
 import { AllowedIcon, Field, type AllowedIconName } from '@7venbox/ui';
 import {
   fetchEntitlements,
@@ -29,15 +30,6 @@ const NAV_ITEMS: readonly {
   { id: 'security', label: 'Segurança e Login', icon: 'Lock' },
   { id: 'billing', label: 'Assinaturas', icon: 'CreditCard' },
 ];
-
-const PRODUCT_NAMES: Readonly<Record<string, string>> = {
-  tic: 'Tic',
-  festi: 'Festi',
-  linka: 'Linka',
-  myfitpenpal: 'MyFitPenPal',
-  recipme: 'RecipMe',
-  comchef: 'ComChef',
-};
 
 export function computeInitials(displayName: string, email: string): string {
   const parts = displayName

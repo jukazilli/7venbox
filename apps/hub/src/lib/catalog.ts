@@ -1,51 +1,50 @@
+import { HUB_VISIBLE_PRODUCTS, type ProductIconKey } from '@7venbox/auth-core';
+
 export interface HubProduct {
-  readonly id: 'tic' | 'linka' | 'festi';
+  readonly id: string;
   readonly nome: string;
   readonly chamada: string;
   readonly texto: string;
   readonly cor: string;
+  readonly icon: ProductIconKey;
+  readonly accessModel: 'free' | 'paid_license';
   readonly destaque: boolean;
   readonly embreve: boolean;
   readonly busca: string;
   readonly url: string | null;
 }
 
-export function getHubProducts(ticUrl: string): readonly HubProduct[] {
-  return [
-    {
-      id: 'tic',
-      nome: 'Tic',
-      chamada: 'Gerencie equipes e tempo',
-      texto: 'Horas trabalhadas, dias úteis, prazos, capacidade e escala da equipe.',
-      cor: '#2F5BEA',
+export interface HubProductUrls {
+  readonly ticUrl: string;
+  readonly myfitpenpalUrl?: string;
+}
+
+export function getHubProducts(urls: string | HubProductUrls): readonly HubProduct[] {
+  const ticUrl = typeof urls === 'string' ? urls : urls.ticUrl;
+  const myfitpenpalUrl =
+    typeof urls === 'string'
+      ? 'https://myfitpenpal.satortenet.com'
+      : (urls.myfitpenpalUrl ?? 'https://myfitpenpal.satortenet.com');
+
+  return HUB_VISIBLE_PRODUCTS.map((item) => {
+    let resolvedUrl: string | null = item.defaultUrl;
+    if (item.id === 'tic') resolvedUrl = ticUrl;
+    if (item.id === 'myfitpenpal') resolvedUrl = myfitpenpalUrl;
+
+    return {
+      id: item.id,
+      nome: item.name,
+      chamada: item.tagline,
+      texto: item.description,
+      cor: item.accentColor,
+      icon: item.icon,
+      accessModel: item.accessModel,
       destaque: true,
-      embreve: false,
-      busca: 'horas dias uteis prazo capacidade escala equipe calendario relogio',
-      url: ticUrl,
-    },
-    {
-      id: 'linka',
-      nome: 'Linka',
-      chamada: 'Links e QR Code em um só lugar',
-      texto: 'Reúna seus links, gere QR Codes e compartilhe com facilidade.',
-      cor: '#12805C',
-      destaque: true,
-      embreve: true,
-      busca: 'link qr code compartilhar',
-      url: null,
-    },
-    {
-      id: 'festi',
-      nome: 'Festi',
-      chamada: 'Organize seus eventos',
-      texto: 'Planeje do convite ao grande dia, sem perder nada pelo caminho.',
-      cor: '#7446D6',
-      destaque: true,
-      embreve: true,
-      busca: 'evento festa convite convidados',
-      url: null,
-    },
-  ];
+      embreve: item.status === 'coming_soon',
+      busca: item.searchKeywords,
+      url: item.status === 'active' ? resolvedUrl : null,
+    };
+  });
 }
 
 export function normalizeSearch(value: string): string {

@@ -1,3 +1,4 @@
+import { EDITORIAL_PRODUCT_IDS } from '@7venbox/auth-core';
 import {
   DEFAULT_EDITORIAL_TIMEZONE,
   EditorialError,
@@ -51,7 +52,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         status: { type: 'string' },
       },
       required: ['productId'],
@@ -64,7 +65,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         slug: { type: 'string' },
         articleId: { type: 'string' },
       },
@@ -78,7 +79,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
       },
       required: ['productId'],
     },
@@ -90,7 +91,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
       },
       required: ['productId'],
     },
@@ -102,7 +103,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         title: { type: 'string' },
         slug: { type: 'string' },
         category: { type: 'string' },
@@ -124,7 +125,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         articleId: { type: 'string' },
         expectedRevisionNumber: { type: 'integer' },
         title: { type: 'string' },
@@ -143,7 +144,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         articleId: { type: 'string' },
       },
       required: ['productId', 'articleId'],
@@ -157,7 +158,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         count: { type: 'integer', minimum: 1, maximum: 12 },
       },
       required: ['productId'],
@@ -171,7 +172,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         articleId: { type: 'string' },
         localDateTime: {
           type: 'string',
@@ -188,7 +189,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         scheduleId: { type: 'string' },
         localDateTime: {
           type: 'string',
@@ -205,7 +206,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        productId: { type: 'string', enum: ['tic', 'festi', 'linka'] },
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
         scheduleId: { type: 'string' },
       },
       required: ['productId', 'scheduleId'],
@@ -214,7 +215,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
 ];
 
 const TOOL_BY_NAME = new Map(MCP_TOOLS.map((tool) => [tool.name, tool]));
-const VALID_PRODUCTS = new Set<string>(['tic', 'festi', 'linka']);
+const VALID_PRODUCTS = new Set<string>(EDITORIAL_PRODUCT_IDS);
 
 /**
  * Generates next Tuesday/Thursday 09:00 America/Sao_Paulo candidate slots without mutating the DB.

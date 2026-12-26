@@ -5,6 +5,8 @@ import { HubProductsSection } from '../components/HubProductsSection.tsx';
 
 const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://satortenet.com';
 const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
+const MYFITPENPAL_URL =
+  import.meta.env.PUBLIC_MYFITPENPAL_URL ?? 'https://myfitpenpal.satortenet.com';
 
 const jsonLd = [
   {
@@ -44,7 +46,7 @@ const jsonLd = [
     <SatorCubeBoard client:load />
   </section>
 
-  <HubProductsSection client:load ticUrl={TIC_URL} />
+  <HubProductsSection client:load ticUrl={TIC_URL} myfitpenpalUrl={MYFITPENPAL_URL} />
 
   <section id="sobre">
     <div class="w about">

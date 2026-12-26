@@ -24,6 +24,7 @@ export {
   type ReviewValidationInput,
 } from './state-machine.ts';
 export {
+  EDITORIAL_PRODUCTS,
   EditorialError,
   type AdminRole,
   type ArticleStatus,

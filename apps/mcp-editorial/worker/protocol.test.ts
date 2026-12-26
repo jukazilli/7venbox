@@ -91,6 +91,30 @@ describe('mcp-editorial protocol & authorization', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('accepts myfitpenpal in tool schemas and allows authorized token access', async () => {
+    const listar = MCP_TOOLS.find((t) => t.name === 'listar_pautas');
+    const props = (listar?.inputSchema as { properties: { productId: { enum: string[] } } })
+      .properties;
+    expect(props.productId.enum).toContain('myfitpenpal');
+
+    const spy = vi.fn().mockResolvedValue({ items: [] });
+    const res = await dispatchMcpJsonRpc(
+      {
+        jsonrpc: '2.0',
+        id: 6,
+        method: 'tools/call',
+        params: { name: 'listar_pautas', arguments: { productId: 'myfitpenpal' } },
+      },
+      {
+        ...READ_TOKEN,
+        allowedProducts: ['tic', 'myfitpenpal'],
+      },
+      { listar_pautas: spy },
+    );
+    expect((res?.result as { isError?: boolean }).isError).toBeUndefined();
+    expect(spy).toHaveBeenCalledOnce();
+  });
+
   it('generates Tuesday/Thursday 09:00 America/Sao_Paulo slots skipping occupied dates', () => {
     const slots = suggestEditorialSlots(
       ['2026-12-29T12:00:00.000Z'],

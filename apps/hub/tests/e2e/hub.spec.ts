@@ -63,8 +63,10 @@ test.describe('Satortenet Hub V12 Fidelity, Launcher & Account Flow (WCAG 2.2 AA
       page.getByRole('heading', { level: 2, name: 'Conheça nossas ferramentas' }),
     ).toBeVisible();
     await expect(page.locator('.stars')).toHaveCount(0);
-    await expect(page.locator('#featured .tool')).toHaveCount(3);
+    await expect(page.locator('#featured .tool')).toHaveCount(4);
     await expect(page.locator('#featured')).toContainText('Sem avaliações ainda');
+    await expect(page.locator('#featured')).toContainText('MyFitPenPal');
+    await expect(page.locator('#featured')).toContainText('Área de assinantes');
 
     // About + black footer with giant SVG wordmark
     await expect(

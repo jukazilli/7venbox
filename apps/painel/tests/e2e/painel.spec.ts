@@ -570,34 +570,53 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
     await page.getByLabel('Senha').fill('SenhaTeste123');
     await page.getByRole('button', { name: 'Entrar no painel' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Visão geral editorial' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Contas e uso das ferramentas' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Visão geral (Tic)' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Contas e uso do ecossistema' })).toBeVisible();
     await expectNoA11yViolations(page);
     await expectNoEmDashInVisibleUi(page);
 
-    // Users moderation view: list, block with reason, unblock, WCAG & zero overflow
+    // Users moderation view: list -> Detalhes modal -> block/unblock & MyFitPenPal switch
     await page.getByRole('button', { name: 'Usuários', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Usuários' })).toBeVisible();
     await expect(page.getByText('membro@exemplo.test')).toBeVisible();
     await expectNoA11yViolations(page);
     await expectNoEmDashInVisibleUi(page);
 
-    await page.getByRole('button', { name: 'Bloquear' }).click();
-    await page.getByLabel('Motivo do bloqueio (opcional)').fill('Abuso automatizado');
-    await page.getByRole('button', { name: 'Confirmar bloqueio' }).click();
-    await expect(page.getByRole('status')).toContainText('bloqueada');
-    await expect(page.getByText('Bloqueado', { exact: true })).toBeVisible();
+    await page
+      .locator('tr', { hasText: 'membro@exemplo.test' })
+      .getByRole('button', { name: 'Detalhes' })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Detalhes do Usuário' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Acesso aos Aplicativos')).toBeVisible();
+    await expectNoA11yViolations(page);
 
-    await page.getByRole('button', { name: 'Desbloquear' }).click();
+    await dialog.getByRole('button', { name: 'Bloquear conta' }).click();
+    await dialog.getByLabel('Motivo do bloqueio (opcional)').fill('Abuso automatizado');
+    await dialog.getByRole('button', { name: 'Confirmar bloqueio' }).click();
+    await expect(page.getByRole('status')).toContainText('bloqueada');
+    await expect(dialog.getByText('Bloqueado', { exact: true })).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Desbloquear conta' }).click();
     await expect(page.getByRole('status')).toContainText('desbloqueada');
 
-    await page.getByRole('button', { name: 'Liberar MyFitPenPal' }).last().click();
-    await expect(page.getByRole('status')).toContainText('liberada manualmente');
-    await page.getByRole('button', { name: 'Revogar MyFitPenPal' }).click();
-    await expect(page.getByRole('status')).toContainText('revogada');
+    await dialog.getByRole('switch', { name: 'Acesso ao MyFitPenPal' }).click();
+    await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByRole('status')).toContainText('Alterações salvas');
+
+    await page
+      .locator('tr', { hasText: 'membro@exemplo.test' })
+      .getByRole('button', { name: 'Detalhes' })
+      .click();
+    await expect(
+      page.getByRole('dialog').getByRole('switch', { name: 'Acesso ao MyFitPenPal' }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('dialog').getByRole('switch', { name: 'Acesso ao MyFitPenPal' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByRole('status')).toContainText('Alterações salvas');
 
     await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Visão geral editorial' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Visão geral (Tic)' })).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, 'painel-overview-desktop.png'),
       fullPage: true,

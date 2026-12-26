@@ -3,7 +3,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AuthDomainError,
+  EDITORIAL_PRODUCT_IDS,
+  HUB_VISIBLE_PRODUCTS,
+  PANEL_VISIBLE_PRODUCTS,
+  PRODUCT_REGISTRY,
   assertPersonalActivityOwner,
+  getProductById,
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
   buildOtpEmailContent,
@@ -569,5 +574,34 @@ describe('auth-core security, sessions, RBAC and Neon RLS DDL (ADR-002)', () => 
       appUrl: 'https://myfitpenpal.satortenet.com',
     });
     expect(welcomeExisting.html).toContain('https://myfitpenpal.satortenet.com');
+  });
+});
+
+describe('Central PRODUCT_REGISTRY propagation', () => {
+  it('exposes myfitpenpal across Hub, Panel, Editorial and Entitlements with 365-day default', () => {
+    const mfp = getProductById('myfitpenpal');
+    expect(mfp).toBeDefined();
+    expect(mfp?.status).toBe('active');
+    expect(mfp?.accessModel).toBe('paid_license');
+    expect(mfp?.defaultLicenseDays).toBe(365);
+    expect(mfp?.supportsEntitlement).toBe(true);
+    expect(EDITORIAL_PRODUCT_IDS).toContain('myfitpenpal');
+    expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('myfitpenpal');
+    expect(PANEL_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('myfitpenpal');
+    expect(new Set(PRODUCT_REGISTRY.map((p) => p.id)).size).toBe(PRODUCT_REGISTRY.length);
+  });
+
+  it('keeps migration 012 synced with PRODUCT_REGISTRY products', () => {
+    const migPath = path.resolve(
+      import.meta.dirname,
+      '../../../db/migrations/012_expand_all_product_constraints.sql',
+    );
+    const sql = fs.readFileSync(migPath, 'utf8');
+    for (const id of EDITORIAL_PRODUCT_IDS) {
+      expect(sql).toContain(`''${id}''`);
+    }
+    expect(sql).toContain('editorial_articles');
+    expect(sql).toContain('media_assets');
+    expect(sql).toContain('editorial_audit_logs');
   });
 });

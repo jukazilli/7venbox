@@ -27,6 +27,14 @@ export interface EcosystemMetrics {
   readonly activeSharedResults: number;
 }
 
+export interface EntitlementStats {
+  readonly active: number;
+  readonly expired: number;
+  readonly revoked: number;
+  readonly kiwifyActive: number;
+  readonly manualActive: number;
+}
+
 export interface OverviewData {
   readonly productId: string;
   readonly articles: {
@@ -36,6 +44,7 @@ export interface OverviewData {
   readonly scheduledCount: number;
   readonly activeRatingsCount: number;
   readonly mediaAssetsCount: number;
+  readonly entitlementStats?: EntitlementStats;
   readonly ecosystemMetrics?: EcosystemMetrics;
   readonly externalAnalytics: {
     readonly searchConsole: string | null;
@@ -43,6 +52,13 @@ export interface OverviewData {
     readonly cloudflareWebAnalytics: string | null;
     readonly adSense: string | null;
   };
+}
+
+export interface AdminUserEntitlementDetail {
+  readonly product_id: string;
+  readonly status: 'active' | 'past_due' | 'revoked' | 'expired';
+  readonly provider: 'kiwify' | 'manual';
+  readonly expires_at: string | null;
 }
 
 export interface AdminUserRecord {
@@ -60,6 +76,7 @@ export interface AdminUserRecord {
   readonly active_products: readonly string[];
   readonly saved_activities_count: number;
   readonly active_entitlements?: readonly string[];
+  readonly entitlements_detail?: readonly AdminUserEntitlementDetail[];
 }
 
 export interface WebhookEventItem {
@@ -337,6 +354,13 @@ export function uploadMediaAsset(payload: Record<string, unknown>) {
   );
 }
 
+export function deleteMediaAsset(mediaId: string) {
+  return callAdmin<{ ok: boolean; id: string; r2Key: string }>(
+    `/api/v1/admin/media/${encodeURIComponent(mediaId)}`,
+    { method: 'DELETE' },
+  );
+}
+
 export function fetchRatings(productId: EditorialProductId) {
   return callAdmin<{ ratings: readonly RatingItem[] }>(
     `/api/v1/admin/ratings?product=${productId}`,
@@ -411,10 +435,14 @@ export function revokeAdminUserSessions(userId: string) {
   );
 }
 
-export function grantAdminEntitlement(userId: string, productId = 'myfitpenpal') {
-  return callAdmin<{ ok: boolean; productId: string; status: string }>(
+export function grantAdminEntitlement(
+  userId: string,
+  productId = 'myfitpenpal',
+  expiresInDays: number | null = 365,
+) {
+  return callAdmin<{ ok: boolean; productId: string; status: string; expiresAt: string | null }>(
     `/api/v1/admin/users/${encodeURIComponent(userId)}/entitlements/grant`,
-    { method: 'POST', body: JSON.stringify({ productId }) },
+    { method: 'POST', body: JSON.stringify({ productId, expiresInDays }) },
   );
 }
 

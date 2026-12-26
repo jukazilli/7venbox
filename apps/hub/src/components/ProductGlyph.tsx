@@ -1,7 +1,7 @@
-import type { HubProduct } from '../lib/catalog.ts';
+import type { ProductIconKey } from '@7venbox/auth-core';
 
-export function ProductGlyph({ id }: { readonly id: HubProduct['id'] }) {
-  if (id === 'tic') {
+export function ProductGlyph({ id }: { readonly id: string | ProductIconKey }) {
+  if (id === 'tic' || id === 'clock') {
     return (
       <svg className="hub-icon" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="9" />
@@ -9,7 +9,18 @@ export function ProductGlyph({ id }: { readonly id: HubProduct['id'] }) {
       </svg>
     );
   }
-  if (id === 'linka') {
+  if (id === 'myfitpenpal' || id === 'dumbbell') {
+    return (
+      <svg className="hub-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6.5 6.5 17.5 17.5" />
+        <path d="M3 10l4-4 2 2-4 4z" />
+        <path d="M15 16l4-4 2 2-4 4z" />
+        <path d="M4.5 4.5l3 3" />
+        <path d="M16.5 16.5l3 3" />
+      </svg>
+    );
+  }
+  if (id === 'linka' || id === 'link') {
     return (
       <svg className="hub-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />

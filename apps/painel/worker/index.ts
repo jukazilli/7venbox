@@ -1,5 +1,7 @@
 import { Client } from 'pg';
 import {
+  EDITORIAL_PRODUCT_IDS,
+  ENTITLEMENT_PRODUCT_IDS,
   HOST_ONLY_SESSION_COOKIE_NAME,
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
@@ -41,7 +43,7 @@ import { cleanupAuthRateLimits, cleanupExpiredShares, runScheduledPublisher } fr
 
 const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 hours per SATORTENET.md
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const VALID_PRODUCTS = new Set<string>(['tic', 'festi', 'linka']);
+const VALID_PRODUCTS = new Set<string>(EDITORIAL_PRODUCT_IDS);
 const VALID_MEDIA_FORMATS = new Set<string>(['avif', 'webp']);
 const VALID_MEDIA_VARIANTS = new Set<string>(['cover-1600', 'card-800']);
 const MAX_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -420,6 +422,32 @@ async function handleOverview(request: Request, env: PainelEnv, url: URL): Promi
     const auth = await requireAdmin(client, request, env, 'viewer');
     if (auth.error) return auth.error;
 
+    const entitlementStatsRes = await client.query<{
+      active: number;
+      expired: number;
+      revoked: number;
+      kiwify_active: number;
+      manual_active: number;
+    }>(
+      `SELECT
+         COUNT(*) FILTER (
+           WHERE status = 'active' AND (expires_at IS NULL OR expires_at > now())
+         )::int AS active,
+         COUNT(*) FILTER (
+           WHERE status = 'expired' OR (status = 'active' AND expires_at IS NOT NULL AND expires_at <= now())
+         )::int AS expired,
+         COUNT(*) FILTER (WHERE status = 'revoked')::int AS revoked,
+         COUNT(*) FILTER (
+           WHERE status = 'active' AND provider = 'kiwify' AND (expires_at IS NULL OR expires_at > now())
+         )::int AS kiwify_active,
+         COUNT(*) FILTER (
+           WHERE status = 'active' AND provider = 'manual' AND (expires_at IS NULL OR expires_at > now())
+         )::int AS manual_active
+       FROM user_app_entitlements
+       WHERE product_id = $1`,
+      [productId],
+    );
+
     await client.query('BEGIN');
     try {
       await client.query('SET LOCAL ROLE satortenet_app');
@@ -508,12 +536,20 @@ async function handleOverview(request: Request, env: PainelEnv, url: URL): Promi
       }
 
       const uStats = userStatsRes.rows[0];
+      const eStats = entitlementStatsRes.rows[0];
       return jsonResponse({
         productId,
         articles: { total: totalArticles, byStatus },
         scheduledCount: schedulesRes.rows[0]?.count ?? 0,
         activeRatingsCount: ratingsRes.rows[0]?.count ?? 0,
         mediaAssetsCount: mediaRes.rows[0]?.count ?? 0,
+        entitlementStats: {
+          active: eStats?.active ?? 0,
+          expired: eStats?.expired ?? 0,
+          revoked: eStats?.revoked ?? 0,
+          kiwifyActive: eStats?.kiwify_active ?? 0,
+          manualActive: eStats?.manual_active ?? 0,
+        },
         ecosystemMetrics: {
           totalUsers: uStats?.total_users ?? 0,
           verifiedUsers: uStats?.verified_users ?? 0,
@@ -1754,7 +1790,20 @@ async function handleListUsers(request: Request, env: PainelEnv, url: URL): Prom
                  WHERE e.user_id = u.id
                    AND e.status = 'active'
                    AND (e.expires_at IS NULL OR e.expires_at > now())
-              ), ARRAY[]::text[]) AS active_entitlements
+              ), ARRAY[]::text[]) AS active_entitlements,
+              COALESCE((
+                SELECT jsonb_agg(
+                  jsonb_build_object(
+                    'product_id', e.product_id,
+                    'status', e.status,
+                    'provider', e.provider,
+                    'expires_at', e.expires_at
+                  )
+                  ORDER BY e.product_id
+                )
+                  FROM user_app_entitlements e
+                 WHERE e.user_id = u.id
+              ), '[]'::jsonb) AS entitlements_detail
          FROM users u
          LEFT JOIN editorial_admin_roles r ON r.user_id = u.id AND r.status = 'active'
         WHERE ${whereSql}
@@ -1952,14 +2001,7 @@ async function handleRevokeUserSessions(
   });
 }
 
-const VALID_ENTITLEMENT_PRODUCTS = new Set<string>([
-  'myfitpenpal',
-  'tic',
-  'festi',
-  'linka',
-  'recipme',
-  'comchef',
-]);
+const VALID_ENTITLEMENT_PRODUCTS = new Set<string>(ENTITLEMENT_PRODUCT_IDS);
 
 async function handleGrantUserEntitlement(
   request: Request,
@@ -1977,6 +2019,15 @@ async function handleGrantUserEntitlement(
   if (!VALID_ENTITLEMENT_PRODUCTS.has(productId)) {
     return jsonResponse({ error: 'Produto inválido para licença.' }, 400);
   }
+  const rawDays = body?.expiresInDays;
+  let expiresAtIso: string | null = null;
+  if (rawDays !== undefined && rawDays !== null) {
+    const parsedDays = Number(rawDays);
+    if (!Number.isInteger(parsedDays) || parsedDays < 1 || parsedDays > 3650) {
+      return jsonResponse({ error: 'Validade em dias inválida (1 a 3650).' }, 400);
+    }
+    expiresAtIso = new Date(Date.now() + parsedDays * 86_400_000).toISOString();
+  }
 
   return withDbClient(env, async (client) => {
     const auth = await requireAdmin(client, request, env, 'owner');
@@ -1993,23 +2044,24 @@ async function handleGrantUserEntitlement(
         return jsonResponse({ error: 'Usuário não encontrado.' }, 404);
       }
 
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [targetUserId]);
       await client.query(
         `INSERT INTO user_app_entitlements (
            user_id, product_id, provider, status, granted_at, expires_at,
            revoked_at, revoked_reason, granted_by_admin_id
-         ) VALUES ($1, $2, 'manual', 'active', now(), NULL, NULL, NULL, $3)
+         ) VALUES ($1, $2, 'manual', 'active', now(), $4::timestamptz, NULL, NULL, $3)
          ON CONFLICT (user_id, product_id) DO UPDATE SET
            provider = 'manual',
            status = 'active',
            granted_at = now(),
-           expires_at = NULL,
+           expires_at = EXCLUDED.expires_at,
            revoked_at = NULL,
            revoked_reason = NULL,
            granted_by_admin_id = EXCLUDED.granted_by_admin_id,
            updated_at = now()`,
-        [targetUserId, productId, auth.admin.userId],
+        [targetUserId, productId, auth.admin.userId, expiresAtIso],
       );
-      await client.query('SET LOCAL ROLE satortenet_app');
       await writeAudit(client, {
         productId: 'painel',
         actorId: auth.admin.userId,
@@ -2017,10 +2069,10 @@ async function handleGrantUserEntitlement(
         targetType: 'user_entitlement',
         targetId: `${targetUserId}:${productId}`,
         outcome: 'allowed',
-        metadata: { productId, provider: 'manual' },
+        metadata: { productId, provider: 'manual', expiresAt: expiresAtIso },
       });
       await client.query('COMMIT');
-      return jsonResponse({ ok: true, productId, status: 'active' });
+      return jsonResponse({ ok: true, productId, status: 'active', expiresAt: expiresAtIso });
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
@@ -2051,6 +2103,8 @@ async function handleRevokeUserEntitlement(
 
     await client.query('BEGIN');
     try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [targetUserId]);
       await client.query(
         `UPDATE user_app_entitlements
             SET status = 'revoked', revoked_at = now(), revoked_reason = 'admin_revoked', updated_at = now()
@@ -2063,7 +2117,6 @@ async function handleRevokeUserEntitlement(
           WHERE user_id = $1 AND product_id = $2 AND revoked_at IS NULL`,
         [targetUserId, productId],
       );
-      await client.query('SET LOCAL ROLE satortenet_app');
       await writeAudit(client, {
         productId: 'painel',
         actorId: auth.admin.userId,
@@ -2080,6 +2133,51 @@ async function handleRevokeUserEntitlement(
         status: 'revoked',
         revokedSessions: sessRes.rowCount ?? 0,
       });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleDeleteMedia(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  mediaId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(mediaId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'editor');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{ id: string; product_id: string; r2_key: string }>(
+        `DELETE FROM media_assets WHERE id = $1 RETURNING id, product_id, r2_key`,
+        [mediaId],
+      );
+      const row = res.rows[0];
+      if (!row) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Mídia não encontrada.' }, 404);
+      }
+      await writeAudit(client, {
+        productId: row.product_id,
+        actorId: auth.admin.userId,
+        action: 'delete_media',
+        targetType: 'media_asset',
+        targetId: row.id,
+        outcome: 'allowed',
+        metadata: { r2Key: row.r2_key },
+      });
+      await client.query('COMMIT');
+      await env.MEDIA_BUCKET.delete(row.r2_key).catch(() => {});
+      return jsonResponse({ ok: true, id: row.id, r2Key: row.r2_key });
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
@@ -2174,6 +2272,10 @@ export default {
     }
     if (pathname === '/api/v1/admin/media' && method === 'POST') {
       return handleUploadMedia(request, env, url);
+    }
+    const deleteMediaMatch = /^\/api\/v1\/admin\/media\/([^/]+)$/.exec(pathname);
+    if (deleteMediaMatch && method === 'DELETE') {
+      return handleDeleteMedia(request, env, url, deleteMediaMatch[1] ?? '');
     }
     if (pathname.startsWith('/media/') && (method === 'GET' || method === 'HEAD')) {
       return handleMediaProxy(request, env, url);

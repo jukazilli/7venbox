@@ -9,7 +9,7 @@ import {
   type EditorialSource,
   type ReviewChecklist,
 } from '@7venbox/editorial-core';
-import { Field } from '@7venbox/ui';
+import { AllowedIcon, Field } from '@7venbox/ui';
 import {
   approveArticle,
   cancelSchedule,
@@ -25,6 +25,7 @@ import {
 
 export interface ArticlesWorkspaceProps {
   readonly productId: EditorialProductId;
+  readonly productName: string;
   readonly role: AdminRole;
 }
 
@@ -66,11 +67,34 @@ function useAutoGrowTextarea(value: string) {
  * - Default view: full-width flat article list (no cramped split-screen).
  * - Focused view: full-width editor canvas with auto-growing textarea (no inner scroll traps).
  */
-export function ArticlesWorkspace({ productId, role }: ArticlesWorkspaceProps) {
+const STATUS_PILLS: readonly (readonly [string, string])[] = [
+  ['all', 'Todos'],
+  ['published', 'Publicados'],
+  ['draft', 'Rascunhos'],
+  ['review', 'Em revisão'],
+  ['scheduled', 'Agendados'],
+];
+
+function formatShortDatePtBr(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+    .format(parsed)
+    .replace(' de ', ' ')
+    .replace(' de ', ' ')
+    .replace('.', '');
+}
+
+export function ArticlesWorkspace({ productId, productName, role }: ArticlesWorkspaceProps) {
   const canEdit = role === 'owner' || role === 'editor';
   const isOwner = role === 'owner';
 
   const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [articles, setArticles] = useState<readonly ArticleListItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ArticleDetail | null>(null);
@@ -166,6 +190,16 @@ export function ArticlesWorkspace({ productId, role }: ArticlesWorkspaceProps) {
         : computeLineDiff('', edMarkdown),
     [previousRev, edMarkdown],
   );
+  const visibleArticles = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return articles;
+    return articles.filter(
+      (art) =>
+        (art.title ?? '').toLowerCase().includes(q) ||
+        art.slug.toLowerCase().includes(q) ||
+        art.category.toLowerCase().includes(q),
+    );
+  }, [articles, searchQuery]);
 
   function clearMessages(): void {
     setError(null);
@@ -631,14 +665,14 @@ export function ArticlesWorkspace({ productId, role }: ArticlesWorkspaceProps) {
     );
   }
 
-  // Default Full-Width Article List View (Ghost CMS style)
+  // Default Full-Width Article List View (matching reference mockup)
   return (
     <section className="pn-section" aria-label="Artigos editoriais">
       <div className="pn-page-head">
         <div>
-          <h1 className="tic-h1">Artigos ({articles.length})</h1>
+          <h1 className="tic-h1">Artigos ({productName})</h1>
           <p className="tic-premise" style={{ marginTop: 'var(--space-1)' }}>
-            Selecione um artigo para abrir o editor em tela ampla.
+            Gerencie conteúdos otimizados para SEO e vinculação com ferramentas.
           </p>
         </div>
 
@@ -662,30 +696,39 @@ export function ArticlesWorkspace({ productId, role }: ArticlesWorkspaceProps) {
                 setShowImport(false);
               }}
             >
-              Novo artigo
+              + Novo artigo
             </button>
           </div>
         )}
       </div>
 
-      <div className="pn-actions">
-        <label className="tic-field__label" htmlFor="pn-status-filter">
-          Status
-        </label>
-        <select
-          id="pn-status-filter"
-          className="tic-select"
-          style={{ width: 'auto', minWidth: '11rem' }}
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="all">Todos</option>
-          <option value="draft">Rascunho</option>
-          <option value="review">Em revisão</option>
-          <option value="approved">Aprovado</option>
-          <option value="scheduled">Agendado</option>
-          <option value="published">Publicado</option>
-        </select>
+      <div className="pn-toolbar">
+        <div className="pn-pills" role="group" aria-label="Filtrar artigos por status">
+          {STATUS_PILLS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className="pn-pill"
+              aria-pressed={statusFilter === id}
+              onClick={() => setStatusFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="pn-search">
+          <AllowedIcon name="Search" size={16} className="pn-search__icon" />
+          <input
+            id="pn-articles-search"
+            className="pn-search__input"
+            type="search"
+            aria-label="Buscar por título ou slug"
+            placeholder="Buscar por título ou slug..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
       </div>
 
       {messagesBlock}
@@ -776,38 +819,89 @@ export function ArticlesWorkspace({ productId, role }: ArticlesWorkspaceProps) {
         </div>
       )}
 
-      {articles.length === 0 ? (
-        <p className="tic-premise">Nenhum artigo encontrado para este produto.</p>
+      {visibleArticles.length === 0 ? (
+        <div className="pn-card">
+          <p className="tic-premise">Nenhum artigo encontrado para este filtro.</p>
+        </div>
       ) : (
-        <ul className="pn-article-list">
-          {articles.map((art) => (
-            <li key={art.id} className="pn-article-list__item">
-              <button
-                type="button"
-                className="pn-article-row"
-                onClick={() => {
+        <div className="pn-table-card">
+          <table className="pn-table">
+            <thead>
+              <tr>
+                <th>Artigo</th>
+                <th>Status</th>
+                <th>Ferramenta vinculada</th>
+                <th>Data</th>
+                <th className="pn-col-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleArticles.map((art) => {
+                const badgeClass =
+                  art.status === 'published'
+                    ? 'pn-badge pn-badge--success'
+                    : art.status === 'review' || art.status === 'scheduled'
+                      ? 'pn-badge pn-badge--warn'
+                      : 'pn-badge pn-badge--muted';
+                const openEditor = () => {
                   clearMessages();
                   setEditorTab('edit');
                   setSelectedId(art.id);
                   void loadDetail(art.id);
-                }}
-              >
-                <span className="pn-article-row__main">
-                  <span className="pn-article-row__title">{art.title ?? art.slug}</span>
-                  <span className="pn-article-row__meta">
-                    /{art.slug} · {art.category}
-                    {art.revision_number ? ` · Rev. ${art.revision_number}` : ''}
-                  </span>
-                </span>
-                <span className="pn-article-row__aside">
-                  <span className="pn-badge pn-badge--muted">
-                    {STATUS_LABELS[art.status] ?? art.status}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                };
+                return (
+                  <tr key={art.id}>
+                    <td data-label="Artigo">
+                      <button type="button" className="pn-link-title" onClick={openEditor}>
+                        <strong>{art.title ?? art.slug}</strong>
+                        <span className="tic-premise">/{art.slug}</span>
+                      </button>
+                    </td>
+                    <td data-label="Status">
+                      <span className={badgeClass}>
+                        {art.status === 'published' && (
+                          <span className="pn-dot" aria-hidden="true" />
+                        )}
+                        {STATUS_LABELS[art.status] ?? art.status}
+                      </span>
+                    </td>
+                    <td data-label="Ferramenta">
+                      <span className="pn-badge pn-badge--muted">{art.category}</span>
+                    </td>
+                    <td data-label="Data">
+                      <span className="tic-premise">{formatShortDatePtBr(art.updated_at)}</span>
+                    </td>
+                    <td data-label="Ações" className="pn-col-right">
+                      <div className="pn-icon-actions">
+                        <button
+                          type="button"
+                          className="pn-icon-btn"
+                          aria-label={`Editar ${art.title ?? art.slug}`}
+                          onClick={openEditor}
+                        >
+                          <AllowedIcon name="Pencil" size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="pn-icon-btn"
+                          aria-label={`Pré-visualizar ${art.title ?? art.slug}`}
+                          onClick={() => {
+                            clearMessages();
+                            setEditorTab('preview');
+                            setSelectedId(art.id);
+                            void loadDetail(art.id);
+                          }}
+                        >
+                          <AllowedIcon name="ExternalLink" size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

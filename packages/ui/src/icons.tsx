@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Ban,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
@@ -18,21 +19,31 @@ import {
   Download,
   Dumbbell,
   ExternalLink,
+  Eye,
+  FileText,
+  Flag,
   Home,
+  Image,
+  KeyRound,
   LayoutGrid,
+  Link2,
   Lock,
   LogOut,
   Menu,
+  MessageSquare,
   Minus,
+  MoreHorizontal,
   Pencil,
   Plug,
   Plus,
   Search,
   Share2,
+  Shield,
   ShieldCheck,
   Trash2,
   Undo2,
   Unlock,
+  Upload,
   User,
   Users,
   X,
@@ -44,6 +55,7 @@ import {
 export type AllowedIconName =
   | 'AlertTriangle'
   | 'ArrowLeft'
+  | 'Ban'
   | 'CalendarCheck'
   | 'CalendarClock'
   | 'CalendarDays'
@@ -63,19 +75,29 @@ export type AllowedIconName =
   | 'Download'
   | 'Dumbbell'
   | 'ExternalLink'
+  | 'Eye'
+  | 'FileText'
+  | 'Flag'
   | 'Home'
+  | 'Image'
+  | 'KeyRound'
   | 'LayoutGrid'
+  | 'Link2'
   | 'Lock'
   | 'LogOut'
   | 'Menu'
+  | 'MessageSquare'
+  | 'MoreHorizontal'
   | 'Pencil'
   | 'Plug'
   | 'Search'
   | 'Share2'
+  | 'Shield'
   | 'ShieldCheck'
   | 'Trash2'
   | 'Undo2'
   | 'Unlock'
+  | 'Upload'
   | 'User'
   | 'Users';
 
@@ -89,6 +111,7 @@ interface IconProps {
 const ICON_MAP: Record<AllowedIconName, ComponentType<IconProps>> = {
   AlertTriangle,
   ArrowLeft,
+  Ban,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
@@ -108,19 +131,29 @@ const ICON_MAP: Record<AllowedIconName, ComponentType<IconProps>> = {
   Download,
   Dumbbell,
   ExternalLink,
+  Eye,
+  FileText,
+  Flag,
   Home,
+  Image,
+  KeyRound,
   LayoutGrid,
+  Link2,
   Lock,
   LogOut,
   Menu,
+  MessageSquare,
+  MoreHorizontal,
   Pencil,
   Plug,
   Search,
   Share2,
+  Shield,
   ShieldCheck,
   Trash2,
   Undo2,
   Unlock,
+  Upload,
   User,
   Users,
 };
