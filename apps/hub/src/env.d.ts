@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_TIC_URL?: string;
   readonly PUBLIC_ROBOTS_POLICY?: string;
   readonly PUBLIC_API_ENABLED?: string;
+  readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
 }
 
 interface ImportMeta {

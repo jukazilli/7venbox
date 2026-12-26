@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Field } from '@7venbox/ui';
+import { Field, TurnstileWidget } from '@7venbox/ui';
 import { adminLogin, type AdminUser } from '../lib/adminApi.ts';
+
+const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
 export interface AdminLoginViewProps {
   readonly authMode: string;
@@ -12,6 +14,8 @@ export function AdminLoginView({ authMode, onAuthenticated }: AdminLoginViewProp
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -20,11 +24,19 @@ export function AdminLoginView({ authMode, onAuthenticated }: AdminLoginViewProp
       setError('Informe seu e-mail administrativo e senha.');
       return;
     }
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setError('Conclua a verificação de segurança antes de continuar.');
+      return;
+    }
     setSubmitting(true);
-    const res = await adminLogin(email.trim(), password);
+    const res = await adminLogin(email.trim(), password, turnstileToken ?? undefined);
     setSubmitting(false);
     if (!res.ok) {
       setError(res.error);
+      if (TURNSTILE_SITE_KEY) {
+        setTurnstileToken(null);
+        setTurnstileResetKey((prev) => prev + 1);
+      }
       return;
     }
     onAuthenticated(res.data.admin);
@@ -69,6 +81,12 @@ export function AdminLoginView({ authMode, onAuthenticated }: AdminLoginViewProp
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+            />
+            <TurnstileWidget
+              siteKey={TURNSTILE_SITE_KEY}
+              action="admin_login"
+              resetKey={turnstileResetKey}
+              onToken={setTurnstileToken}
             />
             {error && (
               <p className="pn-error" role="alert">

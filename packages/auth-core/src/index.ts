@@ -6,6 +6,21 @@ export {
   type InviteAcceptanceResult,
 } from './authorization.ts';
 export {
+  AUTH_RATE_LIMITS,
+  evaluateAuthRateLimit,
+  extractClientIp,
+  hashRateLimitKey,
+  isWeakPassword,
+  parseTurnstileHostnames,
+  verifyDummyPassword,
+  verifyTurnstileToken,
+  type AuthRateLimitCounts,
+  type AuthRateLimitKind,
+  type TurnstileAction,
+  type VerifyTurnstileParams,
+  type VerifyTurnstileResult,
+} from './protection.ts';
+export {
   AuthDomainError,
   HOST_ONLY_SESSION_COOKIE_NAME,
   buildClearHostOnlySessionCookie,

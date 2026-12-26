@@ -41,6 +41,7 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
       '005',
       '006',
       '007',
+      '008',
     ]);
 
     for (const migration of migrations) {
@@ -68,5 +69,6 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
     expect(migrations[4]?.sql).toContain("'hub'");
     expect(migrations[5]?.sql).toContain('shared_results');
     expect(migrations[6]?.sql).toContain('creator_ip_hash');
+    expect(migrations[7]?.sql).toContain('auth_rate_limits');
   });
 });

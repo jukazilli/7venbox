@@ -166,6 +166,29 @@ export async function cleanupExpiredShares(env: PainelEnv): Promise<{ readonly d
   }
 }
 
+/**
+ * Purges hashed auth rate-limit records older than 25 hours so the table stays tiny
+ * while keeping full 24h registration and lockout windows intact.
+ */
+export async function cleanupAuthRateLimits(env: PainelEnv): Promise<{ readonly deleted: number }> {
+  const client = new Client({ connectionString: env.HYPERDRIVE.connectionString });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SET LOCAL ROLE satortenet_app');
+    const res = await client.query(
+      `DELETE FROM auth_rate_limits WHERE created_at <= now() - interval '25 hours'`,
+    );
+    await client.query('COMMIT');
+    return { deleted: res.rowCount ?? 0 };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    await client.end();
+  }
+}
+
 async function markScheduleOutcome(
   client: Client,
   item: DueScheduleCandidate,

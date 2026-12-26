@@ -3,12 +3,19 @@ import {
   HOST_ONLY_SESSION_COOKIE_NAME,
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
+  evaluateAuthRateLimit,
   evaluateSessionState,
+  extractClientIp,
   generateOpaqueToken,
   hashOpaqueToken,
   hashPassword,
+  hashRateLimitKey,
+  isWeakPassword,
+  parseTurnstileHostnames,
   validateCsrfOrigin,
+  verifyDummyPassword,
   verifyPassword,
+  verifyTurnstileToken as verifyTurnstileChallenge,
   type ProductId,
   type ProductSession,
 } from '@7venbox/auth-core';
@@ -33,6 +40,7 @@ export interface Env {
   readonly PRODUCT_ID: ProductId;
   readonly ALLOWED_ORIGINS: string;
   readonly TURNSTILE_SECRET_KEY?: string;
+  readonly TURNSTILE_HOSTNAMES?: string;
 }
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -276,16 +284,62 @@ async function handleRegister(request: Request, env: Env, url: URL): Promise<Res
   if (password.length < 8 || password.length > 256) {
     return jsonResponse({ error: 'A senha deve ter entre 8 e 256 caracteres.' }, 400);
   }
+  if (isWeakPassword(password, email)) {
+    return jsonResponse(
+      {
+        error: 'Escolha uma senha mais forte, evitando sequências comuns ou seu próprio e-mail.',
+      },
+      400,
+    );
+  }
 
+  const clientIp = extractClientIp(request);
+  if (env.TURNSTILE_SECRET_KEY?.trim()) {
+    const verification = await verifyTurnstileChallenge({
+      secret: env.TURNSTILE_SECRET_KEY,
+      token: body?.turnstileToken,
+      clientIp,
+      expectedAction: 'register',
+      expectedHostnames: parseTurnstileHostnames(env.TURNSTILE_HOSTNAMES, url.hostname),
+    });
+    if (!verification.ok) {
+      return jsonResponse(
+        { error: 'Verificação de segurança inválida ou expirada. Tente novamente.' },
+        403,
+      );
+    }
+  }
+
+  const ipHash = await hashRateLimitKey(`${env.PRODUCT_ID}:register:ip`, clientIp);
   const passwordHash = await hashPassword(password);
   const opaqueToken = generateOpaqueToken(32);
   const tokenHash = await hashOpaqueToken(opaqueToken);
   const expiresAtIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
 
   try {
-    const user = await withDbClient(env, async (client) => {
+    const outcome = await withDbClient(env, async (client) => {
       await client.query('BEGIN');
       try {
+        await client.query('SET LOCAL ROLE satortenet_app');
+        const rlRes = await client.query<{ recent_short: number; recent_long: number }>(
+          `SELECT
+             COUNT(*) FILTER (WHERE created_at > now() - interval '60 minutes')::int AS recent_short,
+             COUNT(*) FILTER (WHERE created_at > now() - interval '24 hours')::int AS recent_long
+           FROM auth_rate_limits
+           WHERE product_id = $1 AND action = 'register' AND ip_hash = $2
+             AND created_at > now() - interval '24 hours'`,
+          [env.PRODUCT_ID, ipHash],
+        );
+        const rl = evaluateAuthRateLimit('register', {
+          recentShortIp: rlRes.rows[0]?.recent_short ?? 0,
+          recentLongIp: rlRes.rows[0]?.recent_long ?? 0,
+        });
+        if (rl.blocked) {
+          await client.query('ROLLBACK');
+          return { kind: 'rate_limited' as const, retryAfterSeconds: rl.retryAfterSeconds };
+        }
+        await client.query('RESET ROLE');
+
         const userRes = await client.query<{ id: string; email: string; display_name: string }>(
           `INSERT INTO users (email, email_verified, display_name)
            VALUES ($1, false, $2)
@@ -305,17 +359,35 @@ async function handleRegister(request: Request, env: Env, url: URL): Promise<Res
            VALUES ($1, $2, $3, $4)`,
           [created.id, env.PRODUCT_ID, tokenHash, expiresAtIso],
         );
+        await client.query('SET LOCAL ROLE satortenet_app');
+        await client.query(
+          `INSERT INTO auth_rate_limits (product_id, action, ip_hash, email_hash)
+           VALUES ($1, 'register', $2, NULL)`,
+          [env.PRODUCT_ID, ipHash],
+        );
         await client.query('COMMIT');
-        return created;
+        return { kind: 'created' as const, user: created };
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;
       }
     });
 
+    if (outcome.kind === 'rate_limited') {
+      return jsonResponse(
+        { error: 'Muitas contas criadas a partir desta conexão. Tente novamente mais tarde.' },
+        429,
+        { 'Retry-After': String(outcome.retryAfterSeconds) },
+      );
+    }
+
     return jsonResponse(
       {
-        user: { id: user.id, email: user.email, displayName: user.display_name },
+        user: {
+          id: outcome.user.id,
+          email: outcome.user.email,
+          displayName: outcome.user.display_name,
+        },
       },
       201,
       { 'Set-Cookie': buildHostOnlySessionCookie(opaqueToken, SESSION_TTL_SECONDS) },
@@ -343,45 +415,123 @@ async function handleLogin(request: Request, env: Env, url: URL): Promise<Respon
     return jsonResponse({ error: 'Credenciais inválidas.' }, 401);
   }
 
+  const clientIp = extractClientIp(request);
+  if (env.TURNSTILE_SECRET_KEY?.trim()) {
+    const verification = await verifyTurnstileChallenge({
+      secret: env.TURNSTILE_SECRET_KEY,
+      token: body?.turnstileToken,
+      clientIp,
+      expectedAction: 'login',
+      expectedHostnames: parseTurnstileHostnames(env.TURNSTILE_HOSTNAMES, url.hostname),
+    });
+    if (!verification.ok) {
+      return jsonResponse(
+        { error: 'Verificação de segurança inválida ou expirada. Tente novamente.' },
+        403,
+      );
+    }
+  }
+
+  const ipHash = await hashRateLimitKey(`${env.PRODUCT_ID}:login:ip`, clientIp);
+  const emailHash = await hashRateLimitKey(`${env.PRODUCT_ID}:login:email`, email);
   const opaqueToken = generateOpaqueToken(32);
   const tokenHash = await hashOpaqueToken(opaqueToken);
   const expiresAtIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
 
-  const authenticated = await withDbClient(env, async (client) => {
-    const res = await client.query<{
-      id: string;
-      email: string;
-      display_name: string;
-      password_hash: string;
-    }>(
-      `SELECT u.id, u.email, u.display_name, c.password_hash
-         FROM users u
-         JOIN user_credentials c ON c.user_id = u.id
-        WHERE lower(u.email) = $1 AND u.deleted_at IS NULL
-        LIMIT 1`,
-      [email],
-    );
-    const row = res.rows[0];
-    if (!row) {
-      return null;
+  const loginOutcome = await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const rlRes = await client.query<{
+        recent_short_ip: number;
+        recent_short_pair: number;
+        recent_long_email: number;
+      }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE ip_hash = $2 AND created_at > now() - interval '15 minutes')::int AS recent_short_ip,
+           COUNT(*) FILTER (WHERE ip_hash = $2 AND email_hash = $3 AND created_at > now() - interval '15 minutes')::int AS recent_short_pair,
+           COUNT(*) FILTER (WHERE email_hash = $3 AND created_at > now() - interval '60 minutes')::int AS recent_long_email
+         FROM auth_rate_limits
+         WHERE product_id = $1 AND action = 'login_fail'
+           AND created_at > now() - interval '60 minutes'
+           AND (ip_hash = $2 OR email_hash = $3)`,
+        [env.PRODUCT_ID, ipHash, emailHash],
+      );
+      const rl = evaluateAuthRateLimit('login', {
+        recentShortIp: rlRes.rows[0]?.recent_short_ip ?? 0,
+        recentShortPair: rlRes.rows[0]?.recent_short_pair ?? 0,
+        recentLongEmail: rlRes.rows[0]?.recent_long_email ?? 0,
+      });
+      if (rl.blocked) {
+        await client.query('ROLLBACK');
+        return { kind: 'rate_limited' as const, retryAfterSeconds: rl.retryAfterSeconds };
+      }
+      await client.query('RESET ROLE');
+
+      const res = await client.query<{
+        id: string;
+        email: string;
+        display_name: string;
+        password_hash: string;
+      }>(
+        `SELECT u.id, u.email, u.display_name, c.password_hash
+           FROM users u
+           JOIN user_credentials c ON c.user_id = u.id
+          WHERE lower(u.email) = $1 AND u.deleted_at IS NULL
+          LIMIT 1`,
+        [email],
+      );
+      const row = res.rows[0];
+      if (!row) {
+        await verifyDummyPassword(password);
+        await client.query('SET LOCAL ROLE satortenet_app');
+        await client.query(
+          `INSERT INTO auth_rate_limits (product_id, action, ip_hash, email_hash)
+           VALUES ($1, 'login_fail', $2, $3)`,
+          [env.PRODUCT_ID, ipHash, emailHash],
+        );
+        await client.query('COMMIT');
+        return { kind: 'invalid' as const };
+      }
+      const valid = await verifyPassword(password, row.password_hash);
+      if (!valid) {
+        await client.query('SET LOCAL ROLE satortenet_app');
+        await client.query(
+          `INSERT INTO auth_rate_limits (product_id, action, ip_hash, email_hash)
+           VALUES ($1, 'login_fail', $2, $3)`,
+          [env.PRODUCT_ID, ipHash, emailHash],
+        );
+        await client.query('COMMIT');
+        return { kind: 'invalid' as const };
+      }
+      await client.query(
+        `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
+         VALUES ($1, $2, $3, $4)`,
+        [row.id, env.PRODUCT_ID, tokenHash, expiresAtIso],
+      );
+      await client.query('COMMIT');
+      return {
+        kind: 'ok' as const,
+        user: { id: row.id, email: row.email, displayName: row.display_name },
+      };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
     }
-    const valid = await verifyPassword(password, row.password_hash);
-    if (!valid) {
-      return null;
-    }
-    await client.query(
-      `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
-       VALUES ($1, $2, $3, $4)`,
-      [row.id, env.PRODUCT_ID, tokenHash, expiresAtIso],
-    );
-    return { id: row.id, email: row.email, displayName: row.display_name };
   });
 
-  if (!authenticated) {
+  if (loginOutcome.kind === 'rate_limited') {
+    return jsonResponse(
+      { error: 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.' },
+      429,
+      { 'Retry-After': String(loginOutcome.retryAfterSeconds) },
+    );
+  }
+  if (loginOutcome.kind !== 'ok') {
     return jsonResponse({ error: 'E-mail ou senha incorretos.' }, 401);
   }
 
-  return jsonResponse({ user: authenticated }, 200, {
+  return jsonResponse({ user: loginOutcome.user }, 200, {
     'Set-Cookie': buildHostOnlySessionCookie(opaqueToken, SESSION_TTL_SECONDS),
   });
 }

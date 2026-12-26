@@ -79,6 +79,7 @@ export function fetchSession(): Promise<ApiResult<SessionResponse>> {
 export function loginUser(payload: {
   readonly email: string;
   readonly password: string;
+  readonly turnstileToken?: string;
 }): Promise<ApiResult<{ readonly user: AuthUser }>> {
   return requestJson<{ readonly user: AuthUser }>('/api/v1/auth/login', {
     method: 'POST',
@@ -90,6 +91,7 @@ export function registerUser(payload: {
   readonly displayName: string;
   readonly email: string;
   readonly password: string;
+  readonly turnstileToken?: string;
 }): Promise<ApiResult<{ readonly user: AuthUser }>> {
   return requestJson<{ readonly user: AuthUser }>('/api/v1/auth/register', {
     method: 'POST',

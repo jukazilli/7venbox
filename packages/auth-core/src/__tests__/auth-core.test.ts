@@ -9,14 +9,20 @@ import {
   canConsumeInvite,
   canPerformOrgAction,
   createPkcePair,
+  evaluateAuthRateLimit,
   evaluateSessionState,
   generateOpaqueToken,
   hashOpaqueToken,
   hashPassword,
+  hashRateLimitKey,
+  isWeakPassword,
+  parseTurnstileHostnames,
   validateCsrfOrigin,
   validateReturnTo,
+  verifyDummyPassword,
   verifyPassword,
   verifyPkceChallenge,
+  verifyTurnstileToken,
   type InviteRecord,
   type ProductSession,
   type TenantMembership,
@@ -200,5 +206,164 @@ describe('auth-core security, sessions, RBAC and Neon RLS DDL (ADR-002)', () => 
     expect(await verifyPassword('SenhaErrada999!', hash)).toBe(false);
     expect(await verifyPassword('SenhaForte123!', 'invalid-hash')).toBe(false);
     await expect(hashPassword('curta')).rejects.toThrow(AuthDomainError);
+  });
+
+  it('enforces weak-password checks and constant-work dummy verification', async () => {
+    expect(isWeakPassword('12345678')).toBe(true);
+    expect(isWeakPassword('Senha123')).toBe(true);
+    expect(isWeakPassword('aaaaaaaaaa')).toBe(true);
+    expect(isWeakPassword('juliano@exemplo.com', 'juliano@exemplo.com')).toBe(true);
+    expect(isWeakPassword('juliano', 'juliano@exemplo.com')).toBe(true);
+    expect(isWeakPassword('Forte!2026#Sat', 'juliano@exemplo.com')).toBe(false);
+    await expect(verifyDummyPassword('qualquer-senha')).resolves.toBeUndefined();
+    const ipHash = await hashRateLimitKey('login-ip', '203.0.113.10');
+    expect(ipHash.length).toBeGreaterThanOrEqual(43);
+  });
+
+  it('evaluates auth rate limits for login, admin_login and register', () => {
+    expect(evaluateAuthRateLimit('login', { recentShortIp: 4, recentShortPair: 4 }).blocked).toBe(
+      false,
+    );
+    expect(evaluateAuthRateLimit('login', { recentShortIp: 4, recentShortPair: 5 }).blocked).toBe(
+      true,
+    );
+    expect(evaluateAuthRateLimit('login', { recentShortIp: 20, recentShortPair: 0 }).blocked).toBe(
+      true,
+    );
+    expect(evaluateAuthRateLimit('login', { recentShortIp: 0, recentLongEmail: 25 }).blocked).toBe(
+      true,
+    );
+    expect(evaluateAuthRateLimit('admin_login', { recentShortIp: 5 }).blocked).toBe(true);
+    expect(
+      evaluateAuthRateLimit('admin_login', { recentShortIp: 1, recentLongEmail: 10 }).blocked,
+    ).toBe(true);
+    expect(evaluateAuthRateLimit('register', { recentShortIp: 2, recentLongIp: 9 }).blocked).toBe(
+      false,
+    );
+    expect(evaluateAuthRateLimit('register', { recentShortIp: 3, recentLongIp: 3 }).blocked).toBe(
+      true,
+    );
+    expect(evaluateAuthRateLimit('register', { recentShortIp: 1, recentLongIp: 10 }).blocked).toBe(
+      true,
+    );
+  });
+
+  it('filters localhost from production Turnstile hostname allowlists', () => {
+    const prod = parseTurnstileHostnames(
+      'tic.satortenet.com,localhost,127.0.0.1',
+      'tic.satortenet.com',
+    );
+    expect([...prod]).toEqual(['tic.satortenet.com']);
+
+    const local = parseTurnstileHostnames(undefined, 'localhost');
+    expect([...local]).toEqual(['localhost']);
+  });
+
+  it('verifies Turnstile tokens fail-closed against action, hostname and network failures', async () => {
+    const hosts = new Set(['tic.satortenet.com']);
+    const okFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          action: 'login',
+          hostname: 'tic.satortenet.com',
+        }),
+        { status: 200 },
+      );
+
+    expect(
+      (
+        await verifyTurnstileToken({
+          secret: 'secret',
+          token: 'valid-token',
+          clientIp: '203.0.113.10',
+          expectedAction: 'login',
+          expectedHostnames: hosts,
+          fetchImpl: okFetch,
+        })
+      ).ok,
+    ).toBe(true);
+
+    expect(
+      (
+        await verifyTurnstileToken({
+          secret: 'secret',
+          token: 'valid-token',
+          clientIp: '203.0.113.10',
+          expectedAction: 'register',
+          expectedHostnames: hosts,
+          fetchImpl: okFetch,
+        })
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      (
+        await verifyTurnstileToken({
+          secret: 'secret',
+          token: 'valid-token',
+          clientIp: '203.0.113.10',
+          expectedAction: 'login',
+          expectedHostnames: new Set(['evil.example']),
+          fetchImpl: okFetch,
+        })
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      (
+        await verifyTurnstileToken({
+          secret: 'secret',
+          token: '',
+          clientIp: '203.0.113.10',
+          expectedAction: 'login',
+          expectedHostnames: hosts,
+          fetchImpl: okFetch,
+        })
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      (
+        await verifyTurnstileToken({
+          secret: 'secret',
+          token: 'a'.repeat(2049),
+          clientIp: '203.0.113.10',
+          expectedAction: 'login',
+          expectedHostnames: hosts,
+          fetchImpl: okFetch,
+        })
+      ).ok,
+    ).toBe(false);
+
+    const errFetch: typeof fetch = async () => new Response('boom', { status: 500 });
+    expect(
+      (
+        await verifyTurnstileToken({
+          secret: 'secret',
+          token: 'valid-token',
+          clientIp: '203.0.113.10',
+          expectedAction: 'login',
+          expectedHostnames: hosts,
+          fetchImpl: errFetch,
+        })
+      ).ok,
+    ).toBe(false);
+
+    const throwFetch: typeof fetch = async () => {
+      throw new Error('network down');
+    };
+    expect(
+      (
+        await verifyTurnstileToken({
+          secret: 'secret',
+          token: 'valid-token',
+          clientIp: '203.0.113.10',
+          expectedAction: 'login',
+          expectedHostnames: hosts,
+          fetchImpl: throwFetch,
+        })
+      ).ok,
+    ).toBe(false);
   });
 });

@@ -3,10 +3,16 @@ import {
   HOST_ONLY_SESSION_COOKIE_NAME,
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
+  evaluateAuthRateLimit,
+  extractClientIp,
   generateOpaqueToken,
   hashOpaqueToken,
+  hashRateLimitKey,
+  parseTurnstileHostnames,
   validateCsrfOrigin,
+  verifyDummyPassword,
   verifyPassword,
+  verifyTurnstileToken,
 } from '@7venbox/auth-core';
 import {
   DEFAULT_EDITORIAL_TIMEZONE,
@@ -30,7 +36,7 @@ import {
   type AuthenticatedAdmin,
   type PainelEnv,
 } from './auth.ts';
-import { cleanupExpiredShares, runScheduledPublisher } from './publisher.ts';
+import { cleanupAuthRateLimits, cleanupExpiredShares, runScheduledPublisher } from './publisher.ts';
 
 const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 hours per SATORTENET.md
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,6 +51,8 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
 };
 
 function withSecurityHeaders(response: Response): Response {
@@ -242,59 +250,138 @@ async function handleLogin(request: Request, env: PainelEnv, url: URL): Promise<
     return jsonResponse({ error: 'E-mail ou senha inválidos.' }, 401);
   }
 
+  const clientIp = extractClientIp(request);
+  if (env.TURNSTILE_SECRET_KEY?.trim()) {
+    const verification = await verifyTurnstileToken({
+      secret: env.TURNSTILE_SECRET_KEY,
+      token: body?.turnstileToken,
+      clientIp,
+      expectedAction: 'admin_login',
+      expectedHostnames: parseTurnstileHostnames(env.TURNSTILE_HOSTNAMES, url.hostname),
+    });
+    if (!verification.ok) {
+      return jsonResponse(
+        { error: 'Verificação de segurança inválida ou expirada. Tente novamente.' },
+        403,
+      );
+    }
+  }
+
+  const ipHash = await hashRateLimitKey('painel:admin_login:ip', clientIp);
+  const emailHash = await hashRateLimitKey('painel:admin_login:email', email);
   const opaqueToken = generateOpaqueToken(32);
   const tokenHash = await hashOpaqueToken(opaqueToken);
   const expiresAtIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
 
-  const admin = await withDbClient(env, async (client) => {
-    const res = await client.query<{
-      id: string;
-      email: string;
-      display_name: string;
-      password_hash: string;
-      role: AdminRole;
-    }>(
-      `SELECT u.id, u.email, u.display_name, c.password_hash, r.role
-         FROM users u
-         JOIN user_credentials c ON c.user_id = u.id
-         JOIN editorial_admin_roles r ON r.user_id = u.id
-        WHERE lower(u.email) = $1
-          AND r.status = 'active'
-          AND u.deleted_at IS NULL
-        LIMIT 1`,
-      [email],
-    );
-    const row = res.rows[0];
-    if (!row) return null;
+  const outcome = await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const rlRes = await client.query<{
+        recent_short_ip: number;
+        recent_long_email: number;
+      }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE ip_hash = $1 AND created_at > now() - interval '15 minutes')::int AS recent_short_ip,
+           COUNT(*) FILTER (WHERE email_hash = $2 AND created_at > now() - interval '60 minutes')::int AS recent_long_email
+         FROM auth_rate_limits
+         WHERE product_id = 'painel' AND action = 'admin_login_fail'
+           AND created_at > now() - interval '60 minutes'
+           AND (ip_hash = $1 OR email_hash = $2)`,
+        [ipHash, emailHash],
+      );
+      const rl = evaluateAuthRateLimit('admin_login', {
+        recentShortIp: rlRes.rows[0]?.recent_short_ip ?? 0,
+        recentLongEmail: rlRes.rows[0]?.recent_long_email ?? 0,
+      });
+      if (rl.blocked) {
+        await client.query('ROLLBACK');
+        return { kind: 'rate_limited' as const, retryAfterSeconds: rl.retryAfterSeconds };
+      }
+      await client.query('RESET ROLE');
 
-    const valid = await verifyPassword(password, row.password_hash);
-    if (!valid) return null;
+      const res = await client.query<{
+        id: string;
+        email: string;
+        display_name: string;
+        password_hash: string;
+        role: AdminRole;
+      }>(
+        `SELECT u.id, u.email, u.display_name, c.password_hash, r.role
+           FROM users u
+           JOIN user_credentials c ON c.user_id = u.id
+           JOIN editorial_admin_roles r ON r.user_id = u.id
+          WHERE lower(u.email) = $1
+            AND r.status = 'active'
+            AND u.deleted_at IS NULL
+          LIMIT 1`,
+        [email],
+      );
+      const row = res.rows[0];
+      if (!row) {
+        await verifyDummyPassword(password);
+        await client.query('SET LOCAL ROLE satortenet_app');
+        await client.query(
+          `INSERT INTO auth_rate_limits (product_id, action, ip_hash, email_hash)
+           VALUES ('painel', 'admin_login_fail', $1, $2)`,
+          [ipHash, emailHash],
+        );
+        await client.query('COMMIT');
+        return { kind: 'invalid' as const };
+      }
 
-    await client.query(
-      `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
-       VALUES ($1, 'painel', $2, $3)`,
-      [row.id, tokenHash, expiresAtIso],
-    );
-    await writeAudit(client, {
-      productId: 'painel',
-      actorId: row.id,
-      action: 'admin_login',
-      targetType: 'session',
-      outcome: 'allowed',
-    });
-    return {
-      userId: row.id,
-      email: row.email,
-      displayName: row.display_name,
-      role: row.role,
-    };
+      const valid = await verifyPassword(password, row.password_hash);
+      if (!valid) {
+        await client.query('SET LOCAL ROLE satortenet_app');
+        await client.query(
+          `INSERT INTO auth_rate_limits (product_id, action, ip_hash, email_hash)
+           VALUES ('painel', 'admin_login_fail', $1, $2)`,
+          [ipHash, emailHash],
+        );
+        await client.query('COMMIT');
+        return { kind: 'invalid' as const };
+      }
+
+      await client.query(
+        `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
+         VALUES ($1, 'painel', $2, $3)`,
+        [row.id, tokenHash, expiresAtIso],
+      );
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: row.id,
+        action: 'admin_login',
+        targetType: 'session',
+        outcome: 'allowed',
+      });
+      await client.query('COMMIT');
+      return {
+        kind: 'ok' as const,
+        admin: {
+          userId: row.id,
+          email: row.email,
+          displayName: row.display_name,
+          role: row.role,
+        },
+      };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
   });
 
-  if (!admin) {
+  if (outcome.kind === 'rate_limited') {
+    return jsonResponse(
+      { error: 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.' },
+      429,
+      { 'Retry-After': String(outcome.retryAfterSeconds) },
+    );
+  }
+  if (outcome.kind !== 'ok') {
     return jsonResponse({ error: 'Credenciais inválidas ou acesso não autorizado.' }, 401);
   }
 
-  return jsonResponse({ admin }, 200, {
+  return jsonResponse({ admin: outcome.admin }, 200, {
     'Set-Cookie': buildHostOnlySessionCookie(opaqueToken, SESSION_TTL_SECONDS),
   });
 }
@@ -1629,6 +1716,11 @@ export default {
     ctx.waitUntil(
       cleanupExpiredShares(env).then((summary) => {
         console.log(JSON.stringify({ event: 'cron_cleanup_shares_done', ...summary }));
+      }),
+    );
+    ctx.waitUntil(
+      cleanupAuthRateLimits(env).then((summary) => {
+        console.log(JSON.stringify({ event: 'cron_cleanup_auth_rl_done', ...summary }));
       }),
     );
   },

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Field } from '@7venbox/ui';
+import { Field, TurnstileWidget } from '@7venbox/ui';
 import { loginUser, registerUser } from '../lib/api.ts';
+
+const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
 export interface AuthFormAppProps {
   readonly mode: 'login' | 'register';
@@ -24,6 +26,8 @@ export function AuthFormApp({ mode }: AuthFormAppProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -46,15 +50,32 @@ export function AuthFormApp({ mode }: AuthFormAppProps) {
       );
       return;
     }
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setError('Conclua a verificação de segurança antes de continuar.');
+      return;
+    }
 
     setSubmitting(true);
     const result = isRegister
-      ? await registerUser({ displayName: trimmedName, email: trimmedEmail, password })
-      : await loginUser({ email: trimmedEmail, password });
+      ? await registerUser({
+          displayName: trimmedName,
+          email: trimmedEmail,
+          password,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        })
+      : await loginUser({
+          email: trimmedEmail,
+          password,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        });
     setSubmitting(false);
 
     if (!result.ok) {
       setError(result.error);
+      if (TURNSTILE_SITE_KEY) {
+        setTurnstileToken(null);
+        setTurnstileResetKey((prev) => prev + 1);
+      }
       return;
     }
 
@@ -105,6 +126,13 @@ export function AuthFormApp({ mode }: AuthFormAppProps) {
           {...(isRegister ? { hint: 'Use pelo menos 8 caracteres.' } : {})}
           onChange={(e) => setPassword(e.target.value)}
           required
+        />
+
+        <TurnstileWidget
+          siteKey={TURNSTILE_SITE_KEY}
+          action={isRegister ? 'register' : 'login'}
+          resetKey={turnstileResetKey}
+          onToken={setTurnstileToken}
         />
 
         {error && (

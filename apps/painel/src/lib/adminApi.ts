@@ -190,10 +190,14 @@ export function fetchAdminSession() {
   );
 }
 
-export function adminLogin(email: string, password: string) {
+export function adminLogin(email: string, password: string, turnstileToken?: string) {
   return callAdmin<{ admin: AdminUser }>('/api/v1/admin/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({
+      email,
+      password,
+      ...(turnstileToken ? { turnstileToken } : {}),
+    }),
   });
 }
 

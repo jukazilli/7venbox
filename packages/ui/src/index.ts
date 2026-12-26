@@ -23,6 +23,7 @@ export {
 export { Field, type FieldProps } from './Field.tsx';
 export { AllowedIcon, type AllowedIconName, type AllowedIconProps } from './icons.tsx';
 export { ResultSummary, type ResultFact, type ResultSummaryProps } from './ResultSummary.tsx';
+export { TurnstileWidget, type TurnstileWidgetProps } from './TurnstileWidget.tsx';
 export {
   WizardShell,
   type WizardShellProps,

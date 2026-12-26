@@ -19,6 +19,8 @@ export interface PainelEnv {
   readonly ACCESS_AUD?: string;
   readonly GITHUB_DISPATCH_TOKEN?: string;
   readonly GITHUB_REPO?: string;
+  readonly TURNSTILE_SECRET_KEY?: string;
+  readonly TURNSTILE_HOSTNAMES?: string;
 }
 
 export interface AuthenticatedAdmin {
