@@ -35,6 +35,15 @@ export interface AccountEntitlementItem {
   readonly revoked_reason: string | null;
 }
 
+export interface AccountDownloadItem {
+  readonly slug: string;
+  readonly title: string;
+  readonly description: string;
+  readonly product_id: string;
+  readonly granted_at: string;
+  readonly downloadUrl: string;
+}
+
 export type ApiResult<T> =
   | { readonly ok: true; readonly status: number; readonly data: T }
   | {
@@ -180,6 +189,10 @@ export function fetchEntitlements() {
   return requestJson<{ entitlements: readonly AccountEntitlementItem[] }>(
     '/api/v1/account/entitlements',
   );
+}
+
+export function fetchDownloads() {
+  return requestJson<{ downloads: readonly AccountDownloadItem[] }>('/api/v1/account/downloads');
 }
 
 export function grantIntegration(sourceProduct: string, targetProduct: string) {

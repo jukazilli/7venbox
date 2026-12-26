@@ -48,6 +48,7 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
       '010',
       '011',
       '012',
+      '013',
     ]);
 
     for (const migration of migrations) {

@@ -18,6 +18,12 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
   },
+  "r2_buckets": [
+    {
+      "binding": "DOWNLOADS_BUCKET",
+      "bucket_name": "satortenet-downloads-test"
+    }
+  ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
@@ -34,6 +40,12 @@
       "name": "satortenet-account",
       "workers_dev": false,
       "routes": [{ "pattern": "account.satortenet.com", "custom_domain": true }],
+      "r2_buckets": [
+        {
+          "binding": "DOWNLOADS_BUCKET",
+          "bucket_name": "satortenet-downloads-prod"
+        }
+      ],
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE",

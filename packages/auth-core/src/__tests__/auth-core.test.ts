@@ -15,6 +15,7 @@ import {
   buildPurchaseWelcomeEmailContent,
   canConsumeInvite,
   canPerformOrgAction,
+  computeEntitlementExpiryIso,
   constantTimeEqual,
   createPkcePair,
   evaluateAuthRateLimit,
@@ -28,6 +29,8 @@ import {
   hashRateLimitKey,
   isWeakPassword,
   mapKiwifyEventToEntitlementAction,
+  parseKiwifyProductMap,
+  resolveKiwifyOffer,
   parseAllowedOrigins,
   parseKiwifyWebhookPayload,
   parseTurnstileHostnames,
@@ -603,5 +606,74 @@ describe('Central PRODUCT_REGISTRY propagation', () => {
     expect(sql).toContain('editorial_articles');
     expect(sql).toContain('media_assets');
     expect(sql).toContain('editorial_audit_logs');
+  });
+});
+
+describe('Kiwify multi-offer map and 365-day annual expiry', () => {
+  it('parses valid app and digital_pdf mappings while ignoring malformed entries', () => {
+    const map = parseKiwifyProductMap(
+      JSON.stringify({
+        prod_app: { kind: 'app', productId: 'myfitpenpal', durationDays: 365 },
+        prod_lifetime: { kind: 'app', productId: 'myfitpenpal', durationDays: null },
+        prod_pdf: {
+          kind: 'digital_pdf',
+          productId: 'myfitpenpal',
+          digitalSlug: '10-cafes-da-manha',
+        },
+        bad_slug: { kind: 'digital_pdf', productId: 'myfitpenpal', digitalSlug: '../bad' },
+        bad_kind: { kind: 'unknown', productId: 'myfitpenpal' },
+      }),
+    );
+
+    expect(Object.keys(map)).toEqual(['prod_app', 'prod_lifetime', 'prod_pdf']);
+    expect(resolveKiwifyOffer('prod_app', map)).toEqual({
+      kind: 'app',
+      productId: 'myfitpenpal',
+      durationDays: 365,
+    });
+    expect(resolveKiwifyOffer('prod_pdf', map)).toEqual({
+      kind: 'digital_pdf',
+      productId: 'myfitpenpal',
+      digitalSlug: '10-cafes-da-manha',
+    });
+    expect(resolveKiwifyOffer('unmapped', map)).toBeNull();
+    // Single-product fallback defaults to 365-day MyFitPenPal access
+    expect(resolveKiwifyOffer('any', {}, '')).toEqual({
+      kind: 'app',
+      productId: 'myfitpenpal',
+      durationDays: 365,
+    });
+  });
+
+  it('computes 365-day expiry from now or extends remaining active license fairly', () => {
+    const nowIso = '2026-12-26T00:00:00.000Z';
+    expect(
+      computeEntitlementExpiryIso({
+        nowIso,
+        webhookExpiresAtIso: null,
+        existingExpiresAtIso: null,
+        durationDays: 365,
+      }),
+    ).toBe('2027-12-26T00:00:00.000Z');
+
+    // Existing license still active until 2027-06-01 extends by 365 days from that date
+    expect(
+      computeEntitlementExpiryIso({
+        nowIso,
+        webhookExpiresAtIso: null,
+        existingExpiresAtIso: '2027-06-01T00:00:00.000Z',
+        durationDays: 365,
+      }),
+    ).toBe('2028-05-31T00:00:00.000Z');
+
+    // Explicit webhook date wins
+    expect(
+      computeEntitlementExpiryIso({
+        nowIso,
+        webhookExpiresAtIso: '2028-01-15T12:00:00.000Z',
+        existingExpiresAtIso: null,
+        durationDays: 365,
+      }),
+    ).toBe('2028-01-15T12:00:00.000Z');
   });
 });

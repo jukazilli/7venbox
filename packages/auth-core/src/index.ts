@@ -7,12 +7,16 @@ export {
 } from './authorization.ts';
 export {
   buildPurchaseWelcomeEmailContent,
+  computeEntitlementExpiryIso,
   mapKiwifyEventToEntitlementAction,
+  parseKiwifyProductMap,
   parseKiwifyWebhookPayload,
+  resolveKiwifyOffer,
   verifyKiwifySignature,
   type AppEntitlementStatus,
   type KiwifyEntitlementAction,
   type KiwifyEventDecision,
+  type KiwifyOfferMapping,
   type KiwifyWebhookPayload,
   type WelcomeEmailContent,
 } from './kiwify.ts';

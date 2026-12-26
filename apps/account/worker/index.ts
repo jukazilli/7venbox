@@ -7,6 +7,7 @@ import {
   buildHostOnlySessionCookie,
   buildOtpEmailContent,
   buildPurchaseWelcomeEmailContent,
+  computeEntitlementExpiryIso,
   constantTimeEqual,
   evaluateAuthRateLimit,
   evaluateOtpSendRateLimit,
@@ -21,9 +22,11 @@ import {
   isWeakPassword,
   mapKiwifyEventToEntitlementAction,
   parseAllowedOrigins,
+  parseKiwifyProductMap,
   parseKiwifyWebhookPayload,
   parseTurnstileHostnames,
   readCookieValue,
+  resolveKiwifyOffer,
   sendResendEmail,
   validateCsrfOrigin,
   verifyDummyPassword,
@@ -39,6 +42,7 @@ import {
 export interface AccountEnv {
   readonly ASSETS: Fetcher;
   readonly HYPERDRIVE: Hyperdrive;
+  readonly DOWNLOADS_BUCKET?: R2Bucket;
   readonly PRODUCT_ID: ProductId;
   readonly ALLOWED_ORIGINS: string;
   readonly RESEND_FROM?: string;
@@ -47,6 +51,7 @@ export interface AccountEnv {
   readonly TURNSTILE_HOSTNAMES?: string;
   readonly KIWIFY_WEBHOOK_SECRET?: string;
   readonly KIWIFY_MYFITPENPAL_PRODUCT_IDS?: string;
+  readonly KIWIFY_PRODUCT_MAP?: string;
   readonly MYFITPENPAL_URL?: string;
 }
 
@@ -402,6 +407,7 @@ async function verifyStoredOtp(
 
 async function handleHealth(env: AccountEnv): Promise<Response> {
   const kiwifyWebhookConfigured = Boolean(env.KIWIFY_WEBHOOK_SECRET?.trim());
+  const downloadsBucketBound = Boolean(env.DOWNLOADS_BUCKET);
   try {
     const ok = await withDbClient(env, async (client) => {
       const res = await client.query<{ ok: number }>('SELECT 1 AS ok');
@@ -413,6 +419,7 @@ async function handleHealth(env: AccountEnv): Promise<Response> {
       db: ok ? 'connected' : 'error',
       resendConfigured: Boolean(env.RESEND_API_KEY?.trim()),
       kiwifyWebhookConfigured,
+      downloadsBucketBound,
       timestamp: new Date().toISOString(),
     });
   } catch {
@@ -423,6 +430,7 @@ async function handleHealth(env: AccountEnv): Promise<Response> {
         db: 'unavailable',
         resendConfigured: Boolean(env.RESEND_API_KEY?.trim()),
         kiwifyWebhookConfigured,
+        downloadsBucketBound,
       },
       503,
     );
@@ -1477,18 +1485,20 @@ async function handleKiwifyWebhook(request: Request, env: AccountEnv, url: URL):
     return jsonResponse({ error: 'E-mail do comprador ausente no payload.' }, 400);
   }
 
-  const productAllowlist = (env.KIWIFY_MYFITPENPAL_PRODUCT_IDS ?? '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item) => item !== '');
-  const productAllowed =
-    productAllowlist.length === 0 ||
-    (parsed.kiwifyProductId !== null && productAllowlist.includes(parsed.kiwifyProductId));
+  const productMap = parseKiwifyProductMap(env.KIWIFY_PRODUCT_MAP);
+  const resolvedOffer = resolveKiwifyOffer(
+    parsed.kiwifyProductId,
+    productMap,
+    env.KIWIFY_MYFITPENPAL_PRODUCT_IDS,
+  );
+  const productAllowed = resolvedOffer !== null;
 
   let welcomeEmailTask: {
     readonly email: string;
     readonly displayName: string;
     readonly isNewAccount: boolean;
+    readonly productName: string;
+    readonly isDigitalPdf: boolean;
   } | null = null;
 
   const outcome = await withDbClient(env, async (client) => {
@@ -1516,7 +1526,7 @@ async function handleKiwifyWebhook(request: Request, env: AccountEnv, url: URL):
         return { kind: 'duplicate' as const };
       }
 
-      if (decision.action === 'ignore' || !productAllowed) {
+      if (decision.action === 'ignore' || !productAllowed || !resolvedOffer) {
         await client.query(`UPDATE webhook_events SET outcome = 'ignored' WHERE id = $1`, [
           webhookEventId,
         ]);
@@ -1563,11 +1573,66 @@ async function handleKiwifyWebhook(request: Request, env: AccountEnv, url: URL):
           isNewAccount = true;
         }
 
+        await client.query('SET LOCAL ROLE satortenet_app');
+        await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [userId]);
+
+        if (resolvedOffer.kind === 'digital_pdf') {
+          const dpRes = await client.query<{ id: string; title: string }>(
+            `SELECT id, title FROM digital_products WHERE slug = $1 LIMIT 1`,
+            [resolvedOffer.digitalSlug],
+          );
+          const digitalProduct = dpRes.rows[0];
+          if (!digitalProduct) {
+            await client.query(`UPDATE webhook_events SET outcome = 'ignored' WHERE id = $1`, [
+              webhookEventId,
+            ]);
+            await client.query('COMMIT');
+            return { kind: 'ignored' as const };
+          }
+          await client.query(
+            `INSERT INTO user_digital_entitlements (
+               user_id, digital_product_id, provider, external_order_id,
+               status, granted_at, revoked_at, revoked_reason, metadata
+             ) VALUES ($1, $2, 'kiwify', $3, 'active', now(), NULL, NULL, $4::jsonb)
+             ON CONFLICT (user_id, digital_product_id) DO UPDATE SET
+               provider = 'kiwify',
+               external_order_id = COALESCE(EXCLUDED.external_order_id, user_digital_entitlements.external_order_id),
+               status = 'active',
+               revoked_at = NULL,
+               revoked_reason = NULL,
+               metadata = EXCLUDED.metadata,
+               updated_at = now()`,
+            [userId, digitalProduct.id, parsed.orderId || null, JSON.stringify(parsed.summary)],
+          );
+          await client.query('COMMIT');
+          welcomeEmailTask = {
+            email: parsed.customerEmail,
+            displayName,
+            isNewAccount,
+            productName: digitalProduct.title,
+            isDigitalPdf: true,
+          };
+          return { kind: 'granted' as const };
+        }
+
+        const existingEnt = await client.query<{ expires_at: Date | null }>(
+          `SELECT expires_at FROM user_app_entitlements WHERE user_id = $1 AND product_id = $2 LIMIT 1`,
+          [userId, resolvedOffer.productId],
+        );
+        const expiresAtIso = computeEntitlementExpiryIso({
+          nowIso: new Date().toISOString(),
+          webhookExpiresAtIso: parsed.accessExpiresAtIso,
+          existingExpiresAtIso: existingEnt.rows[0]?.expires_at
+            ? existingEnt.rows[0].expires_at.toISOString()
+            : null,
+          durationDays: resolvedOffer.durationDays,
+        });
+
         await client.query(
           `INSERT INTO user_app_entitlements (
              user_id, product_id, provider, external_order_id, external_subscription_id,
              status, granted_at, expires_at, revoked_at, revoked_reason, metadata
-           ) VALUES ($1, 'myfitpenpal', 'kiwify', $2, $3, 'active', now(), $4, NULL, NULL, $5::jsonb)
+           ) VALUES ($1, $2, 'kiwify', $3, $4, 'active', now(), $5::timestamptz, NULL, NULL, $6::jsonb)
            ON CONFLICT (user_id, product_id) DO UPDATE SET
              provider = 'kiwify',
              external_order_id = COALESCE(EXCLUDED.external_order_id, user_app_entitlements.external_order_id),
@@ -1580,9 +1645,10 @@ async function handleKiwifyWebhook(request: Request, env: AccountEnv, url: URL):
              updated_at = now()`,
           [
             userId,
+            resolvedOffer.productId,
             parsed.orderId || null,
             parsed.subscriptionId,
-            parsed.accessExpiresAtIso,
+            expiresAtIso,
             JSON.stringify(parsed.summary),
           ],
         );
@@ -1592,45 +1658,64 @@ async function handleKiwifyWebhook(request: Request, env: AccountEnv, url: URL):
           email: parsed.customerEmail,
           displayName,
           isNewAccount,
+          productName:
+            resolvedOffer.productId === 'myfitpenpal' ? 'MyFitPenPal' : resolvedOffer.productId,
+          isDigitalPdf: false,
         };
         return { kind: 'granted' as const };
       }
 
-      // Revoke / past_due flow: update license AND immediately revoke ONLY myfitpenpal sessions
+      // Revoke / past_due flow
       const targetUser = await client.query<{ id: string }>(
         `SELECT id FROM users WHERE lower(email) = $1 AND deleted_at IS NULL LIMIT 1`,
         [parsed.customerEmail],
       );
       const targetId = targetUser.rows[0]?.id;
       if (targetId && decision.nextStatus) {
-        await client.query(
-          `INSERT INTO user_app_entitlements (
-             user_id, product_id, provider, external_order_id, external_subscription_id,
-             status, revoked_at, revoked_reason, metadata
-           ) VALUES ($1, 'myfitpenpal', 'kiwify', $2, $3, $4, now(), $5, $6::jsonb)
-           ON CONFLICT (user_id, product_id) DO UPDATE SET
-             status = EXCLUDED.status,
-             revoked_at = now(),
-             revoked_reason = EXCLUDED.revoked_reason,
-             external_order_id = COALESCE(EXCLUDED.external_order_id, user_app_entitlements.external_order_id),
-             external_subscription_id = COALESCE(EXCLUDED.external_subscription_id, user_app_entitlements.external_subscription_id),
-             metadata = EXCLUDED.metadata,
-             updated_at = now()`,
-          [
-            targetId,
-            parsed.orderId || null,
-            parsed.subscriptionId,
-            decision.nextStatus,
-            parsed.eventType,
-            JSON.stringify(parsed.summary),
-          ],
-        );
-        await client.query(
-          `UPDATE product_sessions
-              SET revoked_at = now()
-            WHERE user_id = $1 AND product_id = 'myfitpenpal' AND revoked_at IS NULL`,
-          [targetId],
-        );
+        await client.query('SET LOCAL ROLE satortenet_app');
+        await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [targetId]);
+
+        if (resolvedOffer.kind === 'digital_pdf') {
+          await client.query(
+            `UPDATE user_digital_entitlements ude
+                SET status = 'revoked', revoked_at = now(), revoked_reason = $3, updated_at = now()
+               FROM digital_products dp
+              WHERE dp.id = ude.digital_product_id
+                AND ude.user_id = $1
+                AND dp.slug = $2`,
+            [targetId, resolvedOffer.digitalSlug, parsed.eventType],
+          );
+        } else {
+          await client.query(
+            `INSERT INTO user_app_entitlements (
+               user_id, product_id, provider, external_order_id, external_subscription_id,
+               status, revoked_at, revoked_reason, metadata
+             ) VALUES ($1, $2, 'kiwify', $3, $4, $5, now(), $6, $7::jsonb)
+             ON CONFLICT (user_id, product_id) DO UPDATE SET
+               status = EXCLUDED.status,
+               revoked_at = now(),
+               revoked_reason = EXCLUDED.revoked_reason,
+               external_order_id = COALESCE(EXCLUDED.external_order_id, user_app_entitlements.external_order_id),
+               external_subscription_id = COALESCE(EXCLUDED.external_subscription_id, user_app_entitlements.external_subscription_id),
+               metadata = EXCLUDED.metadata,
+               updated_at = now()`,
+            [
+              targetId,
+              resolvedOffer.productId,
+              parsed.orderId || null,
+              parsed.subscriptionId,
+              decision.nextStatus,
+              parsed.eventType,
+              JSON.stringify(parsed.summary),
+            ],
+          );
+          await client.query(
+            `UPDATE product_sessions
+                SET revoked_at = now()
+              WHERE user_id = $1 AND product_id = $2 AND revoked_at IS NULL`,
+            [targetId, resolvedOffer.productId],
+          );
+        }
       }
 
       await client.query('COMMIT');
@@ -1646,14 +1731,18 @@ async function handleKiwifyWebhook(request: Request, env: AccountEnv, url: URL):
       readonly email: string;
       readonly displayName: string;
       readonly isNewAccount: boolean;
+      readonly productName: string;
+      readonly isDigitalPdf: boolean;
     } = welcomeEmailTask;
     const content = buildPurchaseWelcomeEmailContent({
       displayName: task.displayName,
-      productName: 'MyFitPenPal',
+      productName: task.productName,
       email: task.email,
       isNewAccount: task.isNewAccount,
       accountUrl: 'https://account.satortenet.com',
-      appUrl: env.MYFITPENPAL_URL?.trim() || DEFAULT_MYFITPENPAL_URL,
+      appUrl: task.isDigitalPdf
+        ? 'https://account.satortenet.com/'
+        : env.MYFITPENPAL_URL?.trim() || DEFAULT_MYFITPENPAL_URL,
     });
     await sendResendEmail({
       apiKey: env.RESEND_API_KEY,
@@ -1668,6 +1757,114 @@ async function handleKiwifyWebhook(request: Request, env: AccountEnv, url: URL):
     duplicate: outcome.kind === 'duplicate',
     ignored: outcome.kind === 'ignored',
     action: outcome.kind,
+  });
+}
+
+async function handleListDownloads(request: Request, env: AccountEnv): Promise<Response> {
+  const result = await withDbClient(env, async (client) => {
+    const session = await getAuthenticatedSession(client, request, 'account');
+    if (!session) return null;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [session.userId]);
+      const res = await client.query<{
+        slug: string;
+        title: string;
+        description: string;
+        product_id: string;
+        granted_at: Date;
+      }>(
+        `SELECT dp.slug, dp.title, dp.description, dp.product_id, ude.granted_at
+           FROM user_digital_entitlements ude
+           JOIN digital_products dp ON dp.id = ude.digital_product_id
+          WHERE ude.status = 'active'
+            AND dp.status = 'published'
+          ORDER BY ude.granted_at DESC`,
+      );
+      await client.query('COMMIT');
+      return res.rows.map((row) => ({
+        slug: row.slug,
+        title: row.title,
+        description: row.description,
+        product_id: row.product_id,
+        granted_at: row.granted_at.toISOString(),
+        downloadUrl: `/api/v1/account/downloads/${encodeURIComponent(row.slug)}`,
+      }));
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+  if (!result) {
+    return jsonResponse({ error: 'Autenticação necessária.' }, 401);
+  }
+  return jsonResponse({ downloads: result });
+}
+
+async function handleDownloadFile(
+  request: Request,
+  env: AccountEnv,
+  slug: string,
+): Promise<Response> {
+  if (!env.DOWNLOADS_BUCKET) {
+    return jsonResponse({ error: 'Armazenamento de downloads indisponível.' }, 503);
+  }
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug)) {
+    return jsonResponse({ error: 'Identificador inválido.' }, 400);
+  }
+
+  const record = await withDbClient(env, async (client) => {
+    const session = await getAuthenticatedSession(client, request, 'account');
+    if (!session) return { status: 401 as const };
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [session.userId]);
+      const res = await client.query<{ r2_key: string; slug: string }>(
+        `SELECT dp.r2_key, dp.slug
+           FROM user_digital_entitlements ude
+           JOIN digital_products dp ON dp.id = ude.digital_product_id
+          WHERE dp.slug = $1
+            AND dp.status = 'published'
+            AND ude.status = 'active'
+          LIMIT 1`,
+        [cleanSlug],
+      );
+      await client.query('COMMIT');
+      if (!res.rows[0]) {
+        return { status: 403 as const };
+      }
+      return { status: 200 as const, r2Key: res.rows[0].r2_key, slug: res.rows[0].slug };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+
+  if (record.status === 401) {
+    return jsonResponse({ error: 'Autenticação necessária.' }, 401);
+  }
+  if (record.status === 403) {
+    return jsonResponse({ error: 'Você não possui acesso a este material.' }, 403);
+  }
+
+  const obj = await env.DOWNLOADS_BUCKET.get(record.r2Key);
+  if (!obj) {
+    return jsonResponse({ error: 'Arquivo não encontrado no servidor.' }, 404);
+  }
+  return new Response(obj.body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${record.slug}.pdf"`,
+      'Cache-Control': 'private, no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'X-Content-Type-Options': 'nosniff',
+    },
   });
 }
 
@@ -1987,6 +2184,13 @@ export default {
     }
     if (pathname === '/api/v1/account/entitlements' && method === 'GET') {
       return handleListEntitlements(request, env);
+    }
+    if (pathname === '/api/v1/account/downloads' && method === 'GET') {
+      return handleListDownloads(request, env);
+    }
+    const downloadMatch = /^\/api\/v1\/account\/downloads\/([a-z0-9-]+)$/.exec(pathname);
+    if (downloadMatch && method === 'GET') {
+      return handleDownloadFile(request, env, downloadMatch[1] ?? '');
     }
     if (pathname === '/api/v1/sso/authorize' && method === 'POST')
       return handleSsoAuthorize(request, env, url);

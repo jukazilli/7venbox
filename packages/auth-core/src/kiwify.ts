@@ -272,3 +272,130 @@ export function buildPurchaseWelcomeEmailContent(params: {
   const text = `Acesso liberado, ${params.displayName}!\n\n${textIntro}\n\nGerencie suas licenças em: ${params.accountUrl}`;
   return { subject, html, text };
 }
+
+export type KiwifyOfferMapping =
+  | {
+      readonly kind: 'app';
+      readonly productId: string;
+      readonly durationDays: number | null;
+    }
+  | {
+      readonly kind: 'digital_pdf';
+      readonly productId: string;
+      readonly digitalSlug: string;
+    };
+
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DEFAULT_ANNUAL_DAYS = 365;
+
+/**
+ * Safely parses `KIWIFY_PRODUCT_MAP` JSON mapping Kiwify `product_id` keys to
+ * Satortenet app licenses (with optional `durationDays`) or private PDF add-ons.
+ * Malformed entries are ignored so a typo never crashes webhook handling.
+ */
+export function parseKiwifyProductMap(
+  rawJson: string | undefined,
+): Readonly<Record<string, KiwifyOfferMapping>> {
+  if (!rawJson || !rawJson.trim()) {
+    return {};
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return {};
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return {};
+  }
+  const out: Record<string, KiwifyOfferMapping> = {};
+  for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+    const cleanKey = key.trim();
+    if (!cleanKey || typeof value !== 'object' || value === null || Array.isArray(value)) {
+      continue;
+    }
+    const obj = value as Record<string, unknown>;
+    const productId = typeof obj.productId === 'string' ? obj.productId.trim().toLowerCase() : '';
+    if (!productId) continue;
+    if (obj.kind === 'digital_pdf') {
+      const slug = typeof obj.digitalSlug === 'string' ? obj.digitalSlug.trim().toLowerCase() : '';
+      if (!slug || !SLUG_PATTERN.test(slug)) continue;
+      out[cleanKey] = { kind: 'digital_pdf', productId, digitalSlug: slug };
+      continue;
+    }
+    if (obj.kind === 'app') {
+      let durationDays: number | null = DEFAULT_ANNUAL_DAYS;
+      if (obj.durationDays === null) {
+        durationDays = null;
+      } else if (
+        typeof obj.durationDays === 'number' &&
+        Number.isInteger(obj.durationDays) &&
+        obj.durationDays >= 1 &&
+        obj.durationDays <= 3650
+      ) {
+        durationDays = obj.durationDays;
+      }
+      out[cleanKey] = { kind: 'app', productId, durationDays };
+    }
+  }
+  return out;
+}
+
+/**
+ * Resolves a Kiwify `product_id` into an app entitlement or PDF add-on.
+ * Preserves backward compatibility with `KIWIFY_MYFITPENPAL_PRODUCT_IDS` CSV
+ * and defaults single-product launches to a 365-day MyFitPenPal license.
+ */
+export function resolveKiwifyOffer(
+  kiwifyProductId: string | null,
+  map: Readonly<Record<string, KiwifyOfferMapping>>,
+  legacyMfpIdsCsv?: string,
+): KiwifyOfferMapping | null {
+  const cleanId = kiwifyProductId?.trim() ?? '';
+  if (cleanId && map[cleanId]) {
+    return map[cleanId];
+  }
+  const hasMap = Object.keys(map).length > 0;
+  const legacyIds = (legacyMfpIdsCsv ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+
+  if (legacyIds.length > 0) {
+    if (cleanId && legacyIds.includes(cleanId)) {
+      return { kind: 'app', productId: 'myfitpenpal', durationDays: DEFAULT_ANNUAL_DAYS };
+    }
+    return null;
+  }
+  if (!hasMap) {
+    return { kind: 'app', productId: 'myfitpenpal', durationDays: DEFAULT_ANNUAL_DAYS };
+  }
+  return null;
+}
+
+/**
+ * Computes the next entitlement expiration ISO timestamp.
+ * Prefers explicit webhook expiration if valid; otherwise extends from
+ * `MAX(existingExpiresAt, now)` by `durationDays` (default 365 days for annual access).
+ */
+export function computeEntitlementExpiryIso(params: {
+  readonly nowIso: string;
+  readonly webhookExpiresAtIso: string | null;
+  readonly existingExpiresAtIso: string | null;
+  readonly durationDays: number | null;
+}): string | null {
+  if (params.webhookExpiresAtIso) {
+    const ms = Date.parse(params.webhookExpiresAtIso);
+    if (!Number.isNaN(ms)) {
+      return new Date(ms).toISOString();
+    }
+  }
+  if (params.durationDays === null) {
+    return null;
+  }
+  const nowMs = Date.parse(params.nowIso);
+  const baseNowMs = Number.isNaN(nowMs) ? Date.now() : nowMs;
+  const existingMs = params.existingExpiresAtIso ? Date.parse(params.existingExpiresAtIso) : NaN;
+  const startMs = !Number.isNaN(existingMs) && existingMs > baseNowMs ? existingMs : baseNowMs;
+  return new Date(startMs + params.durationDays * 86_400_000).toISOString();
+}

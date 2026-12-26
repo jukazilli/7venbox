@@ -25,6 +25,10 @@
     {
       "binding": "MEDIA_BUCKET",
       "bucket_name": "satortenet-media-test"
+    },
+    {
+      "binding": "DOWNLOADS_BUCKET",
+      "bucket_name": "satortenet-downloads-test"
     }
   ],
   "hyperdrive": [
@@ -50,6 +54,10 @@
         {
           "binding": "MEDIA_BUCKET",
           "bucket_name": "satortenet-media-prod"
+        },
+        {
+          "binding": "DOWNLOADS_BUCKET",
+          "bucket_name": "satortenet-downloads-prod"
         }
       ],
       "hyperdrive": [

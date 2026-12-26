@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { PRODUCT_NAMES } from '@7venbox/auth-core';
 import { AllowedIcon, Field, type AllowedIconName } from '@7venbox/ui';
 import {
+  fetchDownloads,
   fetchEntitlements,
   fetchIntegrations,
   fetchSession,
@@ -11,6 +12,7 @@ import {
   logoutAllSessions,
   revokeIntegration,
   updateProfile,
+  type AccountDownloadItem,
   type AccountEntitlementItem,
   type AccountUser,
   type IntegrationCatalogItem,
@@ -80,6 +82,7 @@ export function AccountDashboardApp() {
   const [catalog, setCatalog] = useState<readonly IntegrationCatalogItem[]>([]);
   const [grants, setGrants] = useState<readonly IntegrationGrantItem[]>([]);
   const [entitlements, setEntitlements] = useState<readonly AccountEntitlementItem[]>([]);
+  const [downloads, setDownloads] = useState<readonly AccountDownloadItem[]>([]);
   const [ticIntegrationsOpen, setTicIntegrationsOpen] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -104,9 +107,16 @@ export function AccountDashboardApp() {
     }
     setUser(sessionRes.data.user);
     setDisplayName(sessionRes.data.user.displayName);
-    const [, entRes] = await Promise.all([refreshIntegrationsOnly(), fetchEntitlements()]);
+    const [, entRes, dlRes] = await Promise.all([
+      refreshIntegrationsOnly(),
+      fetchEntitlements(),
+      fetchDownloads(),
+    ]);
     if (entRes.ok) {
       setEntitlements(entRes.data.entitlements);
+    }
+    if (dlRes.ok) {
+      setDownloads(dlRes.data.downloads);
     }
     setLoading(false);
   }
@@ -763,6 +773,49 @@ export function AccountDashboardApp() {
                   </div>
                 </section>
               )}
+
+              <section className="acc-panel-card" aria-labelledby="sec-downloads-heading">
+                <div className="acc-panel-card__head">
+                  <span className="acc-icon-box acc-icon-box--muted">
+                    <AllowedIcon name="Download" size={20} />
+                  </span>
+                  <div>
+                    <h2 id="sec-downloads-heading" className="acc-h2">
+                      Materiais complementares (PDF)
+                    </h2>
+                    <p className="acc-sub">
+                      {downloads.length === 0
+                        ? 'Coleções opcionais em PDF adquiridas pela Kiwify aparecerão aqui para download seguro.'
+                        : 'Baixe suas coleções adquiridas diretamente pela sua conta autenticada.'}
+                    </p>
+                  </div>
+                </div>
+                {downloads.length > 0 && (
+                  <div className="acc-int-list">
+                    {downloads.map((dl) => (
+                      <div className="acc-int-row" key={dl.slug}>
+                        <div className="acc-int-row__left">
+                          <span className="acc-icon-box">
+                            <AllowedIcon name="FileText" size={18} />
+                          </span>
+                          <div className="acc-int-row__text">
+                            <strong>{dl.title}</strong>
+                            <span>
+                              {dl.description || PRODUCT_NAMES[dl.product_id] || dl.product_id}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="acc-int-row__control">
+                          <a className="acc-btn acc-btn--secondary" href={dl.downloadUrl}>
+                            <AllowedIcon name="Download" size={15} />
+                            <span>Baixar PDF</span>
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
           )}
 
