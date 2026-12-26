@@ -45,8 +45,12 @@ export type ApiResult<T> =
       readonly email?: string;
     };
 
+/**
+ * Auto-probe /api/v1/* by default in production, staging, dev and E2E.
+ * Only disable when PUBLIC_API_ENABLED is explicitly set to 'false'.
+ */
 export function isApiAutoProbeEnabled(): boolean {
-  return import.meta.env.PUBLIC_API_ENABLED === 'true';
+  return import.meta.env.PUBLIC_API_ENABLED !== 'false';
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {

@@ -11,11 +11,24 @@ export type ApiResult<T> =
   | { readonly ok: false; readonly status: number; readonly error: string };
 
 /**
- * Only auto-probe /api/v1/* on mount when running behind the Worker API.
- * Prevents spurious 404 console errors during static `astro preview` runs.
+ * Auto-probe /api/v1/* by default on real domains, Workers and wrangler dev (:8787).
+ * Skips auto-probe on static `astro preview` (127.0.0.1/localhost without :8787)
+ * unless PUBLIC_API_ENABLED is explicitly set to 'true'.
  */
 export function isApiAutoProbeEnabled(): boolean {
-  return import.meta.env.PUBLIC_API_ENABLED === 'true';
+  if (import.meta.env.PUBLIC_API_ENABLED === 'false') {
+    return false;
+  }
+  if (import.meta.env.PUBLIC_API_ENABLED === 'true') {
+    return true;
+  }
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if ((host === '127.0.0.1' || host === 'localhost') && window.location.port !== '8787') {
+      return false;
+    }
+  }
+  return true;
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
