@@ -179,6 +179,12 @@ export async function cleanupAuthRateLimits(env: PainelEnv): Promise<{ readonly 
     const res = await client.query(
       `DELETE FROM auth_rate_limits WHERE created_at <= now() - interval '25 hours'`,
     );
+    await client.query(
+      `DELETE FROM email_otp_tokens WHERE expires_at <= now() - interval '24 hours'`,
+    );
+    await client.query(
+      `DELETE FROM sso_authorization_codes WHERE expires_at <= now() - interval '24 hours'`,
+    );
     await client.query('COMMIT');
     return { deleted: res.rowCount ?? 0 };
   } catch (err) {

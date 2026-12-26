@@ -6,6 +6,24 @@ export {
   type InviteAcceptanceResult,
 } from './authorization.ts';
 export {
+  OTP_COOLDOWN_SECONDS,
+  OTP_MAX_ATTEMPTS,
+  OTP_MAX_PER_HOUR_EMAIL,
+  OTP_MAX_PER_HOUR_IP,
+  OTP_TTL_SECONDS,
+  buildOtpEmailContent,
+  evaluateOtpSendRateLimit,
+  generateNumericOtpCode,
+  hashOtpCode,
+  sendResendEmail,
+  type OtpEmailContent,
+  type OtpPurpose,
+  type OtpSendRateLimitCounts,
+  type OtpSendRateLimitResult,
+  type SendResendEmailParams,
+  type SendResendEmailResult,
+} from './otp.ts';
+export {
   AUTH_RATE_LIMITS,
   evaluateAuthRateLimit,
   extractClientIp,

@@ -1,0 +1,11 @@
+---
+import AccountLayout from '../layouts/AccountLayout.astro';
+import { AccountAuthApp } from '../components/AccountAuthApp.tsx';
+---
+
+<AccountLayout
+  title="Recuperar senha | satortenet account"
+  description="Redefina sua senha satortenet usando um código de verificação enviado por e-mail."
+>
+  <AccountAuthApp mode="forgot" client:load />
+</AccountLayout>

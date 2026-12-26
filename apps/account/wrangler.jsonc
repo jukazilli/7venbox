@@ -1,0 +1,51 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "account_id": "6ca2864905349d134e36feff229ca022",
+  "name": "satortenet-account-test",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "6ebfd459bf344eba8b77ab73f3b22018"
+    }
+  ],
+  "vars": {
+    "PRODUCT_ID": "account",
+    "RESEND_FROM": "Satortenet <nao-responda@satortenet.com>",
+    "ALLOWED_ORIGINS": "http://127.0.0.1:4326,http://localhost:4326,http://127.0.0.1:4327,http://localhost:4327"
+  },
+  "env": {
+    "production": {
+      "name": "satortenet-account",
+      "workers_dev": false,
+      "routes": [{ "pattern": "account.satortenet.com", "custom_domain": true }],
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE",
+          "id": "770da4f6bde24971a6214764edacb465"
+        }
+      ],
+      "vars": {
+        "PRODUCT_ID": "account",
+        "RESEND_FROM": "Satortenet <nao-responda@satortenet.com>",
+        "ALLOWED_ORIGINS": "https://account.satortenet.com",
+        "TURNSTILE_HOSTNAMES": "account.satortenet.com"
+      }
+    }
+  }
+}

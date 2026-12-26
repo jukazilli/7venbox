@@ -139,7 +139,13 @@ export function ActivitiesApp() {
       {!loading && user && (
         <>
           <p className="tic-premise" style={{ marginBottom: 'var(--space-6)' }}>
-            Sessão ativa como <strong>{user.displayName}</strong> ({user.email}).
+            Sessão ativa como <strong>{user.displayName}</strong> ({user.email}).{' '}
+            <a
+              className="tic-inline-link"
+              href={import.meta.env.PUBLIC_ACCOUNT_URL?.trim() || 'https://account.satortenet.com'}
+            >
+              Gerenciar perfil, apps e integrações
+            </a>
           </p>
 
           {activities.length === 0 ? (

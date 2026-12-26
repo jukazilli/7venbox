@@ -6,17 +6,22 @@ import {
   assertPersonalActivityOwner,
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
+  buildOtpEmailContent,
   canConsumeInvite,
   canPerformOrgAction,
   createPkcePair,
   evaluateAuthRateLimit,
+  evaluateOtpSendRateLimit,
   evaluateSessionState,
+  generateNumericOtpCode,
   generateOpaqueToken,
   hashOpaqueToken,
+  hashOtpCode,
   hashPassword,
   hashRateLimitKey,
   isWeakPassword,
   parseTurnstileHostnames,
+  sendResendEmail,
   validateCsrfOrigin,
   validateReturnTo,
   verifyDummyPassword,
@@ -365,5 +370,73 @@ describe('auth-core security, sessions, RBAC and Neon RLS DDL (ADR-002)', () => 
         })
       ).ok,
     ).toBe(false);
+  });
+
+  it('generates 6-digit OTPs, hashes by purpose/email, limits resends and calls Resend fail-closed', async () => {
+    const code = generateNumericOtpCode();
+    expect(code).toMatch(/^\d{6}$/);
+
+    const hVerify = await hashOtpCode('verify_email', 'User@Example.com', code);
+    const hReset = await hashOtpCode('reset_password', 'user@example.com', code);
+    const hOtherEmail = await hashOtpCode('verify_email', 'other@example.com', code);
+    expect(hVerify.length).toBeGreaterThanOrEqual(43);
+    expect(hVerify).not.toBe(hReset);
+    expect(hVerify).not.toBe(hOtherEmail);
+
+    expect(
+      evaluateOtpSendRateLimit({ recentCooldownEmail: 1, recentHourEmail: 1, recentHourIp: 1 }),
+    ).toEqual({ blocked: true, retryAfterSeconds: 60, reason: 'cooldown' });
+    expect(
+      evaluateOtpSendRateLimit({ recentCooldownEmail: 0, recentHourEmail: 3, recentHourIp: 3 }),
+    ).toEqual({ blocked: true, retryAfterSeconds: 3600, reason: 'email_hour' });
+    expect(
+      evaluateOtpSendRateLimit({ recentCooldownEmail: 0, recentHourEmail: 1, recentHourIp: 5 }),
+    ).toEqual({ blocked: true, retryAfterSeconds: 3600, reason: 'ip_hour' });
+    expect(
+      evaluateOtpSendRateLimit({ recentCooldownEmail: 0, recentHourEmail: 2, recentHourIp: 4 })
+        .blocked,
+    ).toBe(false);
+
+    const emailContent = buildOtpEmailContent({
+      purpose: 'reset_password',
+      code: '123456',
+      displayName: 'Juliano <script>',
+    });
+    expect(emailContent.subject).toContain('123456');
+    expect(emailContent.html).toContain('&lt;script&gt;');
+    expect(emailContent.html).not.toContain('<script>');
+    expect(emailContent.text).toContain('123456');
+
+    // Missing API key fails closed
+    expect(
+      (
+        await sendResendEmail({
+          apiKey: '',
+          from: 'Satortenet <nao-responda@satortenet.com>',
+          to: 'user@example.com',
+          ...emailContent,
+        })
+      ).ok,
+    ).toBe(false);
+
+    // Mock 200 success
+    const okSend = await sendResendEmail({
+      apiKey: 're_test_key',
+      from: 'Satortenet <nao-responda@satortenet.com>',
+      to: 'user@example.com',
+      ...emailContent,
+      fetchImpl: async () => new Response(JSON.stringify({ id: 'email_123' }), { status: 200 }),
+    });
+    expect(okSend).toEqual({ ok: true, status: 200, id: 'email_123' });
+
+    // Mock 500 failure
+    const errSend = await sendResendEmail({
+      apiKey: 're_test_key',
+      from: 'Satortenet <nao-responda@satortenet.com>',
+      to: 'user@example.com',
+      ...emailContent,
+      fetchImpl: async () => new Response('err', { status: 500 }),
+    });
+    expect(errSend.ok).toBe(false);
   });
 });

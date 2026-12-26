@@ -94,16 +94,16 @@ async function main(): Promise<void> {
       if (!userId) {
         const created = await client.query<{ id: string }>(
           `INSERT INTO users (email, email_verified, display_name)
-           VALUES ($1, false, $2)
+           VALUES ($1, true, $2)
            RETURNING id`,
           [email, displayName],
         );
         userId = created.rows[0]?.id;
       } else {
-        await client.query(`UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1`, [
-          userId,
-          displayName,
-        ]);
+        await client.query(
+          `UPDATE users SET display_name = $2, email_verified = true, updated_at = now() WHERE id = $1`,
+          [userId, displayName],
+        );
       }
 
       if (!userId) {

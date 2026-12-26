@@ -3,6 +3,7 @@ import { Field, TurnstileWidget } from '@7venbox/ui';
 import { loginUser, registerUser } from '../lib/api.ts';
 
 const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
+const ACCOUNT_URL = import.meta.env.PUBLIC_ACCOUNT_URL?.trim() || 'https://account.satortenet.com';
 
 export interface AuthFormAppProps {
   readonly mode: 'login' | 'register';
@@ -162,6 +163,11 @@ export function AuthFormApp({ mode }: AuthFormAppProps) {
           </p>
         ) : (
           <>
+            <p>
+              <a className="tic-inline-link" href={`${ACCOUNT_URL}/recuperar-senha`}>
+                Esqueci minha senha
+              </a>
+            </p>
             <p>
               Ainda não tem conta?{' '}
               <a className="tic-inline-link" href="/criar-conta">

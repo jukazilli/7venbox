@@ -1,4 +1,5 @@
-export type ProductId = 'hub' | 'tic' | 'festi' | 'linka' | 'painel';
+export type ProductId =
+  'hub' | 'account' | 'tic' | 'festi' | 'linka' | 'myfitpenpal' | 'recipme' | 'comchef' | 'painel';
 
 export type SessionState = 'authenticated' | 'anonymous' | 'expired' | 'revoked' | 'wrong_audience';
 

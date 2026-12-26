@@ -86,6 +86,16 @@ export function HubAccountApp({ ticUrl }: HubAccountAppProps) {
               <strong>{user.displayName}</strong>
             </p>
             <p className="hub-auth-sub">{user.email}</p>
+            <p style={{ marginTop: '0.5rem' }}>
+              <a
+                className="hub-inline-link"
+                href={
+                  import.meta.env.PUBLIC_ACCOUNT_URL?.trim() || 'https://account.satortenet.com'
+                }
+              >
+                Gerenciar perfil, apps e integrações
+              </a>
+            </p>
           </div>
 
           <div>

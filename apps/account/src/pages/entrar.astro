@@ -1,0 +1,11 @@
+---
+import AccountLayout from '../layouts/AccountLayout.astro';
+import { AccountAuthApp } from '../components/AccountAuthApp.tsx';
+---
+
+<AccountLayout
+  title="Entrar | satortenet account"
+  description="Entre na sua conta única satortenet."
+>
+  <AccountAuthApp mode="login" client:load />
+</AccountLayout>

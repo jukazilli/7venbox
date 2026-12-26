@@ -1,0 +1,11 @@
+---
+import AccountLayout from '../layouts/AccountLayout.astro';
+import { AccountAuthApp } from '../components/AccountAuthApp.tsx';
+---
+
+<AccountLayout
+  title="Criar conta | satortenet account"
+  description="Crie sua conta única satortenet com verificação por código no e-mail."
+>
+  <AccountAuthApp mode="register" client:load />
+</AccountLayout>
