@@ -56,7 +56,8 @@
         "PRODUCT_ID": "account",
         "RESEND_FROM": "Satortenet <nao-responda@satortenet.com>",
         "ALLOWED_ORIGINS": "https://account.satortenet.com",
-        "TURNSTILE_HOSTNAMES": "account.satortenet.com"
+        "TURNSTILE_HOSTNAMES": "account.satortenet.com",
+        "KIWIFY_PRODUCT_MAP": "{\"1abd3450-0177-11f2-a2d8-7b71613b4382\":{\"kind\":\"app\",\"productId\":\"myfitpenpal\",\"durationDays\":365}}"
       }
     }
   }
