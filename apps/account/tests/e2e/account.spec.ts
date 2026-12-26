@@ -115,10 +115,37 @@ test.describe('satortenet account (OTP, Forgot Password, Dashboard, WCAG 2.2 AA)
     }
   });
 
-  test('redirects authenticated user to dashboard and auto-completes SSO when params are present', async ({
+  test('redirects authenticated user to dashboard, renders mockup UI with initials & toggles integrations', async ({
     page,
   }) => {
     let ssoAuthorizeCalled = false;
+    let displayName = 'Ana Silva';
+    let grants: Array<{
+      id: string;
+      source_product: string;
+      target_product: string;
+      scopes: string[];
+      purpose: string;
+      granted_at: string;
+    }> = [];
+
+    const catalog = [
+      {
+        sourceProduct: 'tic',
+        targetProduct: 'festi',
+        scope: 'schedule-hours:read',
+        purpose: 'Enviar horas e prazos calculados',
+        available: true,
+      },
+      {
+        sourceProduct: 'recipme',
+        targetProduct: 'myfitpenpal',
+        scope: 'recipe-nutrition:read',
+        purpose: 'Enviar resumo nutricional de receitas',
+        available: false,
+      },
+    ];
+
     await page.route('**/api/v1/auth/session', async (route) => {
       await route.fulfill({
         status: 200,
@@ -129,18 +156,64 @@ test.describe('satortenet account (OTP, Forgot Password, Dashboard, WCAG 2.2 AA)
             id: 'u1',
             email: 'ana@exemplo.com',
             emailVerified: true,
-            displayName: 'Ana Silva',
+            displayName,
           },
         }),
       });
     });
-    await page.route('**/api/v1/account/integrations', async (route) => {
+
+    await page.route('**/api/v1/account/profile', async (route) => {
+      const body = route.request().postDataJSON() as { displayName: string };
+      displayName = body.displayName;
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ catalog: [], grants: [] }),
+        body: JSON.stringify({
+          user: {
+            id: 'u1',
+            email: 'ana@exemplo.com',
+            emailVerified: true,
+            displayName,
+          },
+        }),
       });
     });
+
+    await page.route('**/api/v1/account/integrations', async (route) => {
+      if (route.request().method() === 'POST') {
+        grants = [
+          {
+            id: 'g-1',
+            source_product: 'tic',
+            target_product: 'festi',
+            scopes: ['schedule-hours:read'],
+            purpose: 'Enviar horas e prazos calculados',
+            granted_at: '2026-12-26T15:00:00.000Z',
+          },
+        ];
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, id: 'g-1' }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ catalog, grants }),
+      });
+    });
+
+    await page.route('**/api/v1/account/integrations/g-1', async (route) => {
+      grants = [];
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true }),
+      });
+    });
+
     await page.route('**/api/v1/sso/authorize', async (route) => {
       ssoAuthorizeCalled = true;
       await route.fulfill({
@@ -150,10 +223,76 @@ test.describe('satortenet account (OTP, Forgot Password, Dashboard, WCAG 2.2 AA)
       });
     });
 
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/entrar');
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Olá, Ana Silva' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Visão Geral' })).toBeVisible();
+    await expect(page.locator('.acc-avatar')).toHaveText('AS');
+    await expect(page.getByText('E-mail verificado')).toBeVisible();
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
 
+    // 3 app cards visible
+    await expect(page.getByRole('heading', { name: 'Tic', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Portal satortenet' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'MyFitPenPal' })).toBeVisible();
+
+    // No em-dash in visible UI
+    const visibleText = await page.evaluate(() => document.body.innerText);
+    expect(visibleText).not.toContain('\u2014');
+    await expectNoA11yViolations(page);
+
+    // Toggle Tic integration switch on and off
+    const festiSwitch = page.getByRole('switch', { name: 'Integração Festi' });
+    await expect(festiSwitch).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('#tic-integrations-panel')).toContainText('Desativado');
+    await festiSwitch.click();
+    await expect(festiSwitch).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#tic-integrations-panel')).toContainText('Ativado');
+    await festiSwitch.click();
+    await expect(festiSwitch).toHaveAttribute('aria-checked', 'false');
+
+    // Capture desktop screenshot for visual verification
+    await page.screenshot({
+      path: 'test-results/account-dashboard-desktop.png',
+      fullPage: true,
+    });
+
+    // Navigate via "Editar perfil" -> Dados Pessoais & save name
+    await page.getByRole('button', { name: 'Editar perfil' }).click();
+    await expect(page.getByRole('heading', { name: 'Dados Pessoais' })).toBeVisible();
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    await expect(page.getByText('Não utilizamos fotos de perfil.')).toBeVisible();
+    await page.getByLabel('Nome de exibição').fill('Maria Souza');
+    await expect(page.locator('.acc-avatar--lg')).toHaveText('MS');
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByRole('status')).toContainText('Perfil atualizado.');
+    await expectNoA11yViolations(page);
+
+    // Navigate remaining sidebar sections
+    await page.getByRole('button', { name: 'Meus Aplicativos' }).click();
+    await expect(page.getByRole('heading', { name: 'Meus Aplicativos' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Integrações entre aplicativos' }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Segurança e Login' }).click();
+    await expect(page.getByRole('heading', { name: 'Segurança e Login' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sair de todos os dispositivos' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Assinaturas' }).click();
+    await expect(page.getByRole('heading', { name: 'Nenhuma licença paga ativa' })).toBeVisible();
+
+    // Responsive mobile overflow checks (360px, 320px) on dashboard
+    await page.getByRole('button', { name: 'Visão Geral' }).click();
+    for (const width of [360, 320]) {
+      await page.setViewportSize({ width, height: 780 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      );
+      expect(overflow, `Horizontal overflow at ${width}px`).toBe(false);
+    }
+
+    // SSO auto-completion when query params are present
     const challenge = 'c'.repeat(43);
     await page.goto(
       `/entrar?client_id=tic&redirect_uri=${encodeURIComponent('https://tic.satortenet.com/api/v1/auth/sso/callback')}&code_challenge=${challenge}&state=state_12345678`,

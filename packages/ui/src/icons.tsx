@@ -1,24 +1,39 @@
 import type { ComponentType } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   CalendarCheck,
+  CalendarClock,
   CalendarDays,
   CalendarRange,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Compass,
   Copy,
+  CreditCard,
   Download,
+  Dumbbell,
+  ExternalLink,
+  Home,
+  LayoutGrid,
   Lock,
+  LogOut,
+  Menu,
   Minus,
+  Pencil,
+  Plug,
   Plus,
   Search,
   Share2,
+  ShieldCheck,
   Trash2,
   Undo2,
   Unlock,
+  User,
   Users,
   X,
 } from 'lucide-react';
@@ -28,10 +43,13 @@ import {
  */
 export type AllowedIconName =
   | 'AlertTriangle'
+  | 'ArrowLeft'
   | 'CalendarCheck'
+  | 'CalendarClock'
   | 'CalendarDays'
   | 'CalendarRange'
   | 'Check'
+  | 'CheckCircle2'
   | 'X'
   | 'Plus'
   | 'Minus'
@@ -39,14 +57,26 @@ export type AllowedIconName =
   | 'ChevronLeft'
   | 'ChevronRight'
   | 'Clock'
+  | 'Compass'
   | 'Copy'
+  | 'CreditCard'
   | 'Download'
+  | 'Dumbbell'
+  | 'ExternalLink'
+  | 'Home'
+  | 'LayoutGrid'
   | 'Lock'
+  | 'LogOut'
+  | 'Menu'
+  | 'Pencil'
+  | 'Plug'
   | 'Search'
   | 'Share2'
+  | 'ShieldCheck'
   | 'Trash2'
   | 'Undo2'
   | 'Unlock'
+  | 'User'
   | 'Users';
 
 interface IconProps {
@@ -58,10 +88,13 @@ interface IconProps {
 
 const ICON_MAP: Record<AllowedIconName, ComponentType<IconProps>> = {
   AlertTriangle,
+  ArrowLeft,
   CalendarCheck,
+  CalendarClock,
   CalendarDays,
   CalendarRange,
   Check,
+  CheckCircle2,
   X,
   Plus,
   Minus,
@@ -69,14 +102,26 @@ const ICON_MAP: Record<AllowedIconName, ComponentType<IconProps>> = {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Compass,
   Copy,
+  CreditCard,
   Download,
+  Dumbbell,
+  ExternalLink,
+  Home,
+  LayoutGrid,
   Lock,
+  LogOut,
+  Menu,
+  Pencil,
+  Plug,
   Search,
   Share2,
+  ShieldCheck,
   Trash2,
   Undo2,
   Unlock,
+  User,
   Users,
 };
 
