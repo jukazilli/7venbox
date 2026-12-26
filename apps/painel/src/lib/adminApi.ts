@@ -138,6 +138,11 @@ export interface ArticleRevision {
   readonly cover_media_slug: string | null;
   readonly cover_alt: string;
   readonly cover_rights: string;
+  readonly focus_keyword?: string;
+  readonly secondary_keywords?: readonly string[];
+  readonly faq_items?: readonly { readonly question: string; readonly answer: string }[];
+  readonly ad_policy?: 'adsense_standard' | 'house_cta_only' | 'no_ads';
+  readonly reading_time_minutes?: number;
   readonly content_sha256: string;
   readonly approved_at: string | null;
   readonly created_at: string;
@@ -165,6 +170,18 @@ export interface ArticleDetail {
   };
   readonly revisions: readonly ArticleRevision[];
   readonly schedules: readonly ArticleSchedule[];
+  readonly seoDiagnostic?: {
+    readonly score: number;
+    readonly wordCount: number;
+    readonly readingTimeMinutes: number;
+    readonly checks: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly passed: boolean;
+      readonly detail: string;
+    }[];
+    readonly warnings: readonly string[];
+  } | null;
 }
 
 export interface MediaAssetItem {
@@ -324,6 +341,13 @@ export function approveArticle(articleId: string, checklist: ReviewChecklist) {
   return callAdmin<{ ok: boolean; revisionId: string }>(
     `/api/v1/admin/articles/${encodeURIComponent(articleId)}/approve`,
     { method: 'POST', body: JSON.stringify({ checklist }) },
+  );
+}
+
+export function publishArticleNow(articleId: string) {
+  return callAdmin<{ ok: boolean; manifestId: string; slug: string; publishedAt: string }>(
+    `/api/v1/admin/articles/${encodeURIComponent(articleId)}/publish`,
+    { method: 'POST', body: JSON.stringify({}) },
   );
 }
 

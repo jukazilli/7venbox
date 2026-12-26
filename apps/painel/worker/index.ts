@@ -24,9 +24,14 @@ import {
   MCP_ALLOWED_SCOPES,
   assertCanScheduleRevision,
   computeContentSha256,
+  estimateReadingTimeMinutes,
+  evaluateArticleSeo,
   localDateTimeToUtcIso,
   normalizeSlug,
   parseMarkdownWithFrontmatter,
+  sanitizeAdPolicy,
+  sanitizeFaqItems,
+  sanitizeKeywords,
   validateReviewChecklist,
   type AdminRole,
   type EditorialProductId,
@@ -39,7 +44,12 @@ import {
   type AuthenticatedAdmin,
   type PainelEnv,
 } from './auth.ts';
-import { cleanupAuthRateLimits, cleanupExpiredShares, runScheduledPublisher } from './publisher.ts';
+import {
+  cleanupAuthRateLimits,
+  cleanupExpiredShares,
+  publishApprovedRevisionInTx,
+  runScheduledPublisher,
+} from './publisher.ts';
 
 const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 hours per SATORTENET.md
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -649,10 +659,29 @@ async function handleGetArticle(
         [articleId],
       );
       await client.query('COMMIT');
+      const currentRev = revRes.rows[0] as Record<string, unknown> | undefined;
+      const seoDiagnostic = currentRev
+        ? evaluateArticleSeo({
+            productId: String(article.product_id),
+            title: String(currentRev.title ?? ''),
+            slug: String(article.slug ?? ''),
+            seoDescription: String(currentRev.seo_description ?? ''),
+            focusKeyword: String(currentRev.focus_keyword ?? ''),
+            secondaryKeywords: sanitizeKeywords(currentRev.secondary_keywords),
+            markdownBody: String(currentRev.markdown_body ?? ''),
+            sources: Array.isArray(currentRev.sources)
+              ? (currentRev.sources as EditorialSource[])
+              : [],
+            faqItems: sanitizeFaqItems(currentRev.faq_items),
+            coverAlt: String(currentRev.cover_alt ?? ''),
+            adPolicy: sanitizeAdPolicy(currentRev.ad_policy),
+          })
+        : null;
       return jsonResponse({
         article,
         revisions: revRes.rows,
         schedules: schRes.rows,
+        seoDiagnostic,
       });
     } catch (err) {
       await client.query('ROLLBACK');
@@ -751,6 +780,12 @@ async function handleCreateArticle(request: Request, env: PainelEnv, url: URL): 
   }
 
   const contentSha256 = await computeContentSha256(`${title}\n${seoDescription}\n${markdownBody}`);
+  const focusKeyword =
+    typeof body.focusKeyword === 'string' ? body.focusKeyword.trim().slice(0, 120) : '';
+  const secondaryKeywords = sanitizeKeywords(body.secondaryKeywords);
+  const faqItems = sanitizeFaqItems(body.faqItems);
+  const adPolicy = sanitizeAdPolicy(body.adPolicy);
+  const readingTimeMinutes = estimateReadingTimeMinutes(markdownBody || 'Rascunho inicial.');
 
   return withDbClient(env, async (client) => {
     const auth = await requireAdmin(client, request, env, 'editor');
@@ -773,8 +808,9 @@ async function handleCreateArticle(request: Request, env: PainelEnv, url: URL): 
         `INSERT INTO editorial_revisions (
            article_id, revision_number, status, title, seo_description, excerpt, markdown_body,
            sources, author_name, ai_assisted, cover_media_slug, cover_alt, cover_rights,
+           focus_keyword, secondary_keywords, faq_items, ad_policy, reading_time_minutes,
            content_sha256, created_by
-         ) VALUES ($1, 1, 'draft', $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13)
+         ) VALUES ($1, 1, 'draft', $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13::jsonb, $14::jsonb, $15, $16, $17, $18)
          RETURNING id`,
         [
           articleId,
@@ -788,6 +824,11 @@ async function handleCreateArticle(request: Request, env: PainelEnv, url: URL): 
           coverMediaSlug,
           coverAlt,
           coverRights,
+          focusKeyword,
+          JSON.stringify(secondaryKeywords),
+          JSON.stringify(faqItems),
+          adPolicy,
+          readingTimeMinutes,
           contentSha256,
           auth.admin.userId,
         ],
@@ -854,6 +895,12 @@ async function handleSaveRevision(
       : 'Ilustração original produzida para a satortenet.';
   const aiAssisted = body.aiAssisted === true;
   const changeReason = typeof body.changeReason === 'string' ? body.changeReason.trim() : null;
+  const focusKeyword =
+    typeof body.focusKeyword === 'string' ? body.focusKeyword.trim().slice(0, 120) : '';
+  const secondaryKeywords = sanitizeKeywords(body.secondaryKeywords);
+  const faqItems = sanitizeFaqItems(body.faqItems);
+  const adPolicy = sanitizeAdPolicy(body.adPolicy);
+  const readingTimeMinutes = estimateReadingTimeMinutes(markdownBody);
 
   if (title.length < 5 || seoDescription.length < 10) {
     return jsonResponse({ error: 'Título ou descrição SEO muito curtos.' }, 400);
@@ -902,8 +949,10 @@ async function handleSaveRevision(
               SET title = $1, seo_description = $2, excerpt = $3, markdown_body = $4,
                   sources = $5::jsonb, author_name = $6, ai_assisted = $7,
                   cover_media_slug = $8, cover_alt = $9, cover_rights = $10,
-                  change_reason = $11, content_sha256 = $12
-            WHERE id = $13`,
+                  change_reason = $11, content_sha256 = $12,
+                  focus_keyword = $13, secondary_keywords = $14::jsonb,
+                  faq_items = $15::jsonb, ad_policy = $16, reading_time_minutes = $17
+            WHERE id = $18`,
           [
             title,
             seoDescription,
@@ -917,6 +966,11 @@ async function handleSaveRevision(
             coverRights,
             changeReason,
             contentSha256,
+            focusKeyword,
+            JSON.stringify(secondaryKeywords),
+            JSON.stringify(faqItems),
+            adPolicy,
+            readingTimeMinutes,
             currentRev.id,
           ],
         );
@@ -932,8 +986,9 @@ async function handleSaveRevision(
           `INSERT INTO editorial_revisions (
              article_id, revision_number, status, title, seo_description, excerpt, markdown_body,
              sources, author_name, ai_assisted, cover_media_slug, cover_alt, cover_rights,
-             change_reason, content_sha256, created_by
-           ) VALUES ($1, $2, 'draft', $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14, $15)
+             change_reason, content_sha256, focus_keyword, secondary_keywords, faq_items,
+             ad_policy, reading_time_minutes, created_by
+           ) VALUES ($1, $2, 'draft', $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20)
            RETURNING id`,
           [
             articleId,
@@ -950,6 +1005,11 @@ async function handleSaveRevision(
             coverRights,
             changeReason ?? 'Nova revisão após revisão/aprovação anterior',
             contentSha256,
+            focusKeyword,
+            JSON.stringify(secondaryKeywords),
+            JSON.stringify(faqItems),
+            adPolicy,
+            readingTimeMinutes,
             auth.admin.userId,
           ],
         );
@@ -1252,6 +1312,345 @@ async function handleScheduleArticle(
       });
       await client.query('COMMIT');
       return jsonResponse({ ok: true, scheduleId: schRes.rows[0]?.id, publishAtUtcIso }, 201);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handlePublishArticleNow(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  articleId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(articleId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const artRes = await client.query<{
+        id: string;
+        current_revision_id: string | null;
+      }>(`SELECT id, current_revision_id FROM editorial_articles WHERE id = $1 LIMIT 1`, [
+        articleId,
+      ]);
+      const article = artRes.rows[0];
+      if (!article || !article.current_revision_id) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Artigo ou revisão não encontrados.' }, 404);
+      }
+
+      const published = await publishApprovedRevisionInTx(client, {
+        articleId: article.id,
+        revisionId: article.current_revision_id,
+        actorType: 'human_admin',
+        actorId: auth.admin.userId,
+      });
+
+      await client.query(
+        `UPDATE editorial_schedules
+            SET status = 'canceled', last_error = 'Substituído por publicação imediata.'
+          WHERE article_id = $1 AND status = 'scheduled'`,
+        [article.id],
+      );
+
+      await client.query('COMMIT');
+      return jsonResponse({
+        ok: true,
+        manifestId: published.manifestId,
+        slug: published.slug,
+        publishedAt: published.publishedAtIso,
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      const msg = err instanceof Error ? err.message : 'Falha ao publicar revisão.';
+      if (msg.includes('Somente revisões aprovadas')) {
+        return jsonResponse({ error: msg }, 409);
+      }
+      throw err;
+    }
+  });
+}
+
+function publicJsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+interface PublicCoverMedia {
+  readonly coverAvif?: string;
+  readonly coverWebp?: string;
+  readonly cardAvif?: string;
+  readonly cardWebp?: string;
+}
+
+async function resolveCoverMediaMap(
+  client: Client,
+  productId: string,
+  slugs: readonly string[],
+): Promise<Map<string, PublicCoverMedia>> {
+  const unique = [...new Set(slugs.map((s) => s.trim()).filter((s) => s.length > 0))];
+  const map = new Map<string, PublicCoverMedia>();
+  if (unique.length === 0) return map;
+
+  const mediaRes = await client.query<{
+    slug: string;
+    variant: string;
+    format: string;
+    r2_key: string;
+  }>(
+    `SELECT slug, variant, format, r2_key
+       FROM media_assets
+      WHERE product_id = $1 AND slug = ANY($2::text[])`,
+    [productId, unique],
+  );
+
+  for (const row of mediaRes.rows) {
+    const urlPath = `/media/${row.r2_key}`;
+    const prev = map.get(row.slug) ?? {};
+    if (row.variant === 'cover-1600' && row.format === 'avif') {
+      map.set(row.slug, { ...prev, coverAvif: urlPath });
+    } else if (row.variant === 'cover-1600' && row.format === 'webp') {
+      map.set(row.slug, { ...prev, coverWebp: urlPath });
+    } else if (row.variant === 'card-800' && row.format === 'avif') {
+      map.set(row.slug, { ...prev, cardAvif: urlPath });
+    } else if (row.variant === 'card-800' && row.format === 'webp') {
+      map.set(row.slug, { ...prev, cardWebp: urlPath });
+    }
+  }
+  return map;
+}
+
+async function handlePublicMediaProxy(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+): Promise<Response> {
+  const encodedKey = url.pathname.slice('/api/v1/public/media/'.length);
+  let key = '';
+  try {
+    key = decodeURIComponent(encodedKey);
+  } catch {
+    return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+  }
+  if (!key || key.includes('..') || key.startsWith('/') || key.includes('\\')) {
+    return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+  }
+  const prefix = key.split('/')[0] ?? '';
+  if (!VALID_PRODUCTS.has(prefix)) {
+    return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+  }
+  const obj = await env.MEDIA_BUCKET.get(key);
+  if (!obj) {
+    return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+  }
+  return new Response(request.method === 'HEAD' ? null : obj.body, {
+    status: 200,
+    headers: {
+      'Content-Type': obj.httpMetadata?.contentType ?? 'application/octet-stream',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+async function handlePublicListArticles(
+  env: PainelEnv,
+  url: URL,
+  productIdRaw: string,
+): Promise<Response> {
+  const productId = productIdRaw.trim().toLowerCase();
+  if (!VALID_PRODUCTS.has(productId)) {
+    return publicJsonResponse({ error: 'Produto editorial inválido.' }, 400);
+  }
+  const category = (url.searchParams.get('category') ?? '').trim();
+  const limitParam = Number.parseInt(url.searchParams.get('limit') ?? '24', 10);
+  const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 60) : 24;
+
+  return withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{
+        id: string;
+        slug: string;
+        published_at: Date;
+        manifest_json: Record<string, unknown>;
+      }>(
+        `WITH latest AS (
+           SELECT DISTINCT ON (article_id)
+                  id, article_id, slug, published_at, manifest_json
+             FROM published_manifests
+            WHERE product_id = $1 AND rolled_back_at IS NULL
+            ORDER BY article_id, published_at DESC
+         )
+         SELECT id, slug, published_at, manifest_json
+           FROM latest
+          ORDER BY published_at DESC
+          LIMIT $2`,
+        [productId, limit * 2],
+      );
+      const coverSlugs = res.rows
+        .map((r) =>
+          typeof r.manifest_json?.coverMediaSlug === 'string' ? r.manifest_json.coverMediaSlug : '',
+        )
+        .filter((s) => s.length > 0);
+      const coverMap = await resolveCoverMediaMap(client, productId, coverSlugs);
+      await client.query('COMMIT');
+
+      const items = res.rows
+        .map((row) => {
+          const m = row.manifest_json ?? {};
+          const coverMediaSlug = typeof m.coverMediaSlug === 'string' ? m.coverMediaSlug : null;
+          return {
+            manifestId: row.id,
+            slug: row.slug,
+            title: String(m.title ?? ''),
+            category: String(m.category ?? 'Geral'),
+            seoDescription: String(m.seoDescription ?? ''),
+            excerpt: String(m.excerpt ?? m.seoDescription ?? ''),
+            authorName: String(m.authorName ?? 'Equipe Editorial'),
+            reviewerName: typeof m.reviewerName === 'string' ? m.reviewerName : null,
+            aiAssisted: Boolean(m.aiAssisted),
+            coverMediaSlug,
+            coverMedia: coverMediaSlug ? (coverMap.get(coverMediaSlug) ?? null) : null,
+            coverAlt: String(m.coverAlt ?? ''),
+            ctaHref: String(m.ctaHref ?? '/'),
+            ctaLabel: String(m.ctaLabel ?? 'Conhecer o app'),
+            adPolicy: String(m.adPolicy ?? 'adsense_standard'),
+            readingTimeMinutes: typeof m.readingTimeMinutes === 'number' ? m.readingTimeMinutes : 5,
+            publishedAt: row.published_at.toISOString(),
+          };
+        })
+        .filter((item) => !category || item.category.toLowerCase() === category.toLowerCase());
+
+      const categories = [
+        ...new Set(res.rows.map((r) => String(r.manifest_json?.category ?? 'Geral'))),
+      ].sort();
+
+      return publicJsonResponse({
+        productId,
+        categories,
+        articles: items.slice(0, limit),
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handlePublicGetArticle(
+  env: PainelEnv,
+  productIdRaw: string,
+  slugRaw: string,
+): Promise<Response> {
+  const productId = productIdRaw.trim().toLowerCase();
+  const slug = slugRaw.trim().toLowerCase();
+  if (!VALID_PRODUCTS.has(productId) || slug.length < 2) {
+    return publicJsonResponse({ error: 'Artigo inválido.' }, 400);
+  }
+
+  return withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{
+        id: string;
+        article_id: string;
+        slug: string;
+        published_at: Date;
+        manifest_json: Record<string, unknown>;
+      }>(
+        `SELECT id, article_id, slug, published_at, manifest_json
+           FROM published_manifests
+          WHERE product_id = $1 AND slug = $2 AND rolled_back_at IS NULL
+          ORDER BY published_at DESC
+          LIMIT 1`,
+        [productId, slug],
+      );
+      const row = res.rows[0];
+      if (!row) {
+        await client.query('COMMIT');
+        return publicJsonResponse({ error: 'Artigo não encontrado.' }, 404);
+      }
+
+      const relRes = await client.query<{
+        slug: string;
+        published_at: Date;
+        manifest_json: Record<string, unknown>;
+      }>(
+        `WITH latest AS (
+           SELECT DISTINCT ON (article_id)
+                  article_id, slug, published_at, manifest_json
+             FROM published_manifests
+            WHERE product_id = $1 AND rolled_back_at IS NULL AND article_id <> $2
+            ORDER BY article_id, published_at DESC
+         )
+         SELECT slug, published_at, manifest_json
+           FROM latest
+          ORDER BY published_at DESC
+          LIMIT 4`,
+        [productId, row.article_id],
+      );
+      const coverSlugs = [
+        typeof row.manifest_json?.coverMediaSlug === 'string'
+          ? row.manifest_json.coverMediaSlug
+          : '',
+        ...relRes.rows.map((r) =>
+          typeof r.manifest_json?.coverMediaSlug === 'string' ? r.manifest_json.coverMediaSlug : '',
+        ),
+      ].filter((s) => s.length > 0);
+      const coverMap = await resolveCoverMediaMap(client, productId, coverSlugs);
+      await client.query('COMMIT');
+
+      const mainCoverSlug =
+        typeof row.manifest_json?.coverMediaSlug === 'string'
+          ? row.manifest_json.coverMediaSlug
+          : null;
+
+      return publicJsonResponse({
+        manifestId: row.id,
+        productId,
+        slug: row.slug,
+        publishedAt: row.published_at.toISOString(),
+        article: row.manifest_json,
+        coverMedia: mainCoverSlug ? (coverMap.get(mainCoverSlug) ?? null) : null,
+        related: relRes.rows.map((r) => {
+          const relCoverSlug =
+            typeof r.manifest_json?.coverMediaSlug === 'string'
+              ? r.manifest_json.coverMediaSlug
+              : null;
+          return {
+            slug: r.slug,
+            title: String(r.manifest_json?.title ?? ''),
+            category: String(r.manifest_json?.category ?? 'Geral'),
+            seoDescription: String(r.manifest_json?.seoDescription ?? ''),
+            coverMediaSlug: relCoverSlug,
+            coverMedia: relCoverSlug ? (coverMap.get(relCoverSlug) ?? null) : null,
+            coverAlt: String(r.manifest_json?.coverAlt ?? ''),
+            readingTimeMinutes:
+              typeof r.manifest_json?.readingTimeMinutes === 'number'
+                ? r.manifest_json.readingTimeMinutes
+                : 5,
+            publishedAt: r.published_at.toISOString(),
+          };
+        }),
+      });
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
@@ -2257,6 +2656,23 @@ export default {
     const approveMatch = /^\/api\/v1\/admin\/articles\/([^/]+)\/approve$/.exec(pathname);
     if (approveMatch && method === 'POST') {
       return handleApproveArticle(request, env, url, approveMatch[1] ?? '');
+    }
+    const publishMatch = /^\/api\/v1\/admin\/articles\/([^/]+)\/publish$/.exec(pathname);
+    if (publishMatch && method === 'POST') {
+      return handlePublishArticleNow(request, env, url, publishMatch[1] ?? '');
+    }
+    const publicListMatch = /^\/api\/v1\/public\/editorial\/([^/]+)\/articles$/.exec(pathname);
+    if (publicListMatch && method === 'GET') {
+      return handlePublicListArticles(env, url, publicListMatch[1] ?? '');
+    }
+    const publicDetailMatch = /^\/api\/v1\/public\/editorial\/([^/]+)\/articles\/([^/]+)$/.exec(
+      pathname,
+    );
+    if (publicDetailMatch && method === 'GET') {
+      return handlePublicGetArticle(env, publicDetailMatch[1] ?? '', publicDetailMatch[2] ?? '');
+    }
+    if (pathname.startsWith('/api/v1/public/media/') && (method === 'GET' || method === 'HEAD')) {
+      return handlePublicMediaProxy(request, env, url);
     }
     const scheduleMatch = /^\/api\/v1\/admin\/articles\/([^/]+)\/schedule$/.exec(pathname);
     if (scheduleMatch && method === 'POST') {

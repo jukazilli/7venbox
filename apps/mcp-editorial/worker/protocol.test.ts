@@ -15,7 +15,7 @@ const READ_TOKEN: McpTokenContext = {
 };
 
 describe('mcp-editorial protocol & authorization', () => {
-  it('handles initialize and lists exactly 11 scoped tools without SQL/human-only tools', async () => {
+  it('handles initialize and lists exactly 12 scoped tools without SQL/human-only tools', async () => {
     const init = await dispatchMcpJsonRpc(
       { jsonrpc: '2.0', id: 1, method: 'initialize' },
       READ_TOKEN,
@@ -29,7 +29,8 @@ describe('mcp-editorial protocol & authorization', () => {
       {},
     );
     const tools = (list?.result as { tools: { name: string }[] }).tools;
-    expect(tools).toHaveLength(11);
+    expect(tools).toHaveLength(12);
+    expect(MCP_TOOLS.map((t) => t.name)).toContain('diagnosticar_seo_artigo');
     expect(MCP_TOOLS.map((t) => t.name)).not.toContain('execute_sql');
     expect(MCP_TOOLS.map((t) => t.name)).not.toContain('approve_revision');
   });
@@ -115,7 +116,7 @@ describe('mcp-editorial protocol & authorization', () => {
     expect(spy).toHaveBeenCalledOnce();
   });
 
-  it('generates Tuesday/Thursday 09:00 America/Sao_Paulo slots skipping occupied dates', () => {
+  it('generates Tuesday/Thursday 09:00 and hourly America/Sao_Paulo slots', () => {
     const slots = suggestEditorialSlots(
       ['2026-12-29T12:00:00.000Z'],
       2,
@@ -125,5 +126,9 @@ describe('mcp-editorial protocol & authorization', () => {
     expect(slots[0]?.localDateTime).not.toBe('2026-12-29T09:00');
     expect(slots[0]?.publishAtUtcIso.endsWith('T12:00:00.000Z')).toBe(true);
     expect(slots[0]?.timeZone).toBe('America/Sao_Paulo');
+
+    const hourly = suggestEditorialSlots([], 3, '2026-12-26T20:15:00.000Z', 'hourly');
+    expect(hourly).toHaveLength(3);
+    expect(hourly[0]?.localDateTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:00$/);
   });
 });

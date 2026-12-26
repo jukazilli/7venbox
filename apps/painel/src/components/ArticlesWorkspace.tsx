@@ -16,6 +16,7 @@ import {
   createOrImportArticle,
   fetchArticleDetail,
   fetchArticles,
+  publishArticleNow,
   saveArticleRevision,
   scheduleArticle,
   submitArticleReview,
@@ -124,6 +125,11 @@ export function ArticlesWorkspace({ productId, productName, role }: ArticlesWork
   const [edSourceUrl, setEdSourceUrl] = useState('');
   const [edSourceDate, setEdSourceDate] = useState('2026-12-25');
   const [edAiAssisted, setEdAiAssisted] = useState(false);
+  const [edFocusKeyword, setEdFocusKeyword] = useState('');
+  const [edAdPolicy, setEdAdPolicy] = useState<'adsense_standard' | 'house_cta_only' | 'no_ads'>(
+    'adsense_standard',
+  );
+  const [edFaqRaw, setEdFaqRaw] = useState('');
   const [checklist, setChecklist] = useState<ReviewChecklist>(EMPTY_CHECKLIST);
   const [scheduleLocal, setScheduleLocal] = useState('2027-01-15T09:00');
 
@@ -167,6 +173,9 @@ export function ArticlesWorkspace({ productId, productName, role }: ArticlesWork
       setEdSourceLabel(firstSource?.label ?? '');
       setEdSourceUrl(firstSource?.url ?? '');
       setEdSourceDate(firstSource?.checkedAt ?? '2026-12-25');
+      setEdFocusKeyword(current.focus_keyword ?? '');
+      setEdAdPolicy(current.ad_policy ?? 'adsense_standard');
+      setEdFaqRaw((current.faq_items ?? []).map((f) => `${f.question} | ${f.answer}`).join('\n'));
       setChecklist(EMPTY_CHECKLIST);
     }
   }
@@ -258,6 +267,16 @@ export function ArticlesWorkspace({ productId, productName, role }: ArticlesWork
       edSourceLabel.trim() && edSourceUrl.trim()
         ? [{ label: edSourceLabel.trim(), url: edSourceUrl.trim(), checkedAt: edSourceDate.trim() }]
         : [];
+    const faqItems = edFaqRaw
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.includes('|'))
+      .map((line) => {
+        const [q, ...rest] = line.split('|');
+        return { question: (q ?? '').trim(), answer: rest.join('|').trim() };
+      })
+      .filter((f) => f.question.length >= 6 && f.answer.length >= 10);
+
     const res = await saveArticleRevision(detail.article.id, {
       title: edTitle,
       seoDescription: edSeoDesc,
@@ -268,6 +287,9 @@ export function ArticlesWorkspace({ productId, productName, role }: ArticlesWork
       coverAlt: edCoverAlt,
       coverRights: edCoverRights,
       aiAssisted: edAiAssisted,
+      focusKeyword: edFocusKeyword,
+      adPolicy: edAdPolicy,
+      faqItems,
     });
     if (!res.ok) {
       setError(res.error);
@@ -303,6 +325,18 @@ export function ArticlesWorkspace({ productId, productName, role }: ArticlesWork
       return;
     }
     setFeedback('Revisão aprovada e bloqueada como imutável.');
+    await reloadList(detail.article.id);
+  }
+
+  async function handlePublishNow(): Promise<void> {
+    if (!detail) return;
+    clearMessages();
+    const res = await publishArticleNow(detail.article.id);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setFeedback(`Artigo publicado em produção (/blog/${res.data.slug}).`);
     await reloadList(detail.article.id);
   }
 
@@ -437,6 +471,49 @@ export function ArticlesWorkspace({ productId, productName, role }: ArticlesWork
                 value={edMarkdown}
                 onChange={(e) => setEdMarkdown(e.target.value)}
               />
+            </div>
+
+            <div className="pn-block">
+              <h2 className="tic-h3">SEO e monetização (AdSense)</h2>
+              <div className="pn-grid-2">
+                <Field
+                  id="ed-focus-kw"
+                  label="Palavra-chave foco"
+                  value={edFocusKeyword}
+                  onChange={(e) => setEdFocusKeyword(e.target.value)}
+                />
+                <div className="tic-field">
+                  <label className="tic-field__label" htmlFor="ed-ad-policy">
+                    Política de anúncios
+                  </label>
+                  <select
+                    id="ed-ad-policy"
+                    className="tic-input"
+                    value={edAdPolicy}
+                    onChange={(e) =>
+                      setEdAdPolicy(
+                        e.target.value as 'adsense_standard' | 'house_cta_only' | 'no_ads',
+                      )
+                    }
+                  >
+                    <option value="adsense_standard">AdSense padrão (artigo elegível)</option>
+                    <option value="house_cta_only">Somente CTA interno (sem AdSense)</option>
+                    <option value="no_ads">Sem anúncios</option>
+                  </select>
+                </div>
+              </div>
+              <div className="tic-field">
+                <label className="tic-field__label" htmlFor="ed-faq">
+                  Perguntas frequentes (opcional: uma por linha, formato Pergunta | Resposta)
+                </label>
+                <textarea
+                  id="ed-faq"
+                  className="pn-textarea"
+                  style={{ minHeight: '96px' }}
+                  value={edFaqRaw}
+                  onChange={(e) => setEdFaqRaw(e.target.value)}
+                />
+              </div>
             </div>
 
             <div className="pn-block">
@@ -593,12 +670,39 @@ export function ArticlesWorkspace({ productId, productName, role }: ArticlesWork
               </div>
             )}
 
+            {detail.seoDiagnostic && (
+              <div className="pn-block">
+                <h2 className="tic-h3">
+                  Diagnóstico SEO: {detail.seoDiagnostic.score}/100 (
+                  {detail.seoDiagnostic.wordCount} palavras · ~
+                  {detail.seoDiagnostic.readingTimeMinutes} min)
+                </h2>
+                {detail.seoDiagnostic.warnings.length > 0 && (
+                  <div className="pn-error" role="alert">
+                    {detail.seoDiagnostic.warnings.map((w) => (
+                      <p key={w} style={{ margin: 0 }}>
+                        {w}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                <ul style={{ margin: 0, paddingLeft: 'var(--space-5)', fontSize: '0.88rem' }}>
+                  {detail.seoDiagnostic.checks.map((c) => (
+                    <li key={c.id}>
+                      <strong>{c.passed ? 'OK' : 'Pendente'}</strong> · {c.label}: {c.detail}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {currentRev.status === 'approved' && (
               <div className="pn-block">
                 <div>
-                  <h2 className="tic-h3">Agendar publicação (America/Sao_Paulo)</h2>
+                  <h2 className="tic-h3">Publicar ou agendar (America/Sao_Paulo)</h2>
                   <p className="tic-premise" style={{ marginTop: 'var(--space-1)' }}>
-                    Esta revisão é imutável. O cron roda a cada 15 minutos em UTC.
+                    Esta revisão é imutável. O cron publica automaticamente a cada 15 minutos direto
+                    no blog.
                   </p>
                 </div>
                 <Field
@@ -613,6 +717,13 @@ export function ArticlesWorkspace({ productId, productName, role }: ArticlesWork
                     <button
                       type="button"
                       className="tic-btn tic-btn--primary"
+                      onClick={() => void handlePublishNow()}
+                    >
+                      Publicar agora
+                    </button>
+                    <button
+                      type="button"
+                      className="tic-btn tic-btn--secondary"
                       onClick={() => void handleSchedule()}
                     >
                       Agendar publicação

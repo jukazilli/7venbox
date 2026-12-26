@@ -28,6 +28,28 @@ export type AdminRole = 'owner' | 'editor' | 'viewer';
 
 export type McpScope = 'editorial:read' | 'draft:write' | 'draft:submit' | 'schedule:write';
 
+export type AdPolicy = 'adsense_standard' | 'house_cta_only' | 'no_ads';
+
+export interface EditorialFaqItem {
+  readonly question: string;
+  readonly answer: string;
+}
+
+export interface SeoCheckItem {
+  readonly id: string;
+  readonly label: string;
+  readonly passed: boolean;
+  readonly detail: string;
+}
+
+export interface SeoDiagnosticResult {
+  readonly score: number;
+  readonly wordCount: number;
+  readonly readingTimeMinutes: number;
+  readonly checks: readonly SeoCheckItem[];
+  readonly warnings: readonly string[];
+}
+
 export interface EditorialSource {
   readonly label: string;
   readonly url: string;

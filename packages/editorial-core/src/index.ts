@@ -24,10 +24,22 @@ export {
   type ReviewValidationInput,
 } from './state-machine.ts';
 export {
+  ALLOWED_AD_POLICIES,
+  countMarkdownWords,
+  estimateReadingTimeMinutes,
+  evaluateArticleSeo,
+  sanitizeAdPolicy,
+  sanitizeFaqItems,
+  sanitizeKeywords,
+  type EvaluateArticleSeoInput,
+} from './seo.ts';
+export {
   EDITORIAL_PRODUCTS,
   EditorialError,
+  type AdPolicy,
   type AdminRole,
   type ArticleStatus,
+  type EditorialFaqItem,
   type EditorialProductId,
   type EditorialSource,
   type MarkdownFrontmatterImportResult,
@@ -36,4 +48,6 @@ export {
   type RevisionDiffLine,
   type RevisionStatus,
   type ScheduleStatus,
+  type SeoCheckItem,
+  type SeoDiagnosticResult,
 } from './types.ts';

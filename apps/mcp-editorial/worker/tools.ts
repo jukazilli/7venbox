@@ -4,11 +4,21 @@ import {
   EditorialError,
   assertCanScheduleRevision,
   computeContentSha256,
+  estimateReadingTimeMinutes,
+  evaluateArticleSeo,
   localDateTimeToUtcIso,
   normalizeSlug,
+  sanitizeAdPolicy,
+  sanitizeFaqItems,
+  sanitizeKeywords,
   type EditorialSource,
 } from '@7venbox/editorial-core';
-import { suggestEditorialSlots, type McpTokenContext, type McpToolExecutor } from './protocol.ts';
+import {
+  suggestEditorialSlots,
+  type EditorialCadence,
+  type McpTokenContext,
+  type McpToolExecutor,
+} from './protocol.ts';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -223,12 +233,40 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           typeof args.ctaLabel === 'string' && args.ctaLabel.trim()
             ? args.ctaLabel.trim()
             : 'Abrir ferramenta';
+        const excerpt =
+          typeof args.excerpt === 'string' && args.excerpt.trim()
+            ? args.excerpt.trim()
+            : seoDescription;
+        const focusKeyword =
+          typeof args.focusKeyword === 'string' ? args.focusKeyword.trim().slice(0, 120) : '';
+        const secondaryKeywords = sanitizeKeywords(args.secondaryKeywords);
+        const faqItems = sanitizeFaqItems(args.faqItems);
+        const adPolicy = sanitizeAdPolicy(args.adPolicy);
+        const coverMediaSlug =
+          typeof args.coverMediaSlug === 'string' && args.coverMediaSlug.trim()
+            ? args.coverMediaSlug.trim()
+            : null;
         const coverAlt = typeof args.coverAlt === 'string' ? args.coverAlt.trim() : '';
         const sources = parseSources(args.sources);
+        const readingTimeMinutes = estimateReadingTimeMinutes(markdownBody);
 
         if (title.length < 5 || slug.length < 3 || seoDescription.length < 10) {
           throw new EditorialError('INVALID_DRAFT', 'Título, slug ou descrição SEO inválidos.');
         }
+
+        const seoDiagnostic = evaluateArticleSeo({
+          productId,
+          title,
+          slug,
+          seoDescription,
+          focusKeyword,
+          secondaryKeywords,
+          markdownBody,
+          sources,
+          faqItems,
+          coverAlt,
+          adPolicy,
+        });
 
         const sha = await computeContentSha256(`${title}\n${seoDescription}\n${markdownBody}`);
         const artRes = await client.query<{ id: string }>(
@@ -241,19 +279,27 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
         const revRes = await client.query<{ id: string }>(
           `INSERT INTO editorial_revisions (
              article_id, revision_number, status, title, seo_description, excerpt, markdown_body,
-             sources, author_name, ai_assisted, cover_alt, cover_rights, content_sha256, created_by
-           ) VALUES ($1, 1, 'draft', $2, $3, $4, $5, $6::jsonb, $7, true, $8, $9, $10, $11)
+             sources, author_name, ai_assisted, cover_media_slug, cover_alt, cover_rights,
+             focus_keyword, secondary_keywords, faq_items, ad_policy, reading_time_minutes,
+             content_sha256, created_by
+           ) VALUES ($1, 1, 'draft', $2, $3, $4, $5, $6::jsonb, $7, true, $8, $9, $10, $11, $12::jsonb, $13::jsonb, $14, $15, $16, $17)
            RETURNING id`,
           [
             articleId,
             title,
             seoDescription,
-            seoDescription,
+            excerpt,
             markdownBody,
             JSON.stringify(sources),
             `Rascunho MCP (${token.clientName})`,
+            coverMediaSlug,
             coverAlt,
             'Pendente de revisão editorial',
+            focusKeyword,
+            JSON.stringify(secondaryKeywords),
+            JSON.stringify(faqItems),
+            adPolicy,
+            readingTimeMinutes,
             sha,
             `mcp:${token.clientName}`,
           ],
@@ -270,9 +316,9 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           targetType: 'article',
           targetId: articleId,
           outcome: 'allowed',
-          metadata: { slug },
+          metadata: { slug, seoScore: seoDiagnostic.score, adPolicy },
         });
-        return { articleId, revisionId, slug, status: 'draft' };
+        return { articleId, revisionId, slug, status: 'draft', seoDiagnostic };
       }),
 
     atualizar_rascunho: (args, token) =>
@@ -283,8 +329,8 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           throw new EditorialError('INVALID_ID', 'articleId inválido.');
         }
 
-        const artRes = await client.query<{ current_revision_id: string | null }>(
-          `SELECT current_revision_id FROM editorial_articles WHERE id = $1 AND product_id = $2`,
+        const artRes = await client.query<{ slug: string; current_revision_id: string | null }>(
+          `SELECT slug, current_revision_id FROM editorial_articles WHERE id = $1 AND product_id = $2`,
           [articleId, productId],
         );
         const article = artRes.rows[0];
@@ -297,9 +343,17 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           revision_number: number;
           status: string;
           cover_alt: string;
-        }>(`SELECT id, revision_number, status, cover_alt FROM editorial_revisions WHERE id = $1`, [
-          article.current_revision_id,
-        ]);
+          cover_media_slug: string | null;
+          focus_keyword: string;
+          secondary_keywords: unknown;
+          faq_items: unknown;
+          ad_policy: string;
+        }>(
+          `SELECT id, revision_number, status, cover_alt, cover_media_slug,
+                  focus_keyword, secondary_keywords, faq_items, ad_policy
+             FROM editorial_revisions WHERE id = $1`,
+          [article.current_revision_id],
+        );
         const current = revRes.rows[0];
         if (!current) {
           throw new EditorialError('NOT_FOUND', 'Revisão atual não encontrada.');
@@ -318,11 +372,48 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
         const title = typeof args.title === 'string' ? args.title.trim() : '';
         const seoDescription =
           typeof args.seoDescription === 'string' ? args.seoDescription.trim() : '';
+        const excerpt =
+          typeof args.excerpt === 'string' && args.excerpt.trim()
+            ? args.excerpt.trim()
+            : seoDescription;
         const markdownBody = typeof args.markdownBody === 'string' ? args.markdownBody.trim() : '';
         const coverAlt =
           typeof args.coverAlt === 'string' ? args.coverAlt.trim() : current.cover_alt;
+        const coverMediaSlug =
+          typeof args.coverMediaSlug === 'string' && args.coverMediaSlug.trim()
+            ? args.coverMediaSlug.trim()
+            : current.cover_media_slug;
+        const focusKeyword =
+          typeof args.focusKeyword === 'string'
+            ? args.focusKeyword.trim().slice(0, 120)
+            : current.focus_keyword;
+        const secondaryKeywords = Array.isArray(args.secondaryKeywords)
+          ? sanitizeKeywords(args.secondaryKeywords)
+          : sanitizeKeywords(current.secondary_keywords);
+        const faqItems = Array.isArray(args.faqItems)
+          ? sanitizeFaqItems(args.faqItems)
+          : sanitizeFaqItems(current.faq_items);
+        const adPolicy =
+          typeof args.adPolicy === 'string'
+            ? sanitizeAdPolicy(args.adPolicy)
+            : sanitizeAdPolicy(current.ad_policy);
         const sources = parseSources(args.sources);
+        const readingTimeMinutes = estimateReadingTimeMinutes(markdownBody);
         const sha = await computeContentSha256(`${title}\n${seoDescription}\n${markdownBody}`);
+
+        const seoDiagnostic = evaluateArticleSeo({
+          productId,
+          title,
+          slug: article.slug,
+          seoDescription,
+          focusKeyword,
+          secondaryKeywords,
+          markdownBody,
+          sources,
+          faqItems,
+          coverAlt,
+          adPolicy,
+        });
 
         let revisionId = current.id;
         let createdNew = false;
@@ -330,15 +421,24 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
         if (current.status === 'draft') {
           await client.query(
             `UPDATE editorial_revisions
-                SET title = $1, seo_description = $2, excerpt = $2, markdown_body = $3,
-                    sources = $4::jsonb, cover_alt = $5, content_sha256 = $6, ai_assisted = true
-              WHERE id = $7`,
+                SET title = $1, seo_description = $2, excerpt = $3, markdown_body = $4,
+                    sources = $5::jsonb, cover_media_slug = $6, cover_alt = $7,
+                    focus_keyword = $8, secondary_keywords = $9::jsonb, faq_items = $10::jsonb,
+                    ad_policy = $11, reading_time_minutes = $12, content_sha256 = $13, ai_assisted = true
+              WHERE id = $14`,
             [
               title,
               seoDescription,
+              excerpt,
               markdownBody,
               JSON.stringify(sources),
+              coverMediaSlug,
               coverAlt,
+              focusKeyword,
+              JSON.stringify(secondaryKeywords),
+              JSON.stringify(faqItems),
+              adPolicy,
+              readingTimeMinutes,
               sha,
               current.id,
             ],
@@ -352,19 +452,27 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           const ins = await client.query<{ id: string }>(
             `INSERT INTO editorial_revisions (
                article_id, revision_number, status, title, seo_description, excerpt, markdown_body,
-               sources, author_name, ai_assisted, cover_alt, cover_rights, change_reason,
-               content_sha256, created_by
-             ) VALUES ($1, $2, 'draft', $3, $4, $4, $5, $6::jsonb, $7, true, $8, 'Pendente', 'Atualização via MCP', $9, $10)
+               sources, author_name, ai_assisted, cover_media_slug, cover_alt, cover_rights,
+               focus_keyword, secondary_keywords, faq_items, ad_policy, reading_time_minutes,
+               change_reason, content_sha256, created_by
+             ) VALUES ($1, $2, 'draft', $3, $4, $5, $6, $7::jsonb, $8, true, $9, $10, 'Pendente', $11, $12::jsonb, $13::jsonb, $14, $15, 'Atualização via MCP', $16, $17)
              RETURNING id`,
             [
               articleId,
               maxRes.rows[0]?.next_num ?? 1,
               title,
               seoDescription,
+              excerpt,
               markdownBody,
               JSON.stringify(sources),
               `Rascunho MCP (${token.clientName})`,
+              coverMediaSlug,
               coverAlt,
+              focusKeyword,
+              JSON.stringify(secondaryKeywords),
+              JSON.stringify(faqItems),
+              adPolicy,
+              readingTimeMinutes,
               sha,
               `mcp:${token.clientName}`,
             ],
@@ -389,9 +497,9 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           targetType: 'revision',
           targetId: revisionId,
           outcome: 'allowed',
-          metadata: { createdNew },
+          metadata: { createdNew, seoScore: seoDiagnostic.score },
         });
-        return { articleId, revisionId, createdNew, status: 'draft' };
+        return { articleId, revisionId, createdNew, status: 'draft', seoDiagnostic };
       }),
 
     solicitar_revisao: (args, token) =>
@@ -433,10 +541,104 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
         return { articleId, revisionId: article.current_revision_id, status: 'review' };
       }),
 
+    diagnosticar_seo_artigo: (args, token) =>
+      withAppTx(client, async () => {
+        const productId = String(args.productId ?? 'tic');
+        const slug = typeof args.slug === 'string' ? args.slug.trim() : '';
+        const articleId = typeof args.articleId === 'string' ? args.articleId.trim() : '';
+
+        if (!slug && !UUID_PATTERN.test(articleId)) {
+          throw new EditorialError('INVALID_QUERY', 'Informe slug ou articleId válido.');
+        }
+
+        const artRes = slug
+          ? await client.query<{ id: string; slug: string; current_revision_id: string | null }>(
+              `SELECT id, slug, current_revision_id FROM editorial_articles WHERE product_id = $1 AND slug = $2 LIMIT 1`,
+              [productId, slug],
+            )
+          : await client.query<{ id: string; slug: string; current_revision_id: string | null }>(
+              `SELECT id, slug, current_revision_id FROM editorial_articles WHERE product_id = $1 AND id = $2 LIMIT 1`,
+              [productId, articleId],
+            );
+        const article = artRes.rows[0];
+        if (!article || !article.current_revision_id) {
+          throw new EditorialError('NOT_FOUND', 'Artigo não encontrado.');
+        }
+
+        const revRes = await client.query<{
+          title: string;
+          seo_description: string;
+          markdown_body: string;
+          sources: unknown;
+          cover_alt: string;
+          focus_keyword: string;
+          secondary_keywords: unknown;
+          faq_items: unknown;
+          ad_policy: string;
+        }>(
+          `SELECT title, seo_description, markdown_body, sources, cover_alt,
+                  focus_keyword, secondary_keywords, faq_items, ad_policy
+             FROM editorial_revisions WHERE id = $1`,
+          [article.current_revision_id],
+        );
+        const rev = revRes.rows[0];
+        if (!rev) {
+          throw new EditorialError('NOT_FOUND', 'Revisão não encontrada.');
+        }
+
+        const seoDiagnostic = evaluateArticleSeo({
+          productId,
+          title: rev.title,
+          slug: article.slug,
+          seoDescription: rev.seo_description,
+          focusKeyword: rev.focus_keyword,
+          secondaryKeywords: sanitizeKeywords(rev.secondary_keywords),
+          markdownBody: rev.markdown_body,
+          sources: Array.isArray(rev.sources) ? (rev.sources as EditorialSource[]) : [],
+          faqItems: sanitizeFaqItems(rev.faq_items),
+          coverAlt: rev.cover_alt,
+          adPolicy: sanitizeAdPolicy(rev.ad_policy),
+        });
+
+        const pubRes = await client.query<{ slug: string; title: string }>(
+          `SELECT DISTINCT ON (article_id)
+                  slug, (manifest_json->>'title') AS title
+             FROM published_manifests
+            WHERE product_id = $1 AND rolled_back_at IS NULL AND article_id <> $2
+            ORDER BY article_id, published_at DESC
+            LIMIT 8`,
+          [productId, article.id],
+        );
+
+        await audit(client, {
+          productId,
+          actorId: token.clientName,
+          action: 'mcp_diagnosticar_seo',
+          targetType: 'article',
+          targetId: article.id,
+          outcome: 'allowed',
+          metadata: { seoScore: seoDiagnostic.score },
+        });
+        return {
+          productId,
+          articleId: article.id,
+          slug: article.slug,
+          seoDiagnostic,
+          internalLinkSuggestions: pubRes.rows.map((r) => ({
+            title: r.title,
+            href: `/blog/${r.slug}`,
+          })),
+        };
+      }),
+
     sugerir_calendario: (args, token) =>
       withAppTx(client, async () => {
         const productId = String(args.productId ?? 'tic');
         const count = typeof args.count === 'number' ? args.count : 4;
+        const rawCadence = typeof args.cadence === 'string' ? args.cadence.trim() : 'safe_ymyl';
+        const cadence: EditorialCadence =
+          rawCadence === 'hourly' || rawCadence === 'daily' ? rawCadence : 'safe_ymyl';
+
         const res = await client.query<{ publish_at_utc: Date }>(
           `SELECT s.publish_at_utc
              FROM editorial_schedules s
@@ -448,15 +650,24 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           res.rows.map((r) => r.publish_at_utc.toISOString()),
           count,
           new Date().toISOString(),
+          cadence,
         );
+        const seoAdvisory =
+          cadence === 'hourly' && productId === 'myfitpenpal'
+            ? 'ALERTA SEO/YMYL: publicar artigos de emagrecimento/saúde de hora em hora pode acionar o filtro Scaled Content Abuse do Google e reprovar o AdSense. Recomendado 2 a 4 artigos profundos por semana com revisão humana.'
+            : cadence === 'hourly'
+              ? 'Publicação horária permitida tecnicamente após aprovação humana; monitore qualidade editorial e indexação no Search Console.'
+              : 'Cadência segura recomendada para construir autoridade temática sustentável.';
+
         await audit(client, {
           productId,
           actorId: token.clientName,
           action: 'mcp_sugerir_calendario',
           targetType: 'schedule',
           outcome: 'allowed',
+          metadata: { cadence },
         });
-        return { productId, suggestions };
+        return { productId, cadence, seoAdvisory, suggestions };
       }),
 
     agendar_publicacao: (args, token: McpTokenContext) =>

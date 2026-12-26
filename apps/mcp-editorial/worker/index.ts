@@ -13,6 +13,9 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Cache-Control': 'no-store',
   'X-Robots-Tag': 'noindex, nofollow',
   'X-Content-Type-Options': 'nosniff',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Mcp-Session-Id',
 };
 
 function jsonResponse(
@@ -120,6 +123,25 @@ export default {
         resource: env.RESOURCE_URL,
         scopes_supported: MCP_ALLOWED_SCOPES,
         bearer_methods_supported: ['header'],
+      });
+    }
+
+    if (
+      request.method === 'OPTIONS' &&
+      (url.pathname === '/editorial/mcp' ||
+        url.pathname === '/.well-known/oauth-protected-resource')
+    ) {
+      return new Response(null, { status: 204, headers: SECURITY_HEADERS });
+    }
+
+    if (url.pathname === '/editorial/mcp' && request.method === 'GET') {
+      return new Response(JSON.stringify({ error: 'Use POST (Streamable HTTP stateless).' }), {
+        status: 405,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          Allow: 'POST, OPTIONS',
+          ...SECURITY_HEADERS,
+        },
       });
     }
 

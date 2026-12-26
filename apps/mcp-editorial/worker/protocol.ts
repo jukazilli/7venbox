@@ -111,6 +111,25 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
         markdownBody: { type: 'string' },
         ctaHref: { type: 'string' },
         ctaLabel: { type: 'string' },
+        excerpt: { type: 'string' },
+        focusKeyword: { type: 'string' },
+        secondaryKeywords: { type: 'array', items: { type: 'string' } },
+        faqItems: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              question: { type: 'string' },
+              answer: { type: 'string' },
+            },
+            required: ['question', 'answer'],
+          },
+        },
+        adPolicy: {
+          type: 'string',
+          enum: ['adsense_standard', 'house_cta_only', 'no_ads'],
+        },
+        coverMediaSlug: { type: 'string' },
         coverAlt: { type: 'string' },
         sources: { type: 'array', items: { type: 'object' } },
       },
@@ -131,6 +150,15 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
         title: { type: 'string' },
         seoDescription: { type: 'string' },
         markdownBody: { type: 'string' },
+        excerpt: { type: 'string' },
+        focusKeyword: { type: 'string' },
+        secondaryKeywords: { type: 'array', items: { type: 'string' } },
+        faqItems: { type: 'array', items: { type: 'object' } },
+        adPolicy: {
+          type: 'string',
+          enum: ['adsense_standard', 'house_cta_only', 'no_ads'],
+        },
+        coverMediaSlug: { type: 'string' },
         coverAlt: { type: 'string' },
         sources: { type: 'array', items: { type: 'object' } },
       },
@@ -151,15 +179,31 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     },
   },
   {
-    name: 'sugerir_calendario',
+    name: 'diagnosticar_seo_artigo',
     description:
-      'Sugere próximas janelas de terça e quinta às 09:00 (America/Sao_Paulo) sem gravar agenda.',
+      'Avalia SEO, profundidade YMYL/AdSense e sugere links internos de artigos publicados do mesmo produto.',
     requiredScope: 'editorial:read',
     inputSchema: {
       type: 'object',
       properties: {
         productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
-        count: { type: 'integer', minimum: 1, maximum: 12 },
+        articleId: { type: 'string' },
+        slug: { type: 'string' },
+      },
+      required: ['productId'],
+    },
+  },
+  {
+    name: 'sugerir_calendario',
+    description:
+      'Sugere janelas livres de publicação em America/Sao_Paulo (safe_ymyl, daily ou hourly) com alerta SEO/YMYL.',
+    requiredScope: 'editorial:read',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        productId: { type: 'string', enum: [...EDITORIAL_PRODUCT_IDS] },
+        count: { type: 'integer', minimum: 1, maximum: 24 },
+        cadence: { type: 'string', enum: ['safe_ymyl', 'daily', 'hourly'] },
       },
       required: ['productId'],
     },
@@ -217,28 +261,54 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
 const TOOL_BY_NAME = new Map(MCP_TOOLS.map((tool) => [tool.name, tool]));
 const VALID_PRODUCTS = new Set<string>(EDITORIAL_PRODUCT_IDS);
 
+export type EditorialCadence = 'safe_ymyl' | 'daily' | 'hourly';
+
 /**
- * Generates next Tuesday/Thursday 09:00 America/Sao_Paulo candidate slots without mutating the DB.
+ * Generates candidate slots in America/Sao_Paulo according to the chosen cadence without mutating DB.
  */
 export function suggestEditorialSlots(
   existingUtcIsoList: readonly string[],
   count: number,
   nowIso: string,
+  cadence: EditorialCadence = 'safe_ymyl',
 ): readonly {
   readonly localDateTime: string;
   readonly publishAtUtcIso: string;
   readonly timeZone: string;
 }[] {
-  const safeCount = Math.min(Math.max(Math.trunc(count) || 4, 1), 12);
+  const safeCount = Math.min(Math.max(Math.trunc(count) || 4, 1), 24);
+  const occupiedHours = new Set(existingUtcIsoList.map((iso) => iso.slice(0, 13)));
   const occupiedDays = new Set(existingUtcIsoList.map((iso) => iso.slice(0, 10)));
+  const slots: { localDateTime: string; publishAtUtcIso: string; timeZone: string }[] = [];
+
+  if (cadence === 'hourly') {
+    const cursor = new Date(nowIso);
+    cursor.setUTCMinutes(0, 0, 0);
+    cursor.setUTCHours(cursor.getUTCHours() + 1);
+    for (let i = 0; i < 96 && slots.length < safeCount; i += 1) {
+      // Shift from UTC to America/Sao_Paulo (-03:00) for human-readable slot display
+      const sp = new Date(cursor.getTime() - 3 * 60 * 60 * 1000);
+      const localDateTime = `${sp.toISOString().slice(0, 13)}:00`;
+      const publishAtUtcIso = localDateTimeToUtcIso(localDateTime, DEFAULT_EDITORIAL_TIMEZONE);
+      if (!occupiedHours.has(publishAtUtcIso.slice(0, 13))) {
+        slots.push({
+          localDateTime,
+          publishAtUtcIso,
+          timeZone: DEFAULT_EDITORIAL_TIMEZONE,
+        });
+      }
+      cursor.setUTCHours(cursor.getUTCHours() + 1);
+    }
+    return slots;
+  }
+
   const cursor = new Date(nowIso);
   cursor.setUTCDate(cursor.getUTCDate() + 1);
-
-  const slots: { localDateTime: string; publishAtUtcIso: string; timeZone: string }[] = [];
   for (let i = 0; i < 90 && slots.length < safeCount; i += 1) {
     const weekday = cursor.getUTCDay(); // 2 = Tue, 4 = Thu
     const isoDate = cursor.toISOString().slice(0, 10);
-    if ((weekday === 2 || weekday === 4) && !occupiedDays.has(isoDate)) {
+    const eligible = cadence === 'daily' ? true : weekday === 2 || weekday === 4;
+    if (eligible && !occupiedDays.has(isoDate)) {
       const localDateTime = `${isoDate}T09:00`;
       const publishAtUtcIso = localDateTimeToUtcIso(localDateTime, DEFAULT_EDITORIAL_TIMEZONE);
       slots.push({
