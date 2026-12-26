@@ -1,3 +1,5 @@
+import type { ToolExportSnapshot } from '@7venbox/tic-domain';
+
 export interface AuthUser {
   readonly id: string;
   readonly email: string;
@@ -159,5 +161,29 @@ export function submitToolRating(payload: {
   return requestJson('/api/v1/ratings', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export interface CreateShareResponse {
+  readonly token: string;
+  readonly url: string;
+  readonly expiresAtIso: string;
+}
+
+export function createShareLink(
+  snapshot: ToolExportSnapshot,
+): Promise<ApiResult<CreateShareResponse>> {
+  return requestJson<CreateShareResponse>('/api/v1/shares', {
+    method: 'POST',
+    body: JSON.stringify({
+      toolId: snapshot.toolId ?? 'escalas',
+      snapshot,
+    }),
+  });
+}
+
+export function revokeShareLink(token: string): Promise<ApiResult<{ readonly ok: boolean }>> {
+  return requestJson<{ readonly ok: boolean }>(`/api/v1/shares/${encodeURIComponent(token)}`, {
+    method: 'DELETE',
   });
 }

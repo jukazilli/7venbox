@@ -339,6 +339,8 @@ export function HoursCalculatorApp() {
   // Export snapshots (strictly null when incomplete or invalid)
   const workSnapshot: HoursExportSnapshot | null = workEval.period
     ? {
+        toolId: 'horas',
+        toolPath: '/calculadora-de-horas',
         title: 'Calculadora de horas trabalhadas',
         modeLabel: 'Horas trabalhadas',
         primaryLabel: workRows.length === 1 ? 'Você trabalhou' : 'Você trabalhou no total',
@@ -369,6 +371,8 @@ export function HoursCalculatorApp() {
 
   const sumSnapshot: HoursExportSnapshot | null = sumEval.result
     ? {
+        toolId: 'horas',
+        toolPath: '/calculadora-de-horas',
         title: 'Calculadora de horas',
         modeLabel: 'Somar e subtrair',
         primaryLabel: 'Total',
@@ -396,6 +400,8 @@ export function HoursCalculatorApp() {
 
   const intervalSnapshot: HoursExportSnapshot | null = intervalEval.result
     ? {
+        toolId: 'horas',
+        toolPath: '/calculadora-de-horas',
         title: 'Tempo entre horários',
         modeLabel: 'Entre horários',
         primaryLabel: 'Tempo líquido',
@@ -417,6 +423,8 @@ export function HoursCalculatorApp() {
 
   const convertSnapshot: HoursExportSnapshot | null = convertEval.result
     ? {
+        toolId: 'horas',
+        toolPath: '/calculadora-de-horas',
         title: 'Conversor de horas',
         modeLabel: 'Converter horas',
         primaryLabel: convertDirection === 'decimal-to-hm' ? 'Horas e minutos' : 'Horas decimais',

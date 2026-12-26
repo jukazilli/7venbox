@@ -228,6 +228,8 @@ export function CapacityCalculatorApp() {
         modeLabel: 'Saldo direto',
         primaryLabel: 'Saldo de horas',
         primaryValue: formatBalanceHeadline(directEval.result.balanceMinutes),
+        toolId: 'capacidade',
+        toolPath: '/calculadora-de-capacidade',
         context:
           directEval.result.balanceMinutes === 0
             ? `${formatMinutes(directEval.result.needMinutes)} necessárias e disponíveis.`
@@ -260,6 +262,8 @@ export function CapacityCalculatorApp() {
 
   const compareSnapshot: ToolExportSnapshot | null = compareEval.result
     ? {
+        toolId: 'capacidade',
+        toolPath: '/calculadora-de-capacidade',
         title: 'Comparar cenários de capacidade',
         modeLabel: 'Cenários A e B',
         primaryLabel: 'Diferença (B em relação a A)',

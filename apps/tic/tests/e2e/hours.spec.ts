@@ -152,8 +152,6 @@ test.describe('Tic Horas vertical slice (E2E, exports, privacy, SEO, WCAG 2.2 AA
     await page.getByRole('button', { name: 'Exemplo de um dia' }).click();
     await expect(page.getByRole('region', { name: 'Resultado' })).toContainText('8h 15min');
 
-    await page.getByText('Exportar e compartilhar').click();
-
     // CSV download
     const csvPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar CSV' }).click();

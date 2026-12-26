@@ -93,7 +93,6 @@ test.describe('Tic Capacidade vertical slice (T10/T11, exports, handoff, WCAG 2.
     ensureScreenshotDir();
     await page.goto('/calculadora-de-capacidade');
     await page.getByRole('button', { name: 'Exemplo com ausências' }).click();
-    await page.getByText('Exportar e compartilhar').click();
 
     const csvPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar CSV' }).click();

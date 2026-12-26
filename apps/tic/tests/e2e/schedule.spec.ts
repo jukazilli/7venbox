@@ -77,6 +77,26 @@ test.describe('Tic Escalas Wizard R45/R46 (WizardShell, exports, privacy, WCAG 2
     const resultRegion = page.getByRole('region', { name: 'Resultado' });
     await expect(resultRegion).toContainText('60h');
     await expect(resultRegion).toContainText('16 pessoas escaladas');
+    await expect(page.getByRole('button', { name: 'Enviar no WhatsApp' })).toBeVisible();
+
+    // Production credibility: zero internal engineering jargon visible
+    const bodyText = await page.evaluate(() => document.body.innerText);
+    expect(bodyText).not.toContain('Heurística determinística');
+    expect(bodyText).not.toContain('R46');
+    expect(bodyText).not.toContain('tic-domain@');
+    expect(bodyText).not.toContain('otimalidade');
+
+    // Switch to table-by-person view and filter by name
+    await page.getByRole('button', { name: 'Por pessoa (tabela)' }).click();
+    await expect(page.getByRole('region', { name: 'Resumo em tabela por pessoa' })).toBeVisible();
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'tic-escalas-tabela-desktop.png'),
+      fullPage: true,
+    });
+    await page.getByLabel('Encontrar pessoa').fill('Pessoa 1');
+    await expect(page.locator('.sat-person-table tbody tr')).toHaveCount(8);
+    await page.getByLabel('Encontrar pessoa').fill('');
+    await page.getByRole('button', { name: 'Por data' }).click();
 
     // Zero names stored in localStorage
     const lsLength = await page.evaluate(() => window.localStorage.length);
@@ -118,7 +138,6 @@ test.describe('Tic Escalas Wizard R45/R46 (WizardShell, exports, privacy, WCAG 2
       page.getByRole('region', { name: 'Cobertura por faixa de horário' }),
     ).toBeVisible();
 
-    await page.getByText('Exportar e compartilhar').click();
     const csvPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar CSV' }).click();
     const csvPath = await (await csvPromise).path();

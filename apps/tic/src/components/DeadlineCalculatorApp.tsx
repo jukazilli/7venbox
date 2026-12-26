@@ -285,6 +285,8 @@ export function DeadlineCalculatorApp() {
               formatMinutes(row.remainingMinutes),
               row.reason,
             ]),
+          toolId: 'prazos',
+          toolPath: '/planejador-de-prazos',
           ruleVersion: RULE_VERSION,
           generatedAtIso: nowIso(),
         }

@@ -146,8 +146,8 @@ export function HubAuthForm({ mode }: HubAuthFormProps) {
               </a>
             </p>
             <p>
-              A recuperação automática de senha por e-mail será ativada junto com o envio
-              transacional em produção.
+              Guarde sua senha em local seguro. Em caso de dúvida sobre sua conta, consulte a página
+              de contato.
             </p>
           </>
         )}

@@ -143,7 +143,6 @@ test.describe('Tic Dias vertical slice (E2E, calendar, exports, SEO, WCAG 2.2 AA
     await page.goto('/contador-de-dias');
     await page.getByRole('button', { name: 'Usar exemplo' }).click();
     await expect(page.getByRole('region', { name: 'Resultado' })).toContainText('2 dias úteis');
-    await page.getByText('Exportar e compartilhar').click();
 
     const csvPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar CSV' }).click();

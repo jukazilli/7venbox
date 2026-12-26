@@ -279,7 +279,9 @@ describe('invariants and export safety (T15)', () => {
     expect(csv).toContain(`"'=HYPERLINK(""https://evil.example"")"`);
 
     const text = buildPlainTextSummary(snapshot);
-    expect(text).toContain('Total trabalhado: 8h 15min');
-    expect(text).toContain('tic-domain@0.1.0');
+    expect(text).toContain('*Calculadora de horas* (Horas trabalhadas)');
+    expect(text).toContain('Total trabalhado: *8h 15min*');
+    expect(text).toContain('Calculado no Tic (tic.satortenet.com).');
+    expect(text).not.toContain('tic-domain@0.1.0');
   });
 });

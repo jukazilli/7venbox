@@ -148,6 +148,8 @@ export function DaysCalculatorApp() {
 
   const countSnapshot: ToolExportSnapshot | null = countEval.result
     ? {
+        toolId: 'dias',
+        toolPath: '/contador-de-dias',
         title: 'Contador de dias úteis',
         modeLabel: 'Contar dias',
         primaryLabel: 'Entre as datas escolhidas são',
@@ -175,6 +177,8 @@ export function DaysCalculatorApp() {
 
   const shiftSnapshot: ToolExportSnapshot | null = shiftEval.result
     ? {
+        toolId: 'dias',
+        toolPath: '/contador-de-dias',
         title: 'Contador de dias úteis',
         modeLabel: 'Encontrar uma data',
         primaryLabel: 'A data será',

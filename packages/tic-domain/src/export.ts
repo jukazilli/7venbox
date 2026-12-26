@@ -5,7 +5,15 @@ export interface ExportFact {
   readonly value: string;
 }
 
+export interface ExportSecondaryTable {
+  readonly title: string;
+  readonly headers: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+}
+
 export interface ToolExportSnapshot {
+  readonly toolId?: string;
+  readonly toolPath?: string;
   readonly title: string;
   readonly modeLabel: string;
   readonly primaryLabel: string;
@@ -15,6 +23,7 @@ export interface ToolExportSnapshot {
   readonly facts: readonly ExportFact[];
   readonly tableHeaders?: readonly string[];
   readonly tableRows?: readonly (readonly string[])[];
+  readonly secondaryTable?: ExportSecondaryTable;
   readonly ruleVersion: string;
   readonly generatedAtIso: string;
 }
@@ -22,6 +31,28 @@ export interface ToolExportSnapshot {
 export type HoursExportSnapshot = ToolExportSnapshot;
 
 const FORMULA_PREFIX_PATTERN = /^[=+\-@\t\r]/;
+
+/**
+ * Formats an ISO timestamp in readable Brazilian Portuguese (America/Sao_Paulo when available).
+ */
+export function formatExportDatePtBr(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  try {
+    return new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'America/Sao_Paulo',
+    }).format(date);
+  } catch {
+    return date.toLocaleString('pt-BR');
+  }
+}
 
 /**
  * Neutralizes spreadsheet formula injection in untrusted or dynamic cells.
@@ -56,16 +87,7 @@ export function buildCsvContent(snapshot: HoursExportSnapshot): string {
   pushRow(['Modo', snapshot.modeLabel]);
   pushRow([snapshot.primaryLabel, snapshot.primaryValue]);
   pushRow(['Resumo', snapshot.context]);
-  pushRow(['Versão da regra', snapshot.ruleVersion]);
-  pushRow(['Gerado em', snapshot.generatedAtIso]);
-
-  if (snapshot.premises.length > 0) {
-    lines.push('');
-    pushRow(['Premissas']);
-    for (const premise of snapshot.premises) {
-      pushRow([premise]);
-    }
-  }
+  pushRow(['Gerado em', formatExportDatePtBr(snapshot.generatedAtIso)]);
 
   if (snapshot.facts.length > 0) {
     lines.push('');
@@ -83,6 +105,23 @@ export function buildCsvContent(snapshot: HoursExportSnapshot): string {
     }
   }
 
+  if (snapshot.secondaryTable && snapshot.secondaryTable.rows.length > 0) {
+    lines.push('');
+    pushRow([snapshot.secondaryTable.title]);
+    pushRow(snapshot.secondaryTable.headers);
+    for (const row of snapshot.secondaryTable.rows) {
+      pushRow(row);
+    }
+  }
+
+  if (snapshot.premises.length > 0) {
+    lines.push('');
+    pushRow(['Observações']);
+    for (const premise of snapshot.premises) {
+      pushRow([premise]);
+    }
+  }
+
   return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
@@ -91,21 +130,33 @@ export function buildCsvContent(snapshot: HoursExportSnapshot): string {
  */
 export function buildPlainTextSummary(snapshot: HoursExportSnapshot): string {
   const lines: string[] = [
-    `${snapshot.title} (${snapshot.modeLabel})`,
-    `${snapshot.primaryLabel}: ${snapshot.primaryValue}`,
+    `*${snapshot.title}* (${snapshot.modeLabel})`,
+    `${snapshot.primaryLabel}: *${snapshot.primaryValue}*`,
     snapshot.context,
   ];
 
   if (snapshot.facts.length > 0) {
     lines.push('');
     for (const fact of snapshot.facts) {
-      lines.push(`${fact.label}: ${fact.value}`);
+      lines.push(`- ${fact.label}: ${fact.value}`);
     }
   }
 
   if (snapshot.tableHeaders && snapshot.tableRows && snapshot.tableRows.length > 0) {
     lines.push('');
-    for (const row of snapshot.tableRows) {
+    const maxPreviewRows = 30;
+    for (const row of snapshot.tableRows.slice(0, maxPreviewRows)) {
+      lines.push(row.join(' | '));
+    }
+    if (snapshot.tableRows.length > maxPreviewRows) {
+      lines.push(`... e mais ${snapshot.tableRows.length - maxPreviewRows} linhas.`);
+    }
+  }
+
+  if (snapshot.secondaryTable && snapshot.secondaryTable.rows.length > 0) {
+    lines.push('');
+    lines.push(`*${snapshot.secondaryTable.title}*`);
+    for (const row of snapshot.secondaryTable.rows.slice(0, 20)) {
       lines.push(row.join(' | '));
     }
   }
@@ -116,6 +167,6 @@ export function buildPlainTextSummary(snapshot: HoursExportSnapshot): string {
   }
 
   lines.push('');
-  lines.push(`Calculado com Tic (${snapshot.ruleVersion}).`);
+  lines.push('Calculado no Tic (tic.satortenet.com).');
   return lines.join('\n');
 }

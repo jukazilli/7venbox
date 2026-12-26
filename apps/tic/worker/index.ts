@@ -17,6 +17,12 @@ import {
   isValidRatingToolId,
   validateRatingPayload,
 } from './ratings.ts';
+import {
+  renderSharedNotFoundHtml,
+  renderSharedResultHtml,
+  validateSharePayload,
+  type ShareSnapshotPayload,
+} from './shares.ts';
 
 export interface Env {
   readonly ASSETS: Fetcher;
@@ -28,6 +34,8 @@ export interface Env {
 }
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const SHARE_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{24,80}$/;
 const ALLOWED_MEDIA_CONTENT_TYPES = new Set<string>(['image/avif', 'image/webp', 'image/svg+xml']);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -651,6 +659,184 @@ async function handlePostRating(request: Request, env: Env, url: URL): Promise<R
   return jsonResponse({ ok: true, summary });
 }
 
+async function handleCreateShare(request: Request, env: Env, url: URL): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) {
+    return csrfError;
+  }
+  const body = await readJsonBody(request);
+  const validated = validateSharePayload(body);
+  if (!validated.ok) {
+    return jsonResponse({ error: validated.error }, 400);
+  }
+
+  const rawToken = generateOpaqueToken(24);
+  const tokenHash = await hashOpaqueToken(rawToken);
+  const expiresAtIso = new Date(Date.now() + SHARE_TTL_SECONDS * 1000).toISOString();
+
+  await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(
+        `INSERT INTO shared_results (token_hash, product_id, tool_id, title, snapshot, expires_at)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6)`,
+        [
+          tokenHash,
+          env.PRODUCT_ID,
+          validated.data.toolId,
+          validated.data.title,
+          JSON.stringify(validated.data),
+          expiresAtIso,
+        ],
+      );
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+
+  const shareUrl = `${url.origin}/r/${rawToken}`;
+  return jsonResponse(
+    {
+      token: rawToken,
+      url: shareUrl,
+      expiresAtIso,
+    },
+    201,
+    { 'X-Robots-Tag': 'noindex, nofollow' },
+  );
+}
+
+async function loadActiveShare(
+  env: Env,
+  rawToken: string,
+): Promise<{
+  readonly snapshot: ShareSnapshotPayload;
+  readonly createdAtIso: string;
+  readonly expiresAtIso: string;
+} | null> {
+  if (!SHARE_TOKEN_PATTERN.test(rawToken)) {
+    return null;
+  }
+  const tokenHash = await hashOpaqueToken(rawToken);
+  return withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{
+        snapshot: ShareSnapshotPayload;
+        created_at: Date;
+        expires_at: Date;
+      }>(
+        `SELECT snapshot, created_at, expires_at
+           FROM shared_results
+          WHERE token_hash = $1
+            AND product_id = $2
+            AND revoked_at IS NULL
+            AND expires_at > now()
+          LIMIT 1`,
+        [tokenHash, env.PRODUCT_ID],
+      );
+      await client.query('COMMIT');
+      const row = res.rows[0];
+      if (!row) {
+        return null;
+      }
+      return {
+        snapshot: row.snapshot,
+        createdAtIso: row.created_at.toISOString(),
+        expiresAtIso: row.expires_at.toISOString(),
+      };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleGetShareJson(env: Env, rawToken: string): Promise<Response> {
+  const found = await loadActiveShare(env, rawToken);
+  if (!found) {
+    return jsonResponse({ error: 'Link expirado ou removido.' }, 404, {
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Referrer-Policy': 'no-referrer',
+    });
+  }
+  return jsonResponse(found, 200, {
+    'Cache-Control': 'private, no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+    'Referrer-Policy': 'no-referrer',
+  });
+}
+
+async function handleRevokeShare(
+  request: Request,
+  env: Env,
+  url: URL,
+  rawToken: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) {
+    return csrfError;
+  }
+  if (!SHARE_TOKEN_PATTERN.test(rawToken)) {
+    return jsonResponse({ error: 'Identificador inválido.' }, 400);
+  }
+  const tokenHash = await hashOpaqueToken(rawToken);
+  const updated = await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query(
+        `UPDATE shared_results
+            SET revoked_at = now()
+          WHERE token_hash = $1 AND product_id = $2 AND revoked_at IS NULL`,
+        [tokenHash, env.PRODUCT_ID],
+      );
+      await client.query('COMMIT');
+      return (res.rowCount ?? 0) > 0;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+
+  if (!updated) {
+    return jsonResponse({ error: 'Link não encontrado ou já removido.' }, 404);
+  }
+  return jsonResponse({ ok: true });
+}
+
+async function handleRenderSharePage(env: Env, url: URL, rawToken: string): Promise<Response> {
+  const securityHeaders = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'private, no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  const found = await loadActiveShare(env, rawToken);
+  if (!found) {
+    return new Response(renderSharedNotFoundHtml(url.origin), {
+      status: 404,
+      headers: securityHeaders,
+    });
+  }
+  const html = renderSharedResultHtml({
+    snapshot: found.snapshot,
+    origin: url.origin,
+    shareUrl: `${url.origin}/r/${rawToken}`,
+    createdAtIso: found.createdAtIso,
+    expiresAtIso: found.expiresAtIso,
+  });
+  return new Response(html, {
+    status: 200,
+    headers: securityHeaders,
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -659,8 +845,24 @@ export default {
       return handleMediaRequest(request, env, ctx, url);
     }
 
+    if (url.pathname.startsWith('/r/') && request.method === 'GET') {
+      const token = url.pathname.slice('/r/'.length).replace(/\/$/, '');
+      return handleRenderSharePage(env, url, token);
+    }
+
     if (url.pathname === '/api/v1/health' && request.method === 'GET') {
       return handleHealth(env);
+    }
+    if (url.pathname === '/api/v1/shares' && request.method === 'POST') {
+      return handleCreateShare(request, env, url);
+    }
+    if (url.pathname.startsWith('/api/v1/shares/') && request.method === 'GET') {
+      const token = url.pathname.slice('/api/v1/shares/'.length);
+      return handleGetShareJson(env, token);
+    }
+    if (url.pathname.startsWith('/api/v1/shares/') && request.method === 'DELETE') {
+      const token = url.pathname.slice('/api/v1/shares/'.length);
+      return handleRevokeShare(request, env, url, token);
     }
     if (url.pathname === '/api/v1/auth/register' && request.method === 'POST') {
       return handleRegister(request, env, url);

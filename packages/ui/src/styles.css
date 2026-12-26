@@ -468,10 +468,18 @@
   text-align: right;
 }
 
-/* Export panel */
 .tic-export {
   display: grid;
   gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tic-line);
+}
+
+.tic-export__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tic-text);
 }
 
 .tic-export__actions {
@@ -479,6 +487,26 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+
+.tic-share-box {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--tic-line);
+}
+
+.tic-share-box__url {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.tic-share-box__url a {
+  color: var(--tic-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .tic-export__note {

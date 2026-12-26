@@ -437,6 +437,65 @@
   cursor: pointer;
 }
 
+.sat-result-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: end;
+}
+
+.sat-result-toolbar .tic-segmented {
+  margin-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .sat-result-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .sat-person-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .sat-person-table,
+  .sat-person-table tbody,
+  .sat-person-table tr,
+  .sat-person-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .sat-person-table tr {
+    background: var(--tic-surface);
+    border: 1px solid var(--tic-line);
+    border-radius: var(--radius-field);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-2);
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .sat-person-table td {
+    padding: 0;
+    border-bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .sat-person-table td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--tic-muted);
+    flex: none;
+  }
+}
+
 .sat-mobile-date-pick {
   display: none;
 }

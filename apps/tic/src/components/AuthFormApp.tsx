@@ -141,8 +141,8 @@ export function AuthFormApp({ mode }: AuthFormAppProps) {
               </a>
             </p>
             <p className="tic-auth-note">
-              A recuperação automática de senha por e-mail será ativada junto com o envio
-              transacional em produção.
+              Guarde sua senha em local seguro. Em caso de dúvida sobre sua conta, consulte a página
+              de contato.
             </p>
           </>
         )}

@@ -126,8 +126,10 @@ export {
   RULE_VERSION,
   buildCsvContent,
   buildPlainTextSummary,
+  formatExportDatePtBr,
   neutralizeSpreadsheetFormula,
   type ExportFact,
+  type ExportSecondaryTable,
   type HoursExportSnapshot,
   type ToolExportSnapshot,
 } from './export.ts';

@@ -63,7 +63,7 @@ const STEP_META: Readonly<
   tipo: {
     label: 'Tipo',
     title: 'Que tipo de escala você vai montar?',
-    description: 'Escolha o formato ou carregue um exemplo para testar o fluxo completo.',
+    description: 'Escolha o formato da sua escala ou carregue um modelo pronto para começar.',
   },
   datas: {
     label: 'Datas',
@@ -316,6 +316,8 @@ export function ScheduleWizardApp() {
   const [manualPersonId, setManualPersonId] = useState('');
   const [manualShiftId, setManualShiftId] = useState('');
   const [manualError, setManualError] = useState<string | null>(null);
+  const [resultView, setResultView] = useState<'date' | 'person'>('date');
+  const [resultSearch, setResultSearch] = useState('');
 
   // Opt-in handoff banner from Capacidade
   const [handoff, setHandoff] = useState<CapacityHandoff | null>(null);
@@ -772,8 +774,74 @@ export function ScheduleWizardApp() {
     restHours,
   ]);
 
+  const personSummary = useMemo(() => {
+    if (!generated || !normalizedForDisplay) {
+      return [] as Array<{
+        readonly personId: string;
+        readonly label: string;
+        readonly datesText: string;
+        readonly shiftCount: number;
+        readonly totalMinutes: number;
+        readonly detailsText: string;
+      }>;
+    }
+    const map = new Map<
+      string,
+      {
+        label: string;
+        dates: Set<string>;
+        details: string[];
+        shiftCount: number;
+        totalMinutes: number;
+      }
+    >();
+    for (const item of generated.assignments) {
+      const shift = normalizedForDisplay.byShiftId.get(item.shiftId);
+      const person = normalizedForDisplay.byPersonId.get(item.personId);
+      const label = person?.label ?? item.personId;
+      const net = shift ? calculateShiftNetMinutes(shift, item.pause) : 0;
+      const current = map.get(item.personId) ?? {
+        label,
+        dates: new Set<string>(),
+        details: [],
+        shiftCount: 0,
+        totalMinutes: 0,
+      };
+      if (shift) {
+        const dLabel = formatCivilDatePtBr(shift.date);
+        current.dates.add(dLabel);
+        current.details.push(`${dLabel} (${shift.start} às ${shift.end})`);
+      }
+      current.shiftCount += 1;
+      current.totalMinutes += net;
+      map.set(item.personId, current);
+    }
+    return Array.from(map.entries())
+      .map(([personId, info]) => ({
+        personId,
+        label: info.label,
+        datesText: Array.from(info.dates).join(', '),
+        shiftCount: info.shiftCount,
+        totalMinutes: info.totalMinutes,
+        detailsText: info.details.join(' · '),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { numeric: true }));
+  }, [generated, normalizedForDisplay]);
+
+  const normalizedResultSearch = resultSearch
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+  const assignedCountLabel = generated
+    ? `${generated.review.assignedPeople} ${generated.review.assignedPeople === 1 ? 'pessoa escalada' : 'pessoas escaladas'}`
+    : '';
+
   const exportSnapshot: ToolExportSnapshot | null = generated
     ? {
+        toolId: 'escalas',
+        toolPath: '/planejador-de-escalas',
         title: 'Planejador de escalas de trabalho',
         modeLabel:
           mode === 'special'
@@ -783,10 +851,10 @@ export function ScheduleWizardApp() {
               : 'Cobertura por turnos',
         primaryLabel: 'Total de horas líquidas',
         primaryValue: formatMinutes(generated.review.totalMinutes),
-        context: `${generated.review.assignedPeople} pessoas escaladas. Heurística determinística limitada (não garante otimalidade nem conformidade trabalhista).`,
+        context: `${assignedCountLabel}. Sugestão operacional de planejamento; confira acordos e regras internas antes de publicar.`,
         premises: [
-          'Heurística determinística limitada (R46). Não substitui validação trabalhista.',
-          'Nomes permanecem apenas na sessão em memória.',
+          'Sugestão de planejamento operacional. Não substitui conferência trabalhista ou acordo coletivo.',
+          'Os nomes ficam apenas neste navegador, salvo se você gerar um link para compartilhar no WhatsApp.',
         ],
         facts: [
           { label: 'Pessoas escaladas', value: String(generated.review.assignedPeople) },
@@ -806,6 +874,20 @@ export function ScheduleWizardApp() {
             formatMinutes(net),
           ];
         }),
+        ...(personSummary.length > 0
+          ? {
+              secondaryTable: {
+                title: 'Resumo por pessoa',
+                headers: ['Pessoa', 'Datas', 'Turnos', 'Total de horas'],
+                rows: personSummary.map((row) => [
+                  row.label,
+                  row.datesText,
+                  String(row.shiftCount),
+                  formatMinutes(row.totalMinutes),
+                ]),
+              },
+            }
+          : {}),
         ruleVersion: RULE_VERSION,
         generatedAtIso: new Date().toISOString(),
       }
@@ -1550,7 +1632,7 @@ export function ScheduleWizardApp() {
           <ResultSummary
             label="Total de horas líquidas"
             value={formatMinutes(generated.review.totalMinutes)}
-            context={`${generated.review.assignedPeople} pessoas escaladas. Heurística determinística limitada: não garante solução ótima nem validade trabalhista.`}
+            context={`${assignedCountLabel}. Sugestão operacional de planejamento; confira acordos e regras internas antes de publicar.`}
             facts={[
               { label: 'Pessoas escaladas', value: String(generated.review.assignedPeople) },
               {
@@ -1601,77 +1683,169 @@ export function ScheduleWizardApp() {
             resultEventId={`escalas-${mode}-${generated.review.totalMinutes}-${generated.review.assignedPeople}`}
           />
 
-          <div className="tic-form-grid" aria-label="Atribuições por data e jornada">
-            {dates.map((date) => {
-              const dateShifts = (normalizedForDisplay?.shifts ?? []).filter(
-                (s) => s.date === date,
-              );
-              return (
-                <section key={date} className="sat-date-block">
-                  <h2 className="tic-h3">{formatCivilDatePtBr(date)}</h2>
-                  {dateShifts.map((shift) => {
-                    const assigned = generated.assignments.filter((a) => a.shiftId === shift.id);
-                    return (
-                      <div key={shift.id} className="sat-shift-card">
-                        <div className="sat-list__head">
-                          <strong>
-                            {shift.start} às {shift.end}
-                            {shift.next ? ' (+1 dia)' : ''}
-                          </strong>
-                          <span className="tic-premise">
-                            {assigned.length}
-                            {shift.count !== null ? ` / ${shift.count}` : ''} pessoas
-                          </span>
-                        </div>
-                        {assigned.length === 0 ? (
-                          <p className="tic-premise">Nenhuma pessoa alocada nesta jornada.</p>
-                        ) : (
-                          <ul className="sat-assign-list">
-                            {assigned.map((item) => {
-                              const person = normalizedForDisplay?.byPersonId.get(item.personId);
-                              const label = person?.label ?? item.personId;
-                              return (
-                                <li
-                                  key={`${item.personId}-${item.shiftId}`}
-                                  className="sat-assign-item"
-                                >
-                                  <span>
-                                    {label} ·{' '}
-                                    {formatMinutes(calculateShiftNetMinutes(shift, item.pause))}
-                                    {item.fixed ? ' (fixada)' : ''}
-                                  </span>
-                                  <div className="tic-actions-row">
-                                    <Button
-                                      content="icon"
-                                      variant="secondary"
-                                      icon={item.fixed ? 'Unlock' : 'Lock'}
-                                      accessibleName={
-                                        item.fixed
-                                          ? `Desafixar ${label} de ${shift.start}`
-                                          : `Fixar ${label} em ${shift.start}`
-                                      }
-                                      onClick={() => toggleLock(item.personId, item.shiftId)}
-                                    />
-                                    <Button
-                                      content="icon"
-                                      variant="secondary"
-                                      icon="Trash2"
-                                      accessibleName={`Remover ${label} de ${shift.start}`}
-                                      onClick={() => removeAssignment(item.personId, item.shiftId)}
-                                    />
-                                  </div>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    );
-                  })}
-                </section>
-              );
-            })}
+          <div className="sat-result-toolbar">
+            <div
+              className="tic-segmented"
+              role="group"
+              aria-label="Formato de visualização da escala"
+            >
+              <button
+                type="button"
+                className="tic-segmented__item"
+                aria-pressed={resultView === 'date'}
+                onClick={() => setResultView('date')}
+              >
+                Por data
+              </button>
+              <button
+                type="button"
+                className="tic-segmented__item"
+                aria-pressed={resultView === 'person'}
+                onClick={() => setResultView('person')}
+              >
+                Por pessoa (tabela)
+              </button>
+            </div>
+            <Field
+              id="sch-result-search"
+              label="Encontrar pessoa"
+              type="search"
+              placeholder="Digite o nome"
+              value={resultSearch}
+              onChange={(e) => setResultSearch(e.target.value)}
+            />
           </div>
+
+          {resultView === 'person' ? (
+            <section className="sat-date-block" aria-label="Resumo em tabela por pessoa">
+              <h2 className="tic-h3">Resumo por pessoa</h2>
+              <div className="tic-table-wrap">
+                <table className="tic-table sat-person-table">
+                  <thead>
+                    <tr>
+                      <th>Pessoa</th>
+                      <th>Datas e turnos</th>
+                      <th>Turnos</th>
+                      <th>Total de horas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {personSummary
+                      .filter(
+                        (row) =>
+                          normalizedResultSearch === '' ||
+                          `${row.label} ${row.detailsText}`
+                            .normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .toLowerCase()
+                            .includes(normalizedResultSearch),
+                      )
+                      .map((row) => (
+                        <tr key={row.personId}>
+                          <td data-label="Pessoa">
+                            <strong>{row.label}</strong>
+                          </td>
+                          <td data-label="Datas e turnos">{row.detailsText}</td>
+                          <td data-label="Turnos">{row.shiftCount}</td>
+                          <td data-label="Total de horas">
+                            <strong>{formatMinutes(row.totalMinutes)}</strong>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : (
+            <div className="tic-form-grid" aria-label="Atribuições por data e jornada">
+              {dates.map((date) => {
+                const dateShifts = (normalizedForDisplay?.shifts ?? []).filter(
+                  (s) => s.date === date,
+                );
+                return (
+                  <section key={date} className="sat-date-block">
+                    <h2 className="tic-h3">{formatCivilDatePtBr(date)}</h2>
+                    {dateShifts.map((shift) => {
+                      const assigned = generated.assignments
+                        .filter((a) => a.shiftId === shift.id)
+                        .filter((a) => {
+                          if (normalizedResultSearch === '') return true;
+                          const label =
+                            normalizedForDisplay?.byPersonId.get(a.personId)?.label ?? a.personId;
+                          return label
+                            .normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .toLowerCase()
+                            .includes(normalizedResultSearch);
+                        });
+                      return (
+                        <div key={shift.id} className="sat-shift-card">
+                          <div className="sat-list__head">
+                            <strong>
+                              {shift.start} às {shift.end}
+                              {shift.next ? ' (+1 dia)' : ''}
+                            </strong>
+                            <span className="tic-premise">
+                              {assigned.length}
+                              {shift.count !== null ? ` / ${shift.count}` : ''} pessoas
+                            </span>
+                          </div>
+                          {assigned.length === 0 ? (
+                            <p className="tic-premise">
+                              {normalizedResultSearch
+                                ? 'Nenhuma pessoa corresponde à busca nesta jornada.'
+                                : 'Nenhuma pessoa alocada nesta jornada.'}
+                            </p>
+                          ) : (
+                            <ul className="sat-assign-list">
+                              {assigned.map((item) => {
+                                const person = normalizedForDisplay?.byPersonId.get(item.personId);
+                                const label = person?.label ?? item.personId;
+                                return (
+                                  <li
+                                    key={`${item.personId}-${item.shiftId}`}
+                                    className="sat-assign-item"
+                                  >
+                                    <span>
+                                      {label} ·{' '}
+                                      {formatMinutes(calculateShiftNetMinutes(shift, item.pause))}
+                                      {item.fixed ? ' (fixada)' : ''}
+                                    </span>
+                                    <div className="tic-actions-row">
+                                      <Button
+                                        content="icon"
+                                        variant="secondary"
+                                        icon={item.fixed ? 'Unlock' : 'Lock'}
+                                        accessibleName={
+                                          item.fixed
+                                            ? `Desafixar ${label} de ${shift.start}`
+                                            : `Fixar ${label} em ${shift.start}`
+                                        }
+                                        onClick={() => toggleLock(item.personId, item.shiftId)}
+                                      />
+                                      <Button
+                                        content="icon"
+                                        variant="secondary"
+                                        icon="Trash2"
+                                        accessibleName={`Remover ${label} de ${shift.start}`}
+                                        onClick={() =>
+                                          removeAssignment(item.personId, item.shiftId)
+                                        }
+                                      />
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </section>
+                );
+              })}
+            </div>
+          )}
 
           {mode === 'coverage' && generated.review.coverage.length > 0 ? (
             <section className="sat-date-block" aria-label="Cobertura por faixa de horário">

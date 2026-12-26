@@ -159,7 +159,6 @@ test.describe('Tic Prazos vertical slice (E2E, handoff, exports, SEO, WCAG 2.2 A
     await expect(page.getByRole('region', { name: 'Resultado' })).toContainText(
       '28 de dezembro de 2026',
     );
-    await page.getByText('Exportar e compartilhar').click();
 
     const csvPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar CSV' }).click();
