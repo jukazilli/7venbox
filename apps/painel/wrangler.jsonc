@@ -1,6 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "satortenet-painel",
+  "account_id": "6ca2864905349d134e36feff229ca022",
+  "name": "satortenet-painel-test",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-12-25",
   "compatibility_flags": ["nodejs_compat"],
@@ -23,18 +24,46 @@
   "r2_buckets": [
     {
       "binding": "MEDIA_BUCKET",
-      "bucket_name": "satortenet-media-staging"
+      "bucket_name": "satortenet-media-test"
     }
   ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "64e068f2af844ccc9f468b944428327d"
+      "id": "6ebfd459bf344eba8b77ab73f3b22018"
     }
   ],
   "vars": {
     "PRODUCT_ID": "painel",
     "AUTH_MODE": "owner_session",
-    "ALLOWED_ORIGINS": "https://satortenet-painel.aarkivo.workers.dev,http://127.0.0.1:4323,http://localhost:4323"
+    "ALLOWED_ORIGINS": "http://127.0.0.1:4323,http://localhost:4323"
+  },
+  "env": {
+    "production": {
+      "name": "satortenet-painel",
+      "workers_dev": false,
+      "routes": [{ "pattern": "painel.satortenet.com", "custom_domain": true }],
+      "triggers": {
+        "crons": ["*/15 * * * *"]
+      },
+      "r2_buckets": [
+        {
+          "binding": "MEDIA_BUCKET",
+          "bucket_name": "satortenet-media-prod"
+        }
+      ],
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE",
+          "id": "770da4f6bde24971a6214764edacb465"
+        }
+      ],
+      "vars": {
+        "PRODUCT_ID": "painel",
+        "AUTH_MODE": "owner_session",
+        "ALLOWED_ORIGINS": "https://painel.satortenet.com",
+        "TURNSTILE_HOSTNAMES": "painel.satortenet.com"
+      }
+    }
   }
 }

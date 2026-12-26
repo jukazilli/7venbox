@@ -1,6 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "satortenet-mcp-editorial",
+  "account_id": "6ca2864905349d134e36feff229ca022",
+  "name": "satortenet-mcp-editorial-test",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-12-25",
   "compatibility_flags": ["nodejs_compat"],
@@ -14,10 +15,26 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "64e068f2af844ccc9f468b944428327d"
+      "id": "6ebfd459bf344eba8b77ab73f3b22018"
     }
   ],
   "vars": {
-    "RESOURCE_URL": "https://satortenet-mcp-editorial.aarkivo.workers.dev/editorial/mcp"
+    "RESOURCE_URL": "https://satortenet-mcp-editorial-test.workers.dev/editorial/mcp"
+  },
+  "env": {
+    "production": {
+      "name": "satortenet-mcp-editorial",
+      "workers_dev": false,
+      "routes": [{ "pattern": "mcp.satortenet.com", "custom_domain": true }],
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE",
+          "id": "770da4f6bde24971a6214764edacb465"
+        }
+      ],
+      "vars": {
+        "RESOURCE_URL": "https://mcp.satortenet.com/editorial/mcp"
+      }
+    }
   }
 }

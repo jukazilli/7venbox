@@ -560,6 +560,10 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.hostname === 'www.satortenet.com') {
+      return Response.redirect(`https://satortenet.com${url.pathname}${url.search}`, 301);
+    }
+
     if (url.pathname === '/api/v1/health' && request.method === 'GET') {
       return handleHealth(env);
     }

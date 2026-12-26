@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createDirectClient, loadRootEnv, resolveDatabaseConfig } from '@7venbox/db';
+import { createDirectClient, loadRootEnv, parseEnvFlag, resolveDatabaseConfig } from '@7venbox/db';
 import { optimizeEditorialImage, type OptimizedMediaArtifact } from './optimizer.ts';
 
 interface ManifestEntry {
@@ -123,7 +123,8 @@ async function main(): Promise<void> {
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 
   if (upload) {
-    loadRootEnv(repoRoot);
+    const envName = parseEnvFlag(process.argv.slice(2));
+    loadRootEnv(repoRoot, envName);
     const config = resolveDatabaseConfig();
     const client = createDirectClient(config.directUrl);
     await client.connect();
