@@ -8,6 +8,7 @@ import {
 import { Field } from '@7venbox/ui';
 import {
   createMcpToken,
+  fetchAdminWebhooks,
   fetchAuditLogs,
   fetchMcpTokens,
   fetchMediaAssets,
@@ -19,6 +20,7 @@ import {
   type McpTokenItem,
   type MediaAssetItem,
   type RatingItem,
+  type WebhookEventItem,
 } from '../lib/adminApi.ts';
 
 export function MediaLibraryView({
@@ -449,6 +451,7 @@ export function McpTokensView({ role }: { readonly role: AdminRole }) {
 
 export function AuditAndSeoView() {
   const [logs, setLogs] = useState<readonly AuditLogItem[]>([]);
+  const [webhooks, setWebhooks] = useState<readonly WebhookEventItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -456,10 +459,13 @@ export function AuditAndSeoView() {
       if (res.ok) setLogs(res.data.logs);
       else setError(res.error);
     });
+    void fetchAdminWebhooks().then((res) => {
+      if (res.ok) setWebhooks(res.data.webhooks);
+    });
   }, []);
 
   return (
-    <section className="pn-section" aria-label="Trilha de auditoria">
+    <section className="pn-section" aria-label="Trilha de auditoria e webhooks">
       <div className="pn-page-head">
         <h1 className="tic-h1">Auditoria editorial ({logs.length})</h1>
       </div>
@@ -495,6 +501,36 @@ export function AuditAndSeoView() {
           </tbody>
         </table>
       )}
+
+      <div className="pn-block">
+        <h2 className="tic-h2">Webhooks Kiwify ({webhooks.length})</h2>
+        {webhooks.length === 0 ? (
+          <p className="tic-premise">Nenhum webhook Kiwify recebido ainda.</p>
+        ) : (
+          <table className="pn-table">
+            <thead>
+              <tr>
+                <th>Quando</th>
+                <th>Evento</th>
+                <th>Pedido</th>
+                <th>Comprador</th>
+                <th>Resultado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {webhooks.map((wh) => (
+                <tr key={wh.id}>
+                  <td data-label="Quando">{formatUtcInTimezonePtBr(wh.processed_at)}</td>
+                  <td data-label="Evento">{wh.event_type}</td>
+                  <td data-label="Pedido">{wh.order_id ?? 'N/D'}</td>
+                  <td data-label="Comprador">{wh.customer_email ?? 'N/D'}</td>
+                  <td data-label="Resultado">{wh.outcome}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </section>
   );
 }

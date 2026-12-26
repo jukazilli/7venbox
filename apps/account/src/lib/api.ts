@@ -22,6 +22,19 @@ export interface IntegrationGrantItem {
   readonly granted_at: string;
 }
 
+export interface AccountEntitlementItem {
+  readonly id: string;
+  readonly product_id: string;
+  readonly provider: 'kiwify' | 'manual';
+  readonly external_order_id: string | null;
+  readonly external_subscription_id: string | null;
+  readonly status: 'active' | 'past_due' | 'revoked' | 'expired';
+  readonly granted_at: string;
+  readonly expires_at: string | null;
+  readonly revoked_at: string | null;
+  readonly revoked_reason: string | null;
+}
+
 export type ApiResult<T> =
   | { readonly ok: true; readonly status: number; readonly data: T }
   | {
@@ -157,6 +170,12 @@ export function fetchIntegrations() {
     catalog: readonly IntegrationCatalogItem[];
     grants: readonly IntegrationGrantItem[];
   }>('/api/v1/account/integrations');
+}
+
+export function fetchEntitlements() {
+  return requestJson<{ entitlements: readonly AccountEntitlementItem[] }>(
+    '/api/v1/account/entitlements',
+  );
 }
 
 export function grantIntegration(sourceProduct: string, targetProduct: string) {

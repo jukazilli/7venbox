@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AllowedIcon, Field, type AllowedIconName } from '@7venbox/ui';
 import {
+  fetchEntitlements,
   fetchIntegrations,
   fetchSession,
   grantIntegration,
@@ -9,6 +10,7 @@ import {
   logoutAllSessions,
   revokeIntegration,
   updateProfile,
+  type AccountEntitlementItem,
   type AccountUser,
   type IntegrationCatalogItem,
   type IntegrationGrantItem,
@@ -76,6 +78,8 @@ function SatorEmeraldMark() {
 export function AccountDashboardApp() {
   const ticUrl = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
   const hubUrl = import.meta.env.PUBLIC_HUB_URL ?? 'https://satortenet.com';
+  const myfitpenpalUrl =
+    import.meta.env.PUBLIC_MYFITPENPAL_URL ?? 'https://myfitpenpal.satortenet.com';
 
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<AccountUser | null>(null);
@@ -83,6 +87,7 @@ export function AccountDashboardApp() {
   const [displayName, setDisplayName] = useState('');
   const [catalog, setCatalog] = useState<readonly IntegrationCatalogItem[]>([]);
   const [grants, setGrants] = useState<readonly IntegrationGrantItem[]>([]);
+  const [entitlements, setEntitlements] = useState<readonly AccountEntitlementItem[]>([]);
   const [ticIntegrationsOpen, setTicIntegrationsOpen] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -107,7 +112,10 @@ export function AccountDashboardApp() {
     }
     setUser(sessionRes.data.user);
     setDisplayName(sessionRes.data.user.displayName);
-    await refreshIntegrationsOnly();
+    const [, entRes] = await Promise.all([refreshIntegrationsOnly(), fetchEntitlements()]);
+    if (entRes.ok) {
+      setEntitlements(entRes.data.entitlements);
+    }
     setLoading(false);
   }
 
@@ -272,6 +280,30 @@ export function AccountDashboardApp() {
   const ticIntegrations = catalog.filter((item) => item.sourceProduct === 'tic');
   const avatarInitials = computeInitials(user.displayName, user.email);
   const previewInitials = computeInitials(displayName || user.displayName, user.email);
+  const mfpEntitlement = entitlements.find((item) => item.product_id === 'myfitpenpal');
+  const hasActiveMfp = Boolean(
+    mfpEntitlement &&
+    mfpEntitlement.status === 'active' &&
+    (!mfpEntitlement.expires_at || Date.parse(mfpEntitlement.expires_at) > Date.now()),
+  );
+
+  function formatDatePtBr(iso: string | null): string {
+    if (!iso) return 'Sem expiração';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(d);
+  }
+
+  function entitlementBadgeLabel(statusValue: AccountEntitlementItem['status']): {
+    readonly text: string;
+    readonly cls: string;
+  } {
+    if (statusValue === 'active') return { text: 'Ativo', cls: 'acc-badge acc-badge--active' };
+    if (statusValue === 'past_due')
+      return { text: 'Pagamento pendente', cls: 'acc-badge acc-badge--soon' };
+    if (statusValue === 'expired') return { text: 'Expirado', cls: 'acc-badge acc-badge--soon' };
+    return { text: 'Revogado', cls: 'acc-badge acc-badge--soon' };
+  }
 
   function renderAppsGrid(showPlugToggle: boolean) {
     return (
@@ -330,13 +362,20 @@ export function AccountDashboardApp() {
           </a>
         </article>
 
-        <article className="acc-app-card acc-app-card--muted" aria-labelledby="app-mfp-title">
+        <article
+          className={hasActiveMfp ? 'acc-app-card' : 'acc-app-card acc-app-card--muted'}
+          aria-labelledby="app-mfp-title"
+        >
           <div className="acc-app-card__top">
-            <span className="acc-icon-box acc-icon-box--muted">
+            <span className={hasActiveMfp ? 'acc-icon-box' : 'acc-icon-box acc-icon-box--muted'}>
               <AllowedIcon name="Dumbbell" size={20} />
             </span>
             <div className="acc-app-card__meta">
-              <span className="acc-badge acc-badge--soon">Em breve</span>
+              {hasActiveMfp ? (
+                <span className="acc-badge acc-badge--active">Ativo</span>
+              ) : (
+                <span className="acc-badge acc-badge--soon">Licença paga</span>
+              )}
               <span className="acc-plug-btn acc-plug-btn--disabled" aria-hidden="true">
                 <AllowedIcon name="Plug" size={16} />
               </span>
@@ -347,13 +386,22 @@ export function AccountDashboardApp() {
               MyFitPenPal
             </h3>
             <p className="acc-app-card__desc">
-              Acompanhamento nutricional e treinos. Disponível em breve para assinantes.
+              {hasActiveMfp
+                ? 'Acompanhamento nutricional e treinos. Sua licença está ativa.'
+                : 'Acompanhamento nutricional e treinos. Exclusivo para compradores via Kiwify.'}
             </p>
           </div>
-          <button type="button" className="acc-btn acc-btn--disabled acc-app-card__cta" disabled>
-            <AllowedIcon name="Clock" size={15} />
-            <span>Em breve</span>
-          </button>
+          <a
+            className={
+              hasActiveMfp
+                ? 'acc-btn acc-btn--primary acc-app-card__cta'
+                : 'acc-btn acc-btn--secondary acc-app-card__cta'
+            }
+            href={myfitpenpalUrl}
+          >
+            <span>{hasActiveMfp ? 'Abrir MyFitPenPal' : 'Acessar MyFitPenPal'}</span>
+            <AllowedIcon name="ExternalLink" size={15} />
+          </a>
         </article>
       </div>
     );
@@ -665,24 +713,64 @@ export function AccountDashboardApp() {
                 <p className="acc-sub">Licenças de aplicativos pagos vinculados ao seu e-mail.</p>
               </div>
 
-              <section className="acc-panel-card" aria-labelledby="sec-billing-heading">
-                <div className="acc-panel-card__head">
-                  <span className="acc-icon-box acc-icon-box--muted">
-                    <AllowedIcon name="CreditCard" size={20} />
-                  </span>
-                  <div>
-                    <h2 id="sec-billing-heading" className="acc-h2">
-                      Nenhuma licença paga ativa
-                    </h2>
-                    <p className="acc-sub">
-                      Todas as ferramentas do Tic e do Portal satortenet continuam gratuitas.
-                      Futuras compras de aplicativos pagos feitas com o e-mail{' '}
-                      <strong>{user.email}</strong> (como o MyFitPenPal via Kiwify) aparecerão aqui
-                      automaticamente.
-                    </p>
+              {entitlements.length === 0 ? (
+                <section className="acc-panel-card" aria-labelledby="sec-billing-heading">
+                  <div className="acc-panel-card__head">
+                    <span className="acc-icon-box acc-icon-box--muted">
+                      <AllowedIcon name="CreditCard" size={20} />
+                    </span>
+                    <div>
+                      <h2 id="sec-billing-heading" className="acc-h2">
+                        Nenhuma licença paga ativa
+                      </h2>
+                      <p className="acc-sub">
+                        Todas as ferramentas do Tic e do Portal satortenet continuam gratuitas.
+                        Futuras compras de aplicativos pagos feitas com o e-mail{' '}
+                        <strong>{user.email}</strong> (como o MyFitPenPal via Kiwify) aparecerão
+                        aqui automaticamente.
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </section>
+                </section>
+              ) : (
+                <section className="acc-panel-card" aria-label="Suas licenças">
+                  <div className="acc-int-list">
+                    {entitlements.map((ent) => {
+                      const badge = entitlementBadgeLabel(ent.status);
+                      const label = PRODUCT_NAMES[ent.product_id] ?? ent.product_id;
+                      const isActiveEnt =
+                        ent.status === 'active' &&
+                        (!ent.expires_at || Date.parse(ent.expires_at) > Date.now());
+                      return (
+                        <div className="acc-int-row" key={ent.id}>
+                          <div className="acc-int-row__left">
+                            <span className="acc-icon-box">
+                              <AllowedIcon name="Dumbbell" size={18} />
+                            </span>
+                            <div className="acc-int-row__text">
+                              <strong>{label}</strong>
+                              <span>
+                                Origem: {ent.provider === 'kiwify' ? 'Kiwify' : 'Cortesia'} ·
+                                Liberado em {formatDatePtBr(ent.granted_at)} · Validade:{' '}
+                                {formatDatePtBr(ent.expires_at)}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="acc-int-row__control">
+                            <span className={badge.cls}>{badge.text}</span>
+                            {isActiveEnt && ent.product_id === 'myfitpenpal' && (
+                              <a className="acc-btn acc-btn--primary" href={myfitpenpalUrl}>
+                                <span>Abrir</span>
+                                <AllowedIcon name="ExternalLink" size={14} />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 

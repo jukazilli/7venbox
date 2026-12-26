@@ -59,6 +59,19 @@ export interface AdminUserRecord {
   readonly active_sessions_count: number;
   readonly active_products: readonly string[];
   readonly saved_activities_count: number;
+  readonly active_entitlements?: readonly string[];
+}
+
+export interface WebhookEventItem {
+  readonly id: string;
+  readonly provider: string;
+  readonly event_type: string;
+  readonly order_id: string | null;
+  readonly subscription_id: string | null;
+  readonly customer_email: string | null;
+  readonly signature_valid: boolean;
+  readonly outcome: string;
+  readonly processed_at: string;
 }
 
 export interface UsersListResponse {
@@ -396,4 +409,22 @@ export function revokeAdminUserSessions(userId: string) {
     `/api/v1/admin/users/${encodeURIComponent(userId)}/revoke-sessions`,
     { method: 'POST', body: JSON.stringify({}) },
   );
+}
+
+export function grantAdminEntitlement(userId: string, productId = 'myfitpenpal') {
+  return callAdmin<{ ok: boolean; productId: string; status: string }>(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/entitlements/grant`,
+    { method: 'POST', body: JSON.stringify({ productId }) },
+  );
+}
+
+export function revokeAdminEntitlement(userId: string, productId = 'myfitpenpal') {
+  return callAdmin<{ ok: boolean; productId: string; status: string; revokedSessions: number }>(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/entitlements/revoke`,
+    { method: 'POST', body: JSON.stringify({ productId }) },
+  );
+}
+
+export function fetchAdminWebhooks() {
+  return callAdmin<{ webhooks: readonly WebhookEventItem[] }>('/api/v1/admin/webhooks');
 }

@@ -7,6 +7,7 @@ import {
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
   buildOtpEmailContent,
+  buildPurchaseWelcomeEmailContent,
   canConsumeInvite,
   canPerformOrgAction,
   constantTimeEqual,
@@ -21,13 +22,16 @@ import {
   hashPassword,
   hashRateLimitKey,
   isWeakPassword,
+  mapKiwifyEventToEntitlementAction,
   parseAllowedOrigins,
+  parseKiwifyWebhookPayload,
   parseTurnstileHostnames,
   readCookieValue,
   sendResendEmail,
   validateCsrfOrigin,
   validateReturnTo,
   verifyDummyPassword,
+  verifyKiwifySignature,
   verifyPassword,
   verifyPkceChallenge,
   verifyTurnstileToken,
@@ -466,5 +470,104 @@ describe('auth-core security, sessions, RBAC and Neon RLS DDL (ADR-002)', () => 
       'https://a.example',
     ]);
     expect(parseAllowedOrigins(undefined, 'https://a.example')).toEqual(['https://a.example']);
+  });
+
+  it('verifies Kiwify HMAC-SHA1 raw body signatures, maps events and builds safe welcome emails', async () => {
+    const secret = 'kiwify_test_secret_123';
+    const rawBody = JSON.stringify({
+      order_id: 'ord_001',
+      order_status: 'paid',
+      webhook_event_type: 'order_approved',
+      Customer: { full_name: 'Ana <img src=x>', email: 'ANA@EXEMPLO.COM' },
+      Product: { product_id: 'prod_mfp', product_name: 'MyFitPenPal' },
+      Subscription: { id: 'sub_001', next_payment: '2027-01-26T12:00:00.000Z' },
+    });
+
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-1' },
+      false,
+      ['sign'],
+    );
+    const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody));
+    const sigHex = Array.from(new Uint8Array(sigBuf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    expect(await verifyKiwifySignature(rawBody, sigHex, secret)).toBe(true);
+    expect(await verifyKiwifySignature(new TextEncoder().encode(rawBody), sigHex, secret)).toBe(
+      true,
+    );
+    expect(await verifyKiwifySignature(`${rawBody} `, sigHex, secret)).toBe(false);
+    expect(await verifyKiwifySignature(rawBody, 'bad', secret)).toBe(false);
+    expect(await verifyKiwifySignature(rawBody, sigHex, '')).toBe(false);
+
+    const parsed = await parseKiwifyWebhookPayload(rawBody);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.eventType).toBe('order_approved');
+    expect(parsed?.customerEmail).toBe('ana@exemplo.com');
+    expect(parsed?.orderId).toBe('ord_001');
+    expect(parsed?.subscriptionId).toBe('sub_001');
+    expect(parsed?.kiwifyProductId).toBe('prod_mfp');
+    expect(parsed?.externalEventKey).toBe(
+      'order_approved:ord_001:sub_001:2027-01-26T12:00:00.000Z',
+    );
+    expect(await parseKiwifyWebhookPayload('{invalid')).toBeNull();
+
+    expect(mapKiwifyEventToEntitlementAction('order_approved')).toEqual({
+      action: 'grant',
+      nextStatus: 'active',
+    });
+    expect(mapKiwifyEventToEntitlementAction('compra_aprovada')).toEqual({
+      action: 'grant',
+      nextStatus: 'active',
+    });
+    expect(mapKiwifyEventToEntitlementAction('subscription_renewed')).toEqual({
+      action: 'grant',
+      nextStatus: 'active',
+    });
+    expect(mapKiwifyEventToEntitlementAction('order_refunded')).toEqual({
+      action: 'revoke',
+      nextStatus: 'revoked',
+    });
+    expect(mapKiwifyEventToEntitlementAction('chargeback')).toEqual({
+      action: 'revoke',
+      nextStatus: 'revoked',
+    });
+    expect(mapKiwifyEventToEntitlementAction('subscription_canceled')).toEqual({
+      action: 'revoke',
+      nextStatus: 'revoked',
+    });
+    expect(mapKiwifyEventToEntitlementAction('subscription_late')).toEqual({
+      action: 'revoke',
+      nextStatus: 'past_due',
+    });
+    expect(mapKiwifyEventToEntitlementAction('pix_generated')).toEqual({
+      action: 'ignore',
+      nextStatus: null,
+    });
+
+    const welcomeNew = buildPurchaseWelcomeEmailContent({
+      displayName: 'Ana <script>',
+      productName: 'MyFitPenPal',
+      email: 'ana@exemplo.com',
+      isNewAccount: true,
+      accountUrl: 'https://account.satortenet.com',
+      appUrl: 'https://myfitpenpal.satortenet.com',
+    });
+    expect(welcomeNew.html).toContain('&lt;script&gt;');
+    expect(welcomeNew.html).not.toContain('<script>');
+    expect(welcomeNew.html).toContain('/recuperar-senha?email=ana%40exemplo.com');
+
+    const welcomeExisting = buildPurchaseWelcomeEmailContent({
+      displayName: 'Ana',
+      productName: 'MyFitPenPal',
+      email: 'ana@exemplo.com',
+      isNewAccount: false,
+      accountUrl: 'https://account.satortenet.com',
+      appUrl: 'https://myfitpenpal.satortenet.com',
+    });
+    expect(welcomeExisting.html).toContain('https://myfitpenpal.satortenet.com');
   });
 });

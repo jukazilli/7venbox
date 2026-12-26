@@ -113,6 +113,7 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
         active_sessions_count: 1,
         active_products: ['painel'],
         saved_activities_count: 0,
+        active_entitlements: [] as string[],
       },
       {
         id: 'u-member',
@@ -128,6 +129,7 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
         active_sessions_count: 1,
         active_products: ['tic'],
         saved_activities_count: 3,
+        active_entitlements: [] as string[],
       },
     ];
 
@@ -503,6 +505,61 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
         return;
       }
 
+      if (url.pathname === '/api/v1/admin/users/u-member/entitlements/grant' && method === 'POST') {
+        if (moderatedUsers[1]) {
+          moderatedUsers[1].active_entitlements = ['myfitpenpal'];
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, productId: 'myfitpenpal', status: 'active' }),
+        });
+        return;
+      }
+
+      if (
+        url.pathname === '/api/v1/admin/users/u-member/entitlements/revoke' &&
+        method === 'POST'
+      ) {
+        if (moderatedUsers[1]) {
+          moderatedUsers[1].active_entitlements = [];
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ok: true,
+            productId: 'myfitpenpal',
+            status: 'revoked',
+            revokedSessions: 0,
+          }),
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/v1/admin/webhooks' && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            webhooks: [
+              {
+                id: 'wh-1',
+                provider: 'kiwify',
+                event_type: 'order_approved',
+                order_id: 'ord_999',
+                subscription_id: null,
+                customer_email: 'membro@exemplo.test',
+                signature_valid: true,
+                outcome: 'processed',
+                processed_at: '2026-12-26T15:00:00.000Z',
+              },
+            ],
+          }),
+        });
+        return;
+      }
+
       await route.continue();
     });
 
@@ -533,6 +590,11 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
 
     await page.getByRole('button', { name: 'Desbloquear' }).click();
     await expect(page.getByRole('status')).toContainText('desbloqueada');
+
+    await page.getByRole('button', { name: 'Liberar MyFitPenPal' }).last().click();
+    await expect(page.getByRole('status')).toContainText('liberada manualmente');
+    await page.getByRole('button', { name: 'Revogar MyFitPenPal' }).click();
+    await expect(page.getByRole('status')).toContainText('revogada');
 
     await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Visão geral editorial' })).toBeVisible();
@@ -607,9 +669,11 @@ test.describe('Painel Administrativo (R18 UX, Security, XSS, WCAG 2.2 AA)', () =
     await page.getByRole('button', { name: 'Revogar' }).click();
     await expect(page.getByText('Revogado')).toBeVisible();
 
-    // Audit log
+    // Audit log & Kiwify webhooks
     await page.getByRole('button', { name: 'Auditoria' }).click();
     await expect(page.getByText('approve_revision')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Webhooks Kiwify/ })).toBeVisible();
+    await expect(page.getByText('ord_999')).toBeVisible();
     await expectNoEmDashInVisibleUi(page);
 
     // Mobile responsive check (360px, zero overflow, stacked responsive table)

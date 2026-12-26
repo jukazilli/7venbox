@@ -6,6 +6,7 @@ import {
   buildClearHostOnlySessionCookie,
   buildHostOnlySessionCookie,
   buildOtpEmailContent,
+  buildPurchaseWelcomeEmailContent,
   constantTimeEqual,
   evaluateAuthRateLimit,
   evaluateOtpSendRateLimit,
@@ -18,12 +19,15 @@ import {
   hashPassword,
   hashRateLimitKey,
   isWeakPassword,
+  mapKiwifyEventToEntitlementAction,
   parseAllowedOrigins,
+  parseKiwifyWebhookPayload,
   parseTurnstileHostnames,
   readCookieValue,
   sendResendEmail,
   validateCsrfOrigin,
   verifyDummyPassword,
+  verifyKiwifySignature,
   verifyPassword,
   verifyPkceChallenge,
   verifyTurnstileToken,
@@ -41,7 +45,13 @@ export interface AccountEnv {
   readonly RESEND_API_KEY?: string;
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly TURNSTILE_HOSTNAMES?: string;
+  readonly KIWIFY_WEBHOOK_SECRET?: string;
+  readonly KIWIFY_MYFITPENPAL_PRODUCT_IDS?: string;
+  readonly MYFITPENPAL_URL?: string;
 }
+
+const DEFAULT_MYFITPENPAL_URL = 'https://myfitpenpal.satortenet.com';
+const MAX_WEBHOOK_BYTES = 262_144; // 256 KB
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const SSO_CODE_TTL_SECONDS = 60; // 1 minute single-use code
@@ -391,6 +401,7 @@ async function verifyStoredOtp(
 }
 
 async function handleHealth(env: AccountEnv): Promise<Response> {
+  const kiwifyWebhookConfigured = Boolean(env.KIWIFY_WEBHOOK_SECRET?.trim());
   try {
     const ok = await withDbClient(env, async (client) => {
       const res = await client.query<{ ok: number }>('SELECT 1 AS ok');
@@ -401,6 +412,7 @@ async function handleHealth(env: AccountEnv): Promise<Response> {
       service: 'satortenet-account',
       db: ok ? 'connected' : 'error',
       resendConfigured: Boolean(env.RESEND_API_KEY?.trim()),
+      kiwifyWebhookConfigured,
       timestamp: new Date().toISOString(),
     });
   } catch {
@@ -410,6 +422,7 @@ async function handleHealth(env: AccountEnv): Promise<Response> {
         service: 'satortenet-account',
         db: 'unavailable',
         resendConfigured: Boolean(env.RESEND_API_KEY?.trim()),
+        kiwifyWebhookConfigured,
       },
       503,
     );
@@ -1388,6 +1401,534 @@ async function handleSsoToken(request: Request, env: AccountEnv): Promise<Respon
   return jsonResponse({ user: outcome.user });
 }
 
+function isEntitlementActiveRow(
+  row:
+    | {
+        readonly status: string;
+        readonly expires_at: Date | null;
+      }
+    | undefined,
+): boolean {
+  if (!row || row.status !== 'active') {
+    return false;
+  }
+  if (row.expires_at && row.expires_at.getTime() <= Date.now()) {
+    return false;
+  }
+  return true;
+}
+
+function isInternalServiceBindingRequest(request: Request, url: URL): boolean {
+  return url.hostname === 'account.internal' && !request.headers.get('CF-Connecting-IP');
+}
+
+async function handleListEntitlements(request: Request, env: AccountEnv): Promise<Response> {
+  const result = await withDbClient(env, async (client) => {
+    const session = await getAuthenticatedSession(client, request, 'account');
+    if (!session) return null;
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [session.userId]);
+      const res = await client.query(
+        `SELECT id, product_id, provider, external_order_id, external_subscription_id,
+                status, granted_at, expires_at, revoked_at, revoked_reason
+           FROM user_app_entitlements
+          ORDER BY updated_at DESC`,
+      );
+      await client.query('COMMIT');
+      return res.rows;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+  if (!result) {
+    return jsonResponse({ error: 'Sessão inválida.' }, 401);
+  }
+  return jsonResponse({ entitlements: result });
+}
+
+async function handleKiwifyWebhook(request: Request, env: AccountEnv, url: URL): Promise<Response> {
+  const secret = env.KIWIFY_WEBHOOK_SECRET?.trim() ?? '';
+  if (!secret) {
+    return jsonResponse({ error: 'Webhook Kiwify ainda não configurado neste ambiente.' }, 503);
+  }
+
+  const rawBuffer = await request.arrayBuffer();
+  if (rawBuffer.byteLength === 0 || rawBuffer.byteLength > MAX_WEBHOOK_BYTES) {
+    return jsonResponse({ error: 'Corpo da requisição inválido ou muito grande.' }, 400);
+  }
+  const rawBytes = new Uint8Array(rawBuffer);
+  const signature = url.searchParams.get('signature');
+  const signatureValid = await verifyKiwifySignature(rawBytes, signature, secret);
+  if (!signatureValid) {
+    return jsonResponse({ error: 'Assinatura HMAC-SHA1 inválida.' }, 401);
+  }
+
+  const rawText = new TextDecoder().decode(rawBytes);
+  const parsed = await parseKiwifyWebhookPayload(rawText);
+  if (!parsed || !parsed.eventType) {
+    return jsonResponse({ error: 'Payload Kiwify inválido.' }, 400);
+  }
+
+  const decision = mapKiwifyEventToEntitlementAction(parsed.eventType);
+  if (decision.action !== 'ignore' && !parsed.customerEmail.includes('@')) {
+    return jsonResponse({ error: 'E-mail do comprador ausente no payload.' }, 400);
+  }
+
+  const productAllowlist = (env.KIWIFY_MYFITPENPAL_PRODUCT_IDS ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+  const productAllowed =
+    productAllowlist.length === 0 ||
+    (parsed.kiwifyProductId !== null && productAllowlist.includes(parsed.kiwifyProductId));
+
+  let welcomeEmailTask: {
+    readonly email: string;
+    readonly displayName: string;
+    readonly isNewAccount: boolean;
+  } | null = null;
+
+  const outcome = await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      const eventInsert = await client.query<{ id: string }>(
+        `INSERT INTO webhook_events (
+           provider, external_event_key, order_id, subscription_id, event_type,
+           customer_email, signature_valid, outcome, payload_summary
+         ) VALUES ('kiwify', $1, $2, $3, $4, $5, true, 'processed', $6::jsonb)
+         ON CONFLICT (provider, external_event_key) DO NOTHING
+         RETURNING id`,
+        [
+          parsed.externalEventKey,
+          parsed.orderId || null,
+          parsed.subscriptionId,
+          parsed.eventType,
+          parsed.customerEmail || null,
+          JSON.stringify(parsed.summary),
+        ],
+      );
+      const webhookEventId = eventInsert.rows[0]?.id;
+      if (!webhookEventId) {
+        await client.query('COMMIT');
+        return { kind: 'duplicate' as const };
+      }
+
+      if (decision.action === 'ignore' || !productAllowed) {
+        await client.query(`UPDATE webhook_events SET outcome = 'ignored' WHERE id = $1`, [
+          webhookEventId,
+        ]);
+        await client.query('COMMIT');
+        return { kind: 'ignored' as const };
+      }
+
+      if (decision.action === 'grant') {
+        const existingUser = await client.query<{
+          id: string;
+          display_name: string;
+          deleted_at: Date | null;
+        }>(
+          `SELECT id, display_name, deleted_at
+             FROM users
+            WHERE lower(email) = $1 AND deleted_at IS NULL
+            LIMIT 1`,
+          [parsed.customerEmail],
+        );
+
+        let userId: string;
+        let displayName: string;
+        let isNewAccount = false;
+
+        if (existingUser.rows[0]) {
+          userId = existingUser.rows[0].id;
+          displayName = existingUser.rows[0].display_name;
+        } else {
+          const randomPasswordHash = await hashPassword(generateOpaqueToken(32));
+          const created = await client.query<{ id: string }>(
+            `INSERT INTO users (email, email_verified, display_name)
+             VALUES ($1, false, $2)
+             RETURNING id`,
+            [parsed.customerEmail, parsed.customerName],
+          );
+          const createdId = created.rows[0]?.id;
+          if (!createdId) throw new Error('Falha ao provisionar usuário Kiwify.');
+          await client.query(
+            `INSERT INTO user_credentials (user_id, password_hash) VALUES ($1, $2)`,
+            [createdId, randomPasswordHash],
+          );
+          userId = createdId;
+          displayName = parsed.customerName;
+          isNewAccount = true;
+        }
+
+        await client.query(
+          `INSERT INTO user_app_entitlements (
+             user_id, product_id, provider, external_order_id, external_subscription_id,
+             status, granted_at, expires_at, revoked_at, revoked_reason, metadata
+           ) VALUES ($1, 'myfitpenpal', 'kiwify', $2, $3, 'active', now(), $4, NULL, NULL, $5::jsonb)
+           ON CONFLICT (user_id, product_id) DO UPDATE SET
+             provider = 'kiwify',
+             external_order_id = COALESCE(EXCLUDED.external_order_id, user_app_entitlements.external_order_id),
+             external_subscription_id = COALESCE(EXCLUDED.external_subscription_id, user_app_entitlements.external_subscription_id),
+             status = 'active',
+             expires_at = EXCLUDED.expires_at,
+             revoked_at = NULL,
+             revoked_reason = NULL,
+             metadata = EXCLUDED.metadata,
+             updated_at = now()`,
+          [
+            userId,
+            parsed.orderId || null,
+            parsed.subscriptionId,
+            parsed.accessExpiresAtIso,
+            JSON.stringify(parsed.summary),
+          ],
+        );
+
+        await client.query('COMMIT');
+        welcomeEmailTask = {
+          email: parsed.customerEmail,
+          displayName,
+          isNewAccount,
+        };
+        return { kind: 'granted' as const };
+      }
+
+      // Revoke / past_due flow: update license AND immediately revoke ONLY myfitpenpal sessions
+      const targetUser = await client.query<{ id: string }>(
+        `SELECT id FROM users WHERE lower(email) = $1 AND deleted_at IS NULL LIMIT 1`,
+        [parsed.customerEmail],
+      );
+      const targetId = targetUser.rows[0]?.id;
+      if (targetId && decision.nextStatus) {
+        await client.query(
+          `INSERT INTO user_app_entitlements (
+             user_id, product_id, provider, external_order_id, external_subscription_id,
+             status, revoked_at, revoked_reason, metadata
+           ) VALUES ($1, 'myfitpenpal', 'kiwify', $2, $3, $4, now(), $5, $6::jsonb)
+           ON CONFLICT (user_id, product_id) DO UPDATE SET
+             status = EXCLUDED.status,
+             revoked_at = now(),
+             revoked_reason = EXCLUDED.revoked_reason,
+             external_order_id = COALESCE(EXCLUDED.external_order_id, user_app_entitlements.external_order_id),
+             external_subscription_id = COALESCE(EXCLUDED.external_subscription_id, user_app_entitlements.external_subscription_id),
+             metadata = EXCLUDED.metadata,
+             updated_at = now()`,
+          [
+            targetId,
+            parsed.orderId || null,
+            parsed.subscriptionId,
+            decision.nextStatus,
+            parsed.eventType,
+            JSON.stringify(parsed.summary),
+          ],
+        );
+        await client.query(
+          `UPDATE product_sessions
+              SET revoked_at = now()
+            WHERE user_id = $1 AND product_id = 'myfitpenpal' AND revoked_at IS NULL`,
+          [targetId],
+        );
+      }
+
+      await client.query('COMMIT');
+      return { kind: 'revoked' as const };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+
+  if (welcomeEmailTask && env.RESEND_API_KEY?.trim()) {
+    const task: {
+      readonly email: string;
+      readonly displayName: string;
+      readonly isNewAccount: boolean;
+    } = welcomeEmailTask;
+    const content = buildPurchaseWelcomeEmailContent({
+      displayName: task.displayName,
+      productName: 'MyFitPenPal',
+      email: task.email,
+      isNewAccount: task.isNewAccount,
+      accountUrl: 'https://account.satortenet.com',
+      appUrl: env.MYFITPENPAL_URL?.trim() || DEFAULT_MYFITPENPAL_URL,
+    });
+    await sendResendEmail({
+      apiKey: env.RESEND_API_KEY,
+      from: env.RESEND_FROM?.trim() || DEFAULT_RESEND_FROM,
+      to: task.email,
+      ...content,
+    }).catch(() => {});
+  }
+
+  return jsonResponse({
+    ok: true,
+    duplicate: outcome.kind === 'duplicate',
+    ignored: outcome.kind === 'ignored',
+    action: outcome.kind,
+  });
+}
+
+async function handleInternalSessionExchange(request: Request, env: AccountEnv): Promise<Response> {
+  const body = await readJsonBody(request);
+  const code = typeof body?.code === 'string' ? body.code.trim() : '';
+  const codeVerifier = typeof body?.codeVerifier === 'string' ? body.codeVerifier.trim() : '';
+  const clientId = typeof body?.clientId === 'string' ? body.clientId.trim() : '';
+  const redirectUri = typeof body?.redirectUri === 'string' ? body.redirectUri.trim() : '';
+
+  if (code.length < 32 || !clientId || !redirectUri) {
+    return jsonResponse({ error: 'Parâmetros de troca inválidos.' }, 400);
+  }
+
+  const codeHash = await hashOpaqueToken(code);
+  const sessionToken = generateOpaqueToken(32);
+  const sessionTokenHash = await hashOpaqueToken(sessionToken);
+  const expiresAtIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
+
+  const outcome = await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{
+        id: string;
+        user_id: string;
+        client_id: string;
+        redirect_uri: string;
+        code_challenge: string;
+        expires_at: Date;
+        consumed_at: Date | null;
+      }>(
+        `SELECT id, user_id, client_id, redirect_uri, code_challenge, expires_at, consumed_at
+           FROM sso_authorization_codes
+          WHERE code_hash = $1
+          FOR UPDATE`,
+        [codeHash],
+      );
+      const row = res.rows[0];
+      if (
+        !row ||
+        row.consumed_at !== null ||
+        row.expires_at.getTime() <= Date.now() ||
+        row.client_id !== clientId ||
+        row.redirect_uri !== redirectUri
+      ) {
+        await client.query('ROLLBACK');
+        return { ok: false as const };
+      }
+
+      const pkceValid = await verifyPkceChallenge(codeVerifier, row.code_challenge);
+      if (!pkceValid) {
+        await client.query('ROLLBACK');
+        return { ok: false as const };
+      }
+
+      await client.query(`UPDATE sso_authorization_codes SET consumed_at = now() WHERE id = $1`, [
+        row.id,
+      ]);
+      await client.query('RESET ROLE');
+
+      const userRes = await client.query<{
+        id: string;
+        email: string;
+        display_name: string;
+        email_verified: boolean;
+      }>(
+        `SELECT id, email, display_name, email_verified
+           FROM users
+          WHERE id = $1 AND deleted_at IS NULL AND status = 'active' AND email_verified = true
+          LIMIT 1`,
+        [row.user_id],
+      );
+      const user = userRes.rows[0];
+      if (!user) {
+        await client.query('ROLLBACK');
+        return { ok: false as const };
+      }
+
+      await client.query(
+        `INSERT INTO product_sessions (user_id, product_id, token_hash, expires_at)
+         VALUES ($1, $2, $3, $4)`,
+        [user.id, clientId, sessionTokenHash, expiresAtIso],
+      );
+
+      const entRes = await client.query<{
+        status: string;
+        provider: string;
+        expires_at: Date | null;
+        granted_at: Date;
+      }>(
+        `SELECT status, provider, expires_at, granted_at
+           FROM user_app_entitlements
+          WHERE user_id = $1 AND product_id = $2
+          LIMIT 1`,
+        [user.id, clientId],
+      );
+      const ent = entRes.rows[0];
+      const hasActiveEntitlement = isEntitlementActiveRow(ent);
+
+      await client.query('COMMIT');
+      return {
+        ok: true as const,
+        user: {
+          id: user.id,
+          email: user.email,
+          displayName: user.display_name,
+          emailVerified: user.email_verified,
+        },
+        hasActiveEntitlement,
+        entitlement: ent
+          ? {
+              status: ent.status,
+              provider: ent.provider,
+              expiresAt: ent.expires_at ? ent.expires_at.toISOString() : null,
+              grantedAt: ent.granted_at.toISOString(),
+            }
+          : null,
+      };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+
+  if (!outcome.ok) {
+    return jsonResponse({ error: 'Código de autorização inválido ou expirado.' }, 401);
+  }
+  return jsonResponse({
+    sessionToken,
+    expiresIn: SESSION_TTL_SECONDS,
+    user: outcome.user,
+    hasActiveEntitlement: outcome.hasActiveEntitlement,
+    entitlement: outcome.entitlement,
+  });
+}
+
+async function handleInternalSessionVerify(request: Request, env: AccountEnv): Promise<Response> {
+  const body = await readJsonBody(request);
+  const productId = typeof body?.productId === 'string' ? body.productId.trim() : '';
+  const token = typeof body?.token === 'string' ? body.token.trim() : '';
+  if (!productId || token.length < 32) {
+    return jsonResponse({
+      authenticated: false,
+      user: null,
+      hasActiveEntitlement: false,
+      entitlement: null,
+    });
+  }
+
+  const tokenHash = await hashOpaqueToken(token);
+  const result = await withDbClient(env, async (client) => {
+    const res = await client.query<{
+      id: string;
+      user_id: string;
+      product_id: ProductId;
+      token_hash: string;
+      issued_at: Date;
+      expires_at: Date;
+      revoked_at: Date | null;
+      email: string;
+      display_name: string;
+      email_verified: boolean;
+    }>(
+      `SELECT s.id, s.user_id, s.product_id, s.token_hash, s.issued_at, s.expires_at, s.revoked_at,
+              u.email, u.display_name, u.email_verified
+         FROM product_sessions s
+         JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = $1
+          AND u.deleted_at IS NULL
+          AND u.status = 'active'
+          AND u.email_verified = true
+        LIMIT 1`,
+      [tokenHash],
+    );
+    const row = res.rows[0];
+    if (!row) {
+      return null;
+    }
+    const session: ProductSession = {
+      id: row.id,
+      userId: row.user_id,
+      productId: row.product_id,
+      tokenHash: row.token_hash,
+      issuedAtIso: row.issued_at.toISOString(),
+      expiresAtIso: row.expires_at.toISOString(),
+      revokedAtIso: row.revoked_at ? row.revoked_at.toISOString() : null,
+    };
+    if (
+      evaluateSessionState(session, productId as ProductId, new Date().toISOString()) !==
+      'authenticated'
+    ) {
+      return null;
+    }
+    const entRes = await client.query<{
+      status: string;
+      provider: string;
+      expires_at: Date | null;
+      granted_at: Date;
+    }>(
+      `SELECT status, provider, expires_at, granted_at
+         FROM user_app_entitlements
+        WHERE user_id = $1 AND product_id = $2
+        LIMIT 1`,
+      [row.user_id, productId],
+    );
+    const ent = entRes.rows[0];
+    return {
+      user: {
+        id: row.user_id,
+        email: row.email,
+        displayName: row.display_name,
+        emailVerified: row.email_verified,
+      },
+      hasActiveEntitlement: isEntitlementActiveRow(ent),
+      entitlement: ent
+        ? {
+            status: ent.status,
+            provider: ent.provider,
+            expiresAt: ent.expires_at ? ent.expires_at.toISOString() : null,
+            grantedAt: ent.granted_at.toISOString(),
+          }
+        : null,
+    };
+  });
+
+  if (!result) {
+    return jsonResponse({
+      authenticated: false,
+      user: null,
+      hasActiveEntitlement: false,
+      entitlement: null,
+    });
+  }
+  return jsonResponse({
+    authenticated: true,
+    user: result.user,
+    hasActiveEntitlement: result.hasActiveEntitlement,
+    entitlement: result.entitlement,
+  });
+}
+
+async function handleInternalSessionRevoke(request: Request, env: AccountEnv): Promise<Response> {
+  const body = await readJsonBody(request);
+  const productId = typeof body?.productId === 'string' ? body.productId.trim() : '';
+  const token = typeof body?.token === 'string' ? body.token.trim() : '';
+  if (!productId || token.length < 32) {
+    return jsonResponse({ ok: true });
+  }
+  const tokenHash = await hashOpaqueToken(token);
+  await withDbClient(env, async (client) => {
+    await client.query(
+      `UPDATE product_sessions
+          SET revoked_at = now()
+        WHERE token_hash = $1 AND product_id = $2 AND revoked_at IS NULL`,
+      [tokenHash, productId],
+    );
+  });
+  return jsonResponse({ ok: true });
+}
+
 export default {
   async fetch(request: Request, env: AccountEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -1425,6 +1966,27 @@ export default {
         url,
         pathname.slice('/api/v1/account/integrations/'.length),
       );
+    }
+    if (pathname.startsWith('/api/v1/internal/')) {
+      if (!isInternalServiceBindingRequest(request, url)) {
+        return jsonResponse({ error: 'Rota não encontrada.' }, 404);
+      }
+      if (pathname === '/api/v1/internal/sessions/exchange' && method === 'POST') {
+        return handleInternalSessionExchange(request, env);
+      }
+      if (pathname === '/api/v1/internal/sessions/verify' && method === 'POST') {
+        return handleInternalSessionVerify(request, env);
+      }
+      if (pathname === '/api/v1/internal/sessions/revoke' && method === 'POST') {
+        return handleInternalSessionRevoke(request, env);
+      }
+      return jsonResponse({ error: 'Rota interna não encontrada.' }, 404);
+    }
+    if (pathname === '/api/v1/webhooks/kiwify' && method === 'POST') {
+      return handleKiwifyWebhook(request, env, url);
+    }
+    if (pathname === '/api/v1/account/entitlements' && method === 'GET') {
+      return handleListEntitlements(request, env);
     }
     if (pathname === '/api/v1/sso/authorize' && method === 'POST')
       return handleSsoAuthorize(request, env, url);

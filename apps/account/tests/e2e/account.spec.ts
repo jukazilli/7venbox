@@ -146,6 +146,27 @@ test.describe('satortenet account (OTP, Forgot Password, Dashboard, WCAG 2.2 AA)
       },
     ];
 
+    let entitlements: Array<{
+      id: string;
+      product_id: string;
+      provider: 'kiwify' | 'manual';
+      external_order_id: string | null;
+      external_subscription_id: string | null;
+      status: 'active' | 'past_due' | 'revoked' | 'expired';
+      granted_at: string;
+      expires_at: string | null;
+      revoked_at: string | null;
+      revoked_reason: string | null;
+    }> = [];
+
+    await page.route('**/api/v1/account/entitlements', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ entitlements }),
+      });
+    });
+
     await page.route('**/api/v1/auth/session', async (route) => {
       await route.fulfill({
         status: 200,
@@ -282,6 +303,27 @@ test.describe('satortenet account (OTP, Forgot Password, Dashboard, WCAG 2.2 AA)
     await page.getByRole('button', { name: 'Assinaturas' }).click();
     await expect(page.getByRole('heading', { name: 'Nenhuma licença paga ativa' })).toBeVisible();
 
+    // Reload with active MyFitPenPal entitlement and verify card + Assinaturas
+    entitlements = [
+      {
+        id: 'ent-1',
+        product_id: 'myfitpenpal',
+        provider: 'kiwify',
+        external_order_id: 'ord_1',
+        external_subscription_id: null,
+        status: 'active',
+        granted_at: '2026-12-26T15:00:00.000Z',
+        expires_at: null,
+        revoked_at: null,
+        revoked_reason: null,
+      },
+    ];
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Abrir MyFitPenPal' })).toBeVisible();
+    await page.getByRole('button', { name: 'Assinaturas' }).click();
+    await expect(page.getByText('Origem: Kiwify')).toBeVisible();
+    await expectNoA11yViolations(page);
+
     // Responsive mobile overflow checks (360px, 320px) on dashboard
     await page.getByRole('button', { name: 'Visão Geral' }).click();
     for (const width of [360, 320]) {
@@ -299,5 +341,17 @@ test.describe('satortenet account (OTP, Forgot Password, Dashboard, WCAG 2.2 AA)
     );
     await expect(page).toHaveURL(/\?sso_ok=1$/);
     expect(ssoAuthorizeCalled).toBe(true);
+
+    // Email prefill on /recuperar-senha?email=...
+    await page.unroute('**/api/v1/auth/session');
+    await page.route('**/api/v1/auth/session', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ authenticated: false, user: null }),
+      });
+    });
+    await page.goto('/recuperar-senha?email=comprador%40exemplo.com');
+    await expect(page.getByLabel('E-mail')).toHaveValue('comprador@exemplo.com');
   });
 });

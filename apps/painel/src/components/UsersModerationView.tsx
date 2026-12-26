@@ -4,6 +4,8 @@ import { Field } from '@7venbox/ui';
 import {
   blockAdminUser,
   fetchAdminUsers,
+  grantAdminEntitlement,
+  revokeAdminEntitlement,
   revokeAdminUserSessions,
   unblockAdminUser,
   type AdminUserRecord,
@@ -116,6 +118,36 @@ export function UsersModerationView({
     await load(query, statusFilter);
   }
 
+  async function handleGrantMfp(user: AdminUserRecord): Promise<void> {
+    setBusyId(user.id);
+    setError(null);
+    setNotice(null);
+    const res = await grantAdminEntitlement(user.id, 'myfitpenpal');
+    setBusyId(null);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setNotice(`Licença MyFitPenPal liberada manualmente para ${user.email}.`);
+    await load(query, statusFilter);
+  }
+
+  async function handleRevokeMfp(user: AdminUserRecord): Promise<void> {
+    setBusyId(user.id);
+    setError(null);
+    setNotice(null);
+    const res = await revokeAdminEntitlement(user.id, 'myfitpenpal');
+    setBusyId(null);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setNotice(
+      `Licença MyFitPenPal revogada para ${user.email} (${res.data.revokedSessions} sessões encerradas).`,
+    );
+    await load(query, statusFilter);
+  }
+
   const summary = data?.summary;
   const users = data?.users ?? [];
 
@@ -219,6 +251,7 @@ export function UsersModerationView({
               const isOtherOwner = u.admin_role === 'owner' && !isSelf;
               const canBlock = isOwner && !isSelf && !isOtherOwner && u.status === 'active';
               const canUnblock = isOwner && u.status === 'blocked';
+              const hasMfpLicense = (u.active_entitlements ?? []).includes('myfitpenpal');
               const isBlockingThis = blockingUserId === u.id;
 
               return (
@@ -254,6 +287,7 @@ export function UsersModerationView({
                       {u.active_products.length > 0 && (
                         <span className="tic-premise">Apps: {u.active_products.join(', ')}</span>
                       )}
+                      {hasMfpLicense && <span className="pn-badge">MyFitPenPal</span>}
                     </div>
                   </td>
                   <td data-label="Datas">
@@ -331,6 +365,25 @@ export function UsersModerationView({
                             onClick={() => void handleRevokeSessions(u)}
                           >
                             Encerrar sessões
+                          </button>
+                        )}
+                        {hasMfpLicense ? (
+                          <button
+                            type="button"
+                            className="tic-btn tic-btn--secondary"
+                            disabled={busyId === u.id}
+                            onClick={() => void handleRevokeMfp(u)}
+                          >
+                            Revogar MyFitPenPal
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="tic-btn tic-btn--secondary"
+                            disabled={busyId === u.id}
+                            onClick={() => void handleGrantMfp(u)}
+                          >
+                            Liberar MyFitPenPal
                           </button>
                         )}
                       </div>

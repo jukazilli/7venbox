@@ -57,6 +57,12 @@ export function AccountAuthApp({ mode }: AccountAuthAppProps) {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const prefillEmail = new URLSearchParams(window.location.search).get('email')?.trim() ?? '';
+      if (prefillEmail && prefillEmail.includes('@')) {
+        setEmail(prefillEmail.toLowerCase());
+      }
+    }
     if (!isApiAutoProbeEnabled()) {
       setCheckingSession(false);
       return;

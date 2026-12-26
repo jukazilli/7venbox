@@ -6,6 +6,17 @@ export {
   type InviteAcceptanceResult,
 } from './authorization.ts';
 export {
+  buildPurchaseWelcomeEmailContent,
+  mapKiwifyEventToEntitlementAction,
+  parseKiwifyWebhookPayload,
+  verifyKiwifySignature,
+  type AppEntitlementStatus,
+  type KiwifyEntitlementAction,
+  type KiwifyEventDecision,
+  type KiwifyWebhookPayload,
+  type WelcomeEmailContent,
+} from './kiwify.ts';
+export {
   OTP_COOLDOWN_SECONDS,
   OTP_MAX_ATTEMPTS,
   OTP_MAX_PER_HOUR_EMAIL,

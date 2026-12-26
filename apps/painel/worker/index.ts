@@ -1748,7 +1748,13 @@ async function handleListUsers(request: Request, env: PainelEnv, url: URL): Prom
               COALESCE((
                 SELECT COUNT(*)::int FROM personal_activities a
                  WHERE a.user_id = u.id AND a.deleted_at IS NULL
-              ), 0) AS saved_activities_count
+              ), 0) AS saved_activities_count,
+              COALESCE((
+                SELECT array_agg(DISTINCT e.product_id) FROM user_app_entitlements e
+                 WHERE e.user_id = u.id
+                   AND e.status = 'active'
+                   AND (e.expires_at IS NULL OR e.expires_at > now())
+              ), ARRAY[]::text[]) AS active_entitlements
          FROM users u
          LEFT JOIN editorial_admin_roles r ON r.user_id = u.id AND r.status = 'active'
         WHERE ${whereSql}
@@ -1946,6 +1952,165 @@ async function handleRevokeUserSessions(
   });
 }
 
+const VALID_ENTITLEMENT_PRODUCTS = new Set<string>([
+  'myfitpenpal',
+  'tic',
+  'festi',
+  'linka',
+  'recipme',
+  'comchef',
+]);
+
+async function handleGrantUserEntitlement(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  targetUserId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(targetUserId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  const body = await readJsonBody(request);
+  const productId =
+    typeof body?.productId === 'string' ? body.productId.trim().toLowerCase() : 'myfitpenpal';
+  if (!VALID_ENTITLEMENT_PRODUCTS.has(productId)) {
+    return jsonResponse({ error: 'Produto inválido para licença.' }, 400);
+  }
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      const userCheck = await client.query<{ id: string }>(
+        `SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
+        [targetUserId],
+      );
+      if (!userCheck.rows[0]) {
+        await client.query('ROLLBACK');
+        return jsonResponse({ error: 'Usuário não encontrado.' }, 404);
+      }
+
+      await client.query(
+        `INSERT INTO user_app_entitlements (
+           user_id, product_id, provider, status, granted_at, expires_at,
+           revoked_at, revoked_reason, granted_by_admin_id
+         ) VALUES ($1, $2, 'manual', 'active', now(), NULL, NULL, NULL, $3)
+         ON CONFLICT (user_id, product_id) DO UPDATE SET
+           provider = 'manual',
+           status = 'active',
+           granted_at = now(),
+           expires_at = NULL,
+           revoked_at = NULL,
+           revoked_reason = NULL,
+           granted_by_admin_id = EXCLUDED.granted_by_admin_id,
+           updated_at = now()`,
+        [targetUserId, productId, auth.admin.userId],
+      );
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: auth.admin.userId,
+        action: 'grant_entitlement',
+        targetType: 'user_entitlement',
+        targetId: `${targetUserId}:${productId}`,
+        outcome: 'allowed',
+        metadata: { productId, provider: 'manual' },
+      });
+      await client.query('COMMIT');
+      return jsonResponse({ ok: true, productId, status: 'active' });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleRevokeUserEntitlement(
+  request: Request,
+  env: PainelEnv,
+  url: URL,
+  targetUserId: string,
+): Promise<Response> {
+  const csrfError = assertCsrf(request, env, url);
+  if (csrfError) return csrfError;
+  if (!UUID_PATTERN.test(targetUserId)) return jsonResponse({ error: 'ID inválido.' }, 400);
+
+  const body = await readJsonBody(request);
+  const productId =
+    typeof body?.productId === 'string' ? body.productId.trim().toLowerCase() : 'myfitpenpal';
+  if (!VALID_ENTITLEMENT_PRODUCTS.has(productId)) {
+    return jsonResponse({ error: 'Produto inválido para licença.' }, 400);
+  }
+
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'owner');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query(
+        `UPDATE user_app_entitlements
+            SET status = 'revoked', revoked_at = now(), revoked_reason = 'admin_revoked', updated_at = now()
+          WHERE user_id = $1 AND product_id = $2`,
+        [targetUserId, productId],
+      );
+      const sessRes = await client.query(
+        `UPDATE product_sessions
+            SET revoked_at = now()
+          WHERE user_id = $1 AND product_id = $2 AND revoked_at IS NULL`,
+        [targetUserId, productId],
+      );
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await writeAudit(client, {
+        productId: 'painel',
+        actorId: auth.admin.userId,
+        action: 'revoke_entitlement',
+        targetType: 'user_entitlement',
+        targetId: `${targetUserId}:${productId}`,
+        outcome: 'allowed',
+        metadata: { productId, revokedSessions: sessRes.rowCount ?? 0 },
+      });
+      await client.query('COMMIT');
+      return jsonResponse({
+        ok: true,
+        productId,
+        status: 'revoked',
+        revokedSessions: sessRes.rowCount ?? 0,
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
+async function handleListWebhooks(request: Request, env: PainelEnv): Promise<Response> {
+  return withDbClient(env, async (client) => {
+    const auth = await requireAdmin(client, request, env, 'viewer');
+    if (auth.error) return auth.error;
+
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query(
+        `SELECT id, provider, event_type, order_id, subscription_id, customer_email,
+                signature_valid, outcome, processed_at
+           FROM webhook_events
+          ORDER BY processed_at DESC
+          LIMIT 50`,
+      );
+      await client.query('COMMIT');
+      return jsonResponse({ webhooks: res.rows });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+}
+
 export default {
   async fetch(request: Request, env: PainelEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -2052,6 +2217,19 @@ export default {
     );
     if (revokeSessionsMatch && method === 'POST') {
       return handleRevokeUserSessions(request, env, url, revokeSessionsMatch[1] ?? '');
+    }
+    const grantEntMatch = /^\/api\/v1\/admin\/users\/([^/]+)\/entitlements\/grant$/.exec(pathname);
+    if (grantEntMatch && method === 'POST') {
+      return handleGrantUserEntitlement(request, env, url, grantEntMatch[1] ?? '');
+    }
+    const revokeEntMatch = /^\/api\/v1\/admin\/users\/([^/]+)\/entitlements\/revoke$/.exec(
+      pathname,
+    );
+    if (revokeEntMatch && method === 'POST') {
+      return handleRevokeUserEntitlement(request, env, url, revokeEntMatch[1] ?? '');
+    }
+    if (pathname === '/api/v1/admin/webhooks' && method === 'GET') {
+      return handleListWebhooks(request, env);
     }
     if (pathname.startsWith('/api/')) {
       return jsonResponse({ error: 'Rota administrativa não encontrada.' }, 404);
