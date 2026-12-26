@@ -101,17 +101,21 @@ function buildStyledTableSheet(
   }));
 
   const dataRows: CellObject[][] = rows.map((row, rowIndex) =>
-    row.map((cell, colIdx) => ({
-      value: neutralizeSpreadsheetFormula(cell),
-      type: String,
-      textColor: '#162724',
-      backgroundColor: rowIndex % 2 === 1 ? '#F7F8F7' : '#FFFFFF',
-      borderColor: '#DCE5E0',
-      borderStyle: 'thin',
-      align: rightAlignedCols[colIdx] ? 'right' : 'left',
-      alignVertical: 'center',
-      wrap: true,
-    })),
+    row.map((cell, colIdx) => {
+      const isOff = cell.trim() === 'Folga';
+      return {
+        value: neutralizeSpreadsheetFormula(cell),
+        type: String,
+        textColor: isOff ? '#52625E' : '#162724',
+        ...(isOff ? { fontStyle: 'italic' as const } : {}),
+        backgroundColor: rowIndex % 2 === 1 ? '#F7F8F7' : '#FFFFFF',
+        borderColor: '#DCE5E0',
+        borderStyle: 'thin',
+        align: rightAlignedCols[colIdx] ? 'right' : 'left',
+        alignVertical: 'center',
+        wrap: true,
+      };
+    }),
   );
 
   const widths = computeColumnWidths([headers, ...rows]);
@@ -242,7 +246,10 @@ export async function exportXlsx(snapshot: ToolExportSnapshot): Promise<void> {
   ];
 
   if (snapshot.tableHeaders && snapshot.tableRows && snapshot.tableRows.length > 0) {
-    sheets.push(buildStyledTableSheet('Detalhamento', snapshot.tableHeaders, snapshot.tableRows));
+    const primarySheetTitle = snapshot.toolId === 'escalas' ? 'Por data e turno' : 'Detalhamento';
+    sheets.push(
+      buildStyledTableSheet(primarySheetTitle, snapshot.tableHeaders, snapshot.tableRows),
+    );
   }
 
   if (snapshot.secondaryTable && snapshot.secondaryTable.rows.length > 0) {
@@ -412,6 +419,12 @@ export async function exportPdf(snapshot: ToolExportSnapshot): Promise<void> {
         fillColor: [247, 248, 247],
       },
       columnStyles,
+      didParseCell(hookData) {
+        if (hookData.section === 'body' && String(hookData.cell.raw ?? '').trim() === 'Folga') {
+          hookData.cell.styles.textColor = [117, 133, 125];
+          hookData.cell.styles.fontStyle = 'italic';
+        }
+      },
     });
 
     y = getLastAutoTableY() + 8;
@@ -426,7 +439,8 @@ export async function exportPdf(snapshot: ToolExportSnapshot): Promise<void> {
   }
 
   if (snapshot.tableHeaders && snapshot.tableRows && snapshot.tableRows.length > 0) {
-    renderVectorTable('Detalhamento', snapshot.tableHeaders, snapshot.tableRows);
+    const primaryTableTitle = snapshot.toolId === 'escalas' ? 'Por data e turno' : 'Detalhamento';
+    renderVectorTable(primaryTableTitle, snapshot.tableHeaders, snapshot.tableRows);
   }
 
   if (snapshot.premises.length > 0) {

@@ -30,7 +30,7 @@ import {
   type AuthenticatedAdmin,
   type PainelEnv,
 } from './auth.ts';
-import { runScheduledPublisher } from './publisher.ts';
+import { cleanupExpiredShares, runScheduledPublisher } from './publisher.ts';
 
 const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 hours per SATORTENET.md
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1624,6 +1624,11 @@ export default {
     ctx.waitUntil(
       runScheduledPublisher(env).then((summary) => {
         console.log(JSON.stringify({ event: 'cron_publisher_done', ...summary }));
+      }),
+    );
+    ctx.waitUntil(
+      cleanupExpiredShares(env).then((summary) => {
+        console.log(JSON.stringify({ event: 'cron_cleanup_shares_done', ...summary }));
       }),
     );
   },

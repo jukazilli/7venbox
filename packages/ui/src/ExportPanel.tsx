@@ -244,8 +244,8 @@ export function ExportPanel({ snapshot, handlers }: ExportPanelProps) {
         </div>
       ) : (
         <p className="tic-export__note">
-          Arquivos PDF, Excel e CSV são gerados no navegador. O link para WhatsApp só é criado
-          quando você clicar em enviar.
+          Arquivos PDF, Excel e CSV são gerados no navegador. Ao enviar no WhatsApp, geramos um link
+          privado por 30 dias que não aparece no Google e pode ser revogado a qualquer momento.
         </p>
       )}
 

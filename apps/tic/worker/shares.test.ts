@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { renderSharedResultHtml, validateSharePayload } from './shares.ts';
+import {
+  buildSharedCsv,
+  isShareRateLimited,
+  renderSharedResultHtml,
+  validateSharePayload,
+} from './shares.ts';
 
 describe('shareable WhatsApp result helpers', () => {
   it('validates and sanitizes valid schedule share payload', () => {
@@ -59,6 +64,7 @@ describe('shareable WhatsApp result helpers', () => {
       snapshot: res.data,
       origin: 'https://tic.satortenet.com',
       shareUrl: 'https://tic.satortenet.com/r/abc123',
+      csvUrl: 'https://tic.satortenet.com/r/abc123/csv',
       createdAtIso: '2026-12-26T14:00:00.000Z',
       expiresAtIso: '2027-01-25T14:00:00.000Z',
     });
@@ -69,6 +75,61 @@ describe('shareable WhatsApp result helpers', () => {
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).toContain('Encontrar meu nome ou data');
+    expect(html).toContain('https://tic.satortenet.com/r/abc123/csv');
+    expect(html).toContain('Baixar planilha (.csv)');
+  });
+
+  it('builds safe UTF-8 BOM CSV with formula neutralization and Folga matrix', () => {
+    const res = validateSharePayload({
+      toolId: 'escalas',
+      snapshot: {
+        title: 'Planejador de escalas',
+        modeLabel: 'Datas especiais',
+        primaryLabel: 'Total de horas líquidas',
+        primaryValue: '16h',
+        context: '=HYPERLINK("https://evil.example")',
+        premises: ['Sugestão operacional.'],
+        facts: [{ label: 'Pessoas escaladas', value: '2' }],
+        tableHeaders: ['Data', 'Jornada', 'Pessoa', 'Horas'],
+        tableRows: [['24/12/2026', '08:00 às 12:00', 'Ana', '4h']],
+        secondaryTable: {
+          title: 'Matriz por pessoa',
+          headers: ['Pessoa', '24/12', '31/12', 'Total de horas'],
+          rows: [
+            ['Ana', '08:00 às 12:00', 'Folga', '4h'],
+            ['Bruno', 'Folga', '13:30 às 18:00', '4h'],
+          ],
+        },
+      },
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    const csv = buildSharedCsv(res.data);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv).toContain(';');
+    expect(csv).toContain(`"'=HYPERLINK(""https://evil.example"")"`);
+    expect(csv).toContain('"Matriz por pessoa"');
+    expect(csv).toContain('"Folga"');
+    expect(csv).toContain('"Por data e turno"');
+
+    const html = renderSharedResultHtml({
+      snapshot: res.data,
+      origin: 'https://tic.satortenet.com',
+      shareUrl: 'https://tic.satortenet.com/r/xyz',
+      csvUrl: 'https://tic.satortenet.com/r/xyz/csv',
+      createdAtIso: '2026-12-26T14:00:00.000Z',
+      expiresAtIso: '2027-01-25T14:00:00.000Z',
+    });
+    expect(html).toContain('class="cell-off"');
+    expect(html).toContain('Por data e turno');
+  });
+
+  it('enforces 10-minute and 24-hour share rate limits', () => {
+    expect(isShareRateLimited(0, 0)).toBe(false);
+    expect(isShareRateLimited(19, 59)).toBe(false);
+    expect(isShareRateLimited(20, 20)).toBe(true);
+    expect(isShareRateLimited(1, 60)).toBe(true);
   });
 
   it('rejects oversized or malformed payloads', () => {

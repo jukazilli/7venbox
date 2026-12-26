@@ -86,9 +86,14 @@ test.describe('Tic Escalas Wizard R45/R46 (WizardShell, exports, privacy, WCAG 2
     expect(bodyText).not.toContain('tic-domain@');
     expect(bodyText).not.toContain('otimalidade');
 
-    // Switch to table-by-person view and filter by name
+    // Switch to table-by-person matrix view and filter by name
     await page.getByRole('button', { name: 'Por pessoa (tabela)' }).click();
-    await expect(page.getByRole('region', { name: 'Resumo em tabela por pessoa' })).toBeVisible();
+    const matrixRegion = page.getByRole('region', { name: 'Matriz por pessoa' });
+    await expect(matrixRegion).toBeVisible();
+    await expect(matrixRegion.getByRole('columnheader', { name: '24/12' })).toBeVisible();
+    await expect(matrixRegion.getByRole('columnheader', { name: '31/12' })).toBeVisible();
+    await expect(matrixRegion.getByRole('columnheader', { name: 'Total de horas' })).toBeVisible();
+    await expect(matrixRegion.locator('.sat-cell-off').first()).toHaveText('Folga');
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, 'tic-escalas-tabela-desktop.png'),
       fullPage: true,

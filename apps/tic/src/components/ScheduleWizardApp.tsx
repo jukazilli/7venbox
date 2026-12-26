@@ -774,6 +774,21 @@ export function ScheduleWizardApp() {
     restHours,
   ]);
 
+  const sortedScheduleDates = useMemo(() => {
+    if (!normalizedForDisplay) {
+      return [] as string[];
+    }
+    return [...normalizedForDisplay.dates].sort((a, b) => a.localeCompare(b));
+  }, [normalizedForDisplay]);
+
+  function formatShortDatePtBr(iso: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (!match) {
+      return formatCivilDatePtBr(iso);
+    }
+    return `${match[3]}/${match[2]}`;
+  }
+
   const personSummary = useMemo(() => {
     if (!generated || !normalizedForDisplay) {
       return [] as Array<{
@@ -783,6 +798,7 @@ export function ScheduleWizardApp() {
         readonly shiftCount: number;
         readonly totalMinutes: number;
         readonly detailsText: string;
+        readonly byDate: Record<string, string>;
       }>;
     }
     const map = new Map<
@@ -791,6 +807,7 @@ export function ScheduleWizardApp() {
         label: string;
         dates: Set<string>;
         details: string[];
+        byDateLists: Record<string, string[]>;
         shiftCount: number;
         totalMinutes: number;
       }
@@ -804,29 +821,41 @@ export function ScheduleWizardApp() {
         label,
         dates: new Set<string>(),
         details: [],
+        byDateLists: {},
         shiftCount: 0,
         totalMinutes: 0,
       };
       if (shift) {
         const dLabel = formatCivilDatePtBr(shift.date);
+        const shiftLabel = `${shift.start} às ${shift.end}${shift.next ? ' (+1d)' : ''}`;
         current.dates.add(dLabel);
-        current.details.push(`${dLabel} (${shift.start} às ${shift.end})`);
+        current.details.push(`${dLabel} (${shiftLabel})`);
+        const dateList = current.byDateLists[shift.date] ?? [];
+        dateList.push(shiftLabel);
+        current.byDateLists[shift.date] = dateList;
       }
       current.shiftCount += 1;
       current.totalMinutes += net;
       map.set(item.personId, current);
     }
     return Array.from(map.entries())
-      .map(([personId, info]) => ({
-        personId,
-        label: info.label,
-        datesText: Array.from(info.dates).join(', '),
-        shiftCount: info.shiftCount,
-        totalMinutes: info.totalMinutes,
-        detailsText: info.details.join(' · '),
-      }))
+      .map(([personId, info]) => {
+        const byDate: Record<string, string> = {};
+        for (const d of sortedScheduleDates) {
+          byDate[d] = (info.byDateLists[d] ?? []).join(' / ');
+        }
+        return {
+          personId,
+          label: info.label,
+          datesText: Array.from(info.dates).join(', '),
+          shiftCount: info.shiftCount,
+          totalMinutes: info.totalMinutes,
+          detailsText: info.details.join(' · '),
+          byDate,
+        };
+      })
       .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { numeric: true }));
-  }, [generated, normalizedForDisplay]);
+  }, [generated, normalizedForDisplay, sortedScheduleDates]);
 
   const normalizedResultSearch = resultSearch
     .normalize('NFD')
@@ -874,15 +903,18 @@ export function ScheduleWizardApp() {
             formatMinutes(net),
           ];
         }),
-        ...(personSummary.length > 0
+        ...(personSummary.length > 0 && sortedScheduleDates.length > 0
           ? {
               secondaryTable: {
-                title: 'Resumo por pessoa',
-                headers: ['Pessoa', 'Datas', 'Turnos', 'Total de horas'],
+                title: 'Matriz por pessoa',
+                headers: [
+                  'Pessoa',
+                  ...sortedScheduleDates.map((d) => formatShortDatePtBr(d)),
+                  'Total de horas',
+                ],
                 rows: personSummary.map((row) => [
                   row.label,
-                  row.datesText,
-                  String(row.shiftCount),
+                  ...sortedScheduleDates.map((d) => row.byDate[d] || 'Folga'),
                   formatMinutes(row.totalMinutes),
                 ]),
               },
@@ -1717,16 +1749,17 @@ export function ScheduleWizardApp() {
           </div>
 
           {resultView === 'person' ? (
-            <section className="sat-date-block" aria-label="Resumo em tabela por pessoa">
-              <h2 className="tic-h3">Resumo por pessoa</h2>
+            <section className="sat-date-block" aria-label="Matriz por pessoa">
+              <h2 className="tic-h3">Matriz por pessoa</h2>
               <div className="tic-table-wrap">
                 <table className="tic-table sat-person-table">
                   <thead>
                     <tr>
                       <th>Pessoa</th>
-                      <th>Datas e turnos</th>
-                      <th>Turnos</th>
-                      <th>Total de horas</th>
+                      {sortedScheduleDates.map((d) => (
+                        <th key={d}>{formatShortDatePtBr(d)}</th>
+                      ))}
+                      <th className="sat-col-num">Total de horas</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1745,9 +1778,19 @@ export function ScheduleWizardApp() {
                           <td data-label="Pessoa">
                             <strong>{row.label}</strong>
                           </td>
-                          <td data-label="Datas e turnos">{row.detailsText}</td>
-                          <td data-label="Turnos">{row.shiftCount}</td>
-                          <td data-label="Total de horas">
+                          {sortedScheduleDates.map((d) => {
+                            const cellText = row.byDate[d] ?? '';
+                            return (
+                              <td
+                                key={d}
+                                data-label={formatShortDatePtBr(d)}
+                                className={cellText ? undefined : 'sat-cell-off'}
+                              >
+                                {cellText || 'Folga'}
+                              </td>
+                            );
+                          })}
+                          <td data-label="Total de horas" className="sat-col-num">
                             <strong>{formatMinutes(row.totalMinutes)}</strong>
                           </td>
                         </tr>

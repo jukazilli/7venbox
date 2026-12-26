@@ -30,6 +30,63 @@ const MAX_COLS = 10;
 const MAX_TEXT = 240;
 const ALLOWED_TOOL_IDS = new Set(['horas', 'dias', 'prazos', 'capacidade', 'escalas']);
 const SAFE_PATH_PATTERN = /^\/[a-z0-9\-/]*$/i;
+const FORMULA_PREFIX_PATTERN = /^[=+\-@\t\r]/;
+
+export const SHARE_RATE_LIMIT_10M = 20;
+export const SHARE_RATE_LIMIT_24H = 60;
+
+export function isShareRateLimited(recent10m: number, recent24h: number): boolean {
+  return recent10m >= SHARE_RATE_LIMIT_10M || recent24h >= SHARE_RATE_LIMIT_24H;
+}
+
+function neutralizeCsvCell(value: string): string {
+  const safe = FORMULA_PREFIX_PATTERN.test(value) ? `'${value}` : value;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
+
+export function buildSharedCsv(snapshot: ShareSnapshotPayload): string {
+  const lines: string[] = [];
+  const pushRow = (cells: readonly string[]): void => {
+    lines.push(cells.map((cell) => neutralizeCsvCell(cell)).join(';'));
+  };
+
+  pushRow([snapshot.title, snapshot.modeLabel]);
+  pushRow([snapshot.primaryLabel, snapshot.primaryValue]);
+  if (snapshot.context) {
+    pushRow(['Resumo', snapshot.context]);
+  }
+  for (const fact of snapshot.facts) {
+    pushRow([fact.label, fact.value]);
+  }
+
+  if (snapshot.secondaryTable && snapshot.secondaryTable.rows.length > 0) {
+    lines.push('');
+    pushRow([snapshot.secondaryTable.title]);
+    pushRow(snapshot.secondaryTable.headers);
+    for (const row of snapshot.secondaryTable.rows) {
+      pushRow(row);
+    }
+  }
+
+  if (snapshot.tableHeaders && snapshot.tableRows && snapshot.tableRows.length > 0) {
+    lines.push('');
+    pushRow([snapshot.toolId === 'escalas' ? 'Por data e turno' : 'Detalhamento']);
+    pushRow(snapshot.tableHeaders);
+    for (const row of snapshot.tableRows) {
+      pushRow(row);
+    }
+  }
+
+  if (snapshot.premises.length > 0) {
+    lines.push('');
+    pushRow(['Observações']);
+    for (const premise of snapshot.premises) {
+      pushRow([premise]);
+    }
+  }
+
+  return `\uFEFF${lines.join('\r\n')}`;
+}
 
 function cleanString(value: unknown, maxLen = MAX_TEXT): string | null {
   if (typeof value !== 'string') {
@@ -252,10 +309,10 @@ function renderResponsiveTable(
           .toLowerCase(),
       );
       const cells = row
-        .map(
-          (cell, idx) =>
-            `<td data-label="${escapeHtml(headers[idx] ?? '')}">${escapeHtml(cell)}</td>`,
-        )
+        .map((cell, idx) => {
+          const offClass = cell.trim() === 'Folga' ? ' class="cell-off"' : '';
+          return `<td data-label="${escapeHtml(headers[idx] ?? '')}"${offClass}>${escapeHtml(cell)}</td>`;
+        })
         .join('');
       return `<tr data-search="${searchKey}">${cells}</tr>`;
     })
@@ -268,6 +325,7 @@ export interface RenderSharedHtmlOptions {
   readonly snapshot: ShareSnapshotPayload;
   readonly origin: string;
   readonly shareUrl: string;
+  readonly csvUrl?: string;
   readonly createdAtIso: string;
   readonly expiresAtIso: string;
 }
@@ -280,6 +338,7 @@ export function renderSharedResultHtml({
   snapshot,
   origin,
   shareUrl,
+  csvUrl,
   createdAtIso,
   expiresAtIso,
 }: RenderSharedHtmlOptions): string {
@@ -322,10 +381,11 @@ export function renderSharedResultHtml({
          </div>`
       : '';
 
+  const primaryTableTitle = snapshot.toolId === 'escalas' ? 'Por data e turno' : 'Detalhamento';
   const primaryTableHtml =
     primaryHeaders && primaryRows && primaryHeaders.length > 0 && primaryRows.length > 0
-      ? `<section class="section" aria-label="Detalhamento">
-         <h2>Detalhamento</h2>
+      ? `<section class="section" aria-label="${primaryTableTitle}">
+         <h2>${primaryTableTitle}</h2>
          ${renderResponsiveTable(primaryHeaders, primaryRows, 'primary-table')}
        </section>`
       : '';
@@ -568,6 +628,7 @@ export function renderSharedResultHtml({
     }
     .data-table tbody tr:nth-child(even) { background: var(--bg); }
     .data-table tbody tr:last-child td { border-bottom: 0; }
+    .cell-off { color: var(--muted); font-style: italic; }
     .premises {
       margin: 0;
       padding-left: 1.2rem;
@@ -656,6 +717,7 @@ export function renderSharedResultHtml({
       <div class="actions">
         <a class="btn btn-primary" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">Reenviar no WhatsApp</a>
         <button type="button" class="btn btn-secondary" id="copy-link-btn">Copiar link</button>
+        ${csvUrl ? `<a class="btn btn-secondary" href="${escapeHtml(csvUrl)}" download>Baixar planilha (.csv)</a>` : ''}
         <button type="button" class="btn btn-secondary" id="print-btn">Imprimir / Salvar PDF</button>
       </div>
       <p class="status-msg" id="action-status" role="status" aria-live="polite" hidden></p>

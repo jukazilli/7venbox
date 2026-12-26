@@ -448,6 +448,16 @@
   margin-bottom: 0;
 }
 
+.sat-cell-off {
+  color: var(--tic-muted);
+  font-style: italic;
+}
+
+.sat-col-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
 @media (max-width: 767px) {
   .sat-result-toolbar {
     grid-template-columns: 1fr;

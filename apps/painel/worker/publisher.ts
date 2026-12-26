@@ -141,6 +141,31 @@ export async function runScheduledPublisher(env: PainelEnv): Promise<{
   return { claimed: claimedItems.length, dispatched, failed };
 }
 
+/**
+ * Purges expired shared WhatsApp links and revoked links older than 24h.
+ * Revoked links stay in table for 24h so the 24h per-IP rate-limit cannot be bypassed by revoking.
+ */
+export async function cleanupExpiredShares(env: PainelEnv): Promise<{ readonly deleted: number }> {
+  const client = new Client({ connectionString: env.HYPERDRIVE.connectionString });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SET LOCAL ROLE satortenet_app');
+    const res = await client.query(
+      `DELETE FROM shared_results
+        WHERE expires_at <= now()
+           OR (revoked_at IS NOT NULL AND revoked_at <= now() - interval '24 hours')`,
+    );
+    await client.query('COMMIT');
+    return { deleted: res.rowCount ?? 0 };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    await client.end();
+  }
+}
+
 async function markScheduleOutcome(
   client: Client,
   item: DueScheduleCandidate,

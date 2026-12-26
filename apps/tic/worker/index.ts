@@ -18,6 +18,8 @@ import {
   validateRatingPayload,
 } from './ratings.ts';
 import {
+  buildSharedCsv,
+  isShareRateLimited,
   renderSharedNotFoundHtml,
   renderSharedResultHtml,
   validateSharePayload,
@@ -672,15 +674,34 @@ async function handleCreateShare(request: Request, env: Env, url: URL): Promise<
 
   const rawToken = generateOpaqueToken(24);
   const tokenHash = await hashOpaqueToken(rawToken);
+  const clientIp =
+    request.headers.get('CF-Connecting-IP')?.trim() ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'unknown';
+  const creatorIpHash = await hashOpaqueToken(`${env.PRODUCT_ID}|share-rl|${clientIp}`);
   const expiresAtIso = new Date(Date.now() + SHARE_TTL_SECONDS * 1000).toISOString();
 
-  await withDbClient(env, async (client) => {
+  const rateLimited = await withDbClient(env, async (client) => {
     await client.query('BEGIN');
     try {
       await client.query('SET LOCAL ROLE satortenet_app');
+      const rlRes = await client.query<{ recent_10m: number; recent_24h: number }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE created_at > now() - interval '10 minutes')::int AS recent_10m,
+           COUNT(*) FILTER (WHERE created_at > now() - interval '24 hours')::int AS recent_24h
+         FROM shared_results
+         WHERE creator_ip_hash = $1
+           AND created_at > now() - interval '24 hours'`,
+        [creatorIpHash],
+      );
+      const counts = rlRes.rows[0];
+      if (isShareRateLimited(counts?.recent_10m ?? 0, counts?.recent_24h ?? 0)) {
+        await client.query('ROLLBACK');
+        return true;
+      }
       await client.query(
-        `INSERT INTO shared_results (token_hash, product_id, tool_id, title, snapshot, expires_at)
-         VALUES ($1, $2, $3, $4, $5::jsonb, $6)`,
+        `INSERT INTO shared_results (token_hash, product_id, tool_id, title, snapshot, expires_at, creator_ip_hash)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)`,
         [
           tokenHash,
           env.PRODUCT_ID,
@@ -688,14 +709,24 @@ async function handleCreateShare(request: Request, env: Env, url: URL): Promise<
           validated.data.title,
           JSON.stringify(validated.data),
           expiresAtIso,
+          creatorIpHash,
         ],
       );
       await client.query('COMMIT');
+      return false;
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
     }
   });
+
+  if (rateLimited) {
+    return jsonResponse(
+      { error: 'Muitos links criados em pouco tempo. Aguarde alguns minutos e tente novamente.' },
+      429,
+      { 'Retry-After': '600' },
+    );
+  }
 
   const shareUrl = `${url.origin}/r/${rawToken}`;
   return jsonResponse(
@@ -828,12 +859,54 @@ async function handleRenderSharePage(env: Env, url: URL, rawToken: string): Prom
     snapshot: found.snapshot,
     origin: url.origin,
     shareUrl: `${url.origin}/r/${rawToken}`,
+    csvUrl: `${url.origin}/r/${rawToken}/csv`,
     createdAtIso: found.createdAtIso,
     expiresAtIso: found.expiresAtIso,
   });
   return new Response(html, {
     status: 200,
     headers: securityHeaders,
+  });
+}
+
+function slugifyShareFilename(value: string): string {
+  return (
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 60) || 'resumo'
+  );
+}
+
+async function handleDownloadShareCsv(env: Env, url: URL, rawToken: string): Promise<Response> {
+  const baseHeaders = {
+    'Cache-Control': 'private, no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  const found = await loadActiveShare(env, rawToken);
+  if (!found) {
+    return new Response(renderSharedNotFoundHtml(url.origin), {
+      status: 404,
+      headers: {
+        ...baseHeaders,
+        'Content-Type': 'text/html; charset=utf-8',
+      },
+    });
+  }
+  const csv = buildSharedCsv(found.snapshot);
+  const filename = `tic-${slugifyShareFilename(found.snapshot.modeLabel)}.csv`;
+  return new Response(csv, {
+    status: 200,
+    headers: {
+      ...baseHeaders,
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+    },
   });
 }
 
@@ -846,8 +919,12 @@ export default {
     }
 
     if (url.pathname.startsWith('/r/') && request.method === 'GET') {
-      const token = url.pathname.slice('/r/'.length).replace(/\/$/, '');
-      return handleRenderSharePage(env, url, token);
+      const rest = url.pathname.slice('/r/'.length).replace(/\/$/, '');
+      if (rest.endsWith('/csv')) {
+        const token = rest.slice(0, -'/csv'.length);
+        return handleDownloadShareCsv(env, url, token);
+      }
+      return handleRenderSharePage(env, url, rest);
     }
 
     if (url.pathname === '/api/v1/health' && request.method === 'GET') {
