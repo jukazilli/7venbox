@@ -43,6 +43,13 @@ const jsonLdPayload = jsonLd ? JSON.stringify(jsonLd) : null;
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="google-adsense-account" content="ca-pub-9055537618348419" />
+    <script
+      is:inline
+      async
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9055537618348419"
+      crossorigin="anonymous"
+    ></script>
     {jsonLdPayload && <script is:inline type="application/ld+json" set:html={jsonLdPayload} />}
   </head>
   <body>
