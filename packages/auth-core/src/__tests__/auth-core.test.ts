@@ -592,6 +592,14 @@ describe('Central PRODUCT_REGISTRY propagation', () => {
     expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('myfitpenpal');
     expect(PANEL_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('myfitpenpal');
     expect(new Set(PRODUCT_REGISTRY.map((p) => p.id)).size).toBe(PRODUCT_REGISTRY.length);
+
+    const rekfy = getProductById('rekfy');
+    expect(rekfy).toBeDefined();
+    expect(rekfy?.status).toBe('active');
+    expect(rekfy?.showInHub).toBe(true);
+    expect(EDITORIAL_PRODUCT_IDS).toContain('rekfy');
+    expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('rekfy');
+    expect(PANEL_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('rekfy');
   });
 
   it('keeps latest product constraint migration (015) synced with PRODUCT_REGISTRY products', () => {

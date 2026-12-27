@@ -56,7 +56,28 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const VALID_PRODUCTS = new Set<string>(EDITORIAL_PRODUCT_IDS);
 const VALID_MEDIA_FORMATS = new Set<string>(['avif', 'webp']);
 const VALID_MEDIA_VARIANTS = new Set<string>(['cover-1600', 'card-800']);
-const MAX_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_COVER_MEDIA_BYTES = 600_000;
+const MAX_CARD_MEDIA_BYTES = 250_000;
+
+function hasValidMediaMagicBytes(bytes: Uint8Array, format: 'avif' | 'webp'): boolean {
+  if (bytes.byteLength < 16) return false;
+  if (format === 'webp') {
+    return (
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    );
+  }
+  const isFtyp = bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
+  if (!isFtyp) return false;
+  const brand = String.fromCharCode(...bytes.slice(8, 16));
+  return brand.includes('avif') || brand.includes('avis') || brand.includes('mif1');
+}
 
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Cache-Control': 'no-store',
@@ -1770,8 +1791,21 @@ async function handleUploadMedia(request: Request, env: PainelEnv, url: URL): Pr
   } catch {
     return jsonResponse({ error: 'Arquivo codificado inválido.' }, 400);
   }
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_MEDIA_BYTES) {
-    return jsonResponse({ error: 'A imagem deve ter até 2 MB.' }, 400);
+  const maxBytesForVariant =
+    variant === 'cover-1600' ? MAX_COVER_MEDIA_BYTES : MAX_CARD_MEDIA_BYTES;
+  if (bytes.byteLength === 0 || bytes.byteLength > maxBytesForVariant) {
+    return jsonResponse(
+      {
+        error: `A variante ${variant} deve estar comprimida e ter no máximo ${Math.round(maxBytesForVariant / 1000)} KB.`,
+      },
+      400,
+    );
+  }
+  if (!hasValidMediaMagicBytes(bytes, format as 'avif' | 'webp')) {
+    return jsonResponse(
+      { error: `O conteúdo binário enviado não corresponde ao formato ${format.toUpperCase()}.` },
+      400,
+    );
   }
 
   const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
@@ -1796,8 +1830,17 @@ async function handleUploadMedia(request: Request, env: PainelEnv, url: URL): Pr
     });
 
     await client.query('BEGIN');
+    let previousR2Key: string | null = null;
     try {
       await client.query('SET LOCAL ROLE satortenet_app');
+      const prevRes = await client.query<{ r2_key: string }>(
+        `SELECT r2_key FROM media_assets
+          WHERE product_id = $1 AND slug = $2 AND variant = $3 AND format = $4
+          LIMIT 1`,
+        [productId, slug, variant, format],
+      );
+      previousR2Key = prevRes.rows[0]?.r2_key ?? null;
+
       const res = await client.query<{ id: string }>(
         `INSERT INTO media_assets (
            product_id, slug, variant, format, r2_key, mime_type, width, height, bytes, sha256,
@@ -1829,9 +1872,16 @@ async function handleUploadMedia(request: Request, env: PainelEnv, url: URL): Pr
         targetType: 'media_asset',
         targetId: res.rows[0]?.id ?? null,
         outcome: 'allowed',
-        metadata: { r2Key, bytes: bytes.byteLength },
+        metadata: {
+          r2Key,
+          bytes: bytes.byteLength,
+          replacedR2Key: previousR2Key && previousR2Key !== r2Key ? previousR2Key : null,
+        },
       });
       await client.query('COMMIT');
+      if (previousR2Key && previousR2Key !== r2Key) {
+        await env.MEDIA_BUCKET.delete(previousR2Key).catch(() => {});
+      }
       return jsonResponse({ ok: true, id: res.rows[0]?.id, r2Key, bytes: bytes.byteLength }, 201);
     } catch (err) {
       await client.query('ROLLBACK');
