@@ -79,7 +79,7 @@ const SSO_ALLOWED_CLIENTS: Readonly<Record<string, readonly string[]>> = {
   hub: ['https://satortenet.com', 'http://127.0.0.1:4323', 'http://localhost:4323'],
   tic: ['https://tic.satortenet.com', 'http://127.0.0.1:4321', 'http://localhost:4321'],
   myfitpenpal: ['https://myfitpenpal.satortenet.com'],
-  festi: ['https://festi.satortenet.com'],
+  festi: ['https://festi.satortenet.com', 'http://127.0.0.1:4328', 'http://localhost:4328'],
   linka: ['https://linka.satortenet.com'],
   recipme: ['https://recipme.satortenet.com'],
   comchef: ['https://comchef.satortenet.com'],
