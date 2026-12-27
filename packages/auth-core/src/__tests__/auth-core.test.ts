@@ -594,10 +594,10 @@ describe('Central PRODUCT_REGISTRY propagation', () => {
     expect(new Set(PRODUCT_REGISTRY.map((p) => p.id)).size).toBe(PRODUCT_REGISTRY.length);
   });
 
-  it('keeps migration 012 synced with PRODUCT_REGISTRY products', () => {
+  it('keeps latest product constraint migration (015) synced with PRODUCT_REGISTRY products', () => {
     const migPath = path.resolve(
       import.meta.dirname,
-      '../../../db/migrations/012_expand_all_product_constraints.sql',
+      '../../../db/migrations/015_add_rekfy_product.sql',
     );
     const sql = fs.readFileSync(migPath, 'utf8');
     for (const id of EDITORIAL_PRODUCT_IDS) {

@@ -1,4 +1,5 @@
-export type EditorialProductId = 'tic' | 'myfitpenpal' | 'festi' | 'linka' | 'recipme' | 'comchef';
+export type EditorialProductId =
+  'tic' | 'myfitpenpal' | 'festi' | 'linka' | 'recipme' | 'comchef' | 'rekfy';
 
 export const EDITORIAL_PRODUCTS: readonly EditorialProductId[] = [
   'tic',
@@ -7,6 +8,7 @@ export const EDITORIAL_PRODUCTS: readonly EditorialProductId[] = [
   'linka',
   'recipme',
   'comchef',
+  'rekfy',
 ];
 
 export type ArticleStatus =

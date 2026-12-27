@@ -28,6 +28,14 @@ export function ProductGlyph({ id }: { readonly id: string | ProductIconKey }) {
       </svg>
     );
   }
+  if (id === 'rekfy' || id === 'video') {
+    return (
+      <svg className="hub-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="13" height="14" rx="2" />
+        <path d="m16 10 5-3v10l-5-3" />
+      </svg>
+    );
+  }
   return (
     <svg className="hub-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M5 22V3M5 4h13l-3 4.5 3 4.5H5" />

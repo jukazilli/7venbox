@@ -83,6 +83,12 @@ const SSO_ALLOWED_CLIENTS: Readonly<Record<string, readonly string[]>> = {
   linka: ['https://linka.satortenet.com'],
   recipme: ['https://recipme.satortenet.com'],
   comchef: ['https://comchef.satortenet.com'],
+  rekfy: [
+    'https://rekfy.satortenet.com',
+    'https://rekfy-staging.smkahrun01.workers.dev',
+    'http://127.0.0.1:5173',
+    'http://localhost:5173',
+  ],
 };
 
 const INTEGRATION_CATALOG = [

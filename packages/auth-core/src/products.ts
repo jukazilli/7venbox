@@ -1,10 +1,11 @@
-export type RegisteredProductId = 'tic' | 'myfitpenpal' | 'festi' | 'linka' | 'recipme' | 'comchef';
+export type RegisteredProductId =
+  'tic' | 'myfitpenpal' | 'festi' | 'linka' | 'recipme' | 'comchef' | 'rekfy';
 
 export type ProductAccessModel = 'free' | 'paid_license';
 
 export type ProductStatus = 'active' | 'coming_soon';
 
-export type ProductIconKey = 'clock' | 'dumbbell' | 'link' | 'flag' | 'utensils' | 'chef';
+export type ProductIconKey = 'clock' | 'dumbbell' | 'link' | 'flag' | 'utensils' | 'chef' | 'video';
 
 export interface ProductDefinition {
   readonly id: RegisteredProductId;
@@ -145,6 +146,26 @@ export const PRODUCT_REGISTRY: readonly ProductDefinition[] = [
     supportsMcp: true,
     supportsEntitlement: false,
     searchKeywords: 'chef personal cozinha marmita servico comchef',
+    defaultLicenseDays: null,
+  },
+  {
+    id: 'rekfy',
+    name: 'Rekfy',
+    tagline: 'Grave e compartilhe sua tela',
+    description:
+      'Gravador de tela online com trilhas no Google Drive para suporte técnico e treinamentos.',
+    accentColor: '#D9433D',
+    icon: 'video',
+    status: 'coming_soon',
+    accessModel: 'free',
+    defaultUrl: 'https://rekfy.satortenet.com',
+    showInHub: false,
+    showInAccount: true,
+    showInPanel: true,
+    supportsEditorial: true,
+    supportsMcp: true,
+    supportsEntitlement: false,
+    searchKeywords: 'gravador tela video treinamento suporte drive rekfy',
     defaultLicenseDays: null,
   },
 ] as const;
