@@ -1076,6 +1076,145 @@ footer.hub-footer {
   }
 }
 
+/* Editorial guides section on Home */
+.hub-guides {
+  padding: 72px 0;
+  background: var(--bg, #f4f4f5);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.guides-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin-top: 8px;
+}
+
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  transition: border-color 0.2s;
+}
+
+.guide-kicker {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mute);
+}
+
+.guide-card h3 {
+  font-size: 1.2rem;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.guide-card p {
+  font-size: 0.94rem;
+  color: var(--mute);
+  line-height: 1.55;
+  flex: 1;
+}
+
+.guide-go {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-top: auto;
+}
+
+.guide-card:active {
+  border-color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .guide-card:hover {
+    border-color: var(--ink);
+  }
+}
+
+/* Contact page & accessible form */
+.hub-contact-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.hub-contact-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 32px;
+}
+
+.hub-contact-form {
+  display: grid;
+  gap: 16px;
+}
+
+.hub-field select,
+.hub-field textarea {
+  width: 100%;
+  border: 1px solid #d4d4d8;
+  border-radius: var(--r);
+  padding: 10px 12px;
+  background: #fafafa;
+  color: var(--text);
+  font: inherit;
+}
+
+.hub-field select {
+  min-height: 46px;
+}
+
+.hub-field textarea {
+  resize: vertical;
+  min-height: 120px;
+  line-height: 1.5;
+}
+
+.hub-field select:focus-visible,
+.hub-field textarea:focus-visible {
+  background: var(--white);
+  border-color: var(--accent);
+}
+
+.hub-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.hub-alert--ok {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+@media (max-width: 860px) {
+  .guides-grid,
+  .hub-contact-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .hub-guides {
+    padding: 56px 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

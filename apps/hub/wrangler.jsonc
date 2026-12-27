@@ -18,6 +18,12 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/*"]
   },
+  "services": [
+    {
+      "binding": "ACCOUNT_SERVICE",
+      "service": "satortenet-account-test"
+    }
+  ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
@@ -36,6 +42,12 @@
       "routes": [
         { "pattern": "satortenet.com", "custom_domain": true },
         { "pattern": "www.satortenet.com", "custom_domain": true }
+      ],
+      "services": [
+        {
+          "binding": "ACCOUNT_SERVICE",
+          "service": "satortenet-account"
+        }
       ],
       "hyperdrive": [
         {

@@ -6,7 +6,7 @@ import { HubProductsSection } from '../components/HubProductsSection.tsx';
 const SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? 'https://satortenet.com';
 const TIC_URL = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
 const MYFITPENPAL_URL =
-  import.meta.env.PUBLIC_MYFITPENPAL_URL ?? 'https://myfitpenpal.satortenet.com';
+  import.meta.env.PUBLIC_MYFITPENPAL_URL ?? 'https://sellmyfitpenpal.satortenet.com';
 
 const jsonLd = [
   {
@@ -22,14 +22,14 @@ const jsonLd = [
     url: SITE_URL,
     inLanguage: 'pt-BR',
     description:
-      'A satortenet reúne utilitários digitais para resolver o que o dia pede, no trabalho e fora dele.',
+      'A satortenet reúne utilitários digitais e guias práticos em português: Tic (tempo e equipes), Rekfy (gravação de tela com Google Drive) e MyFitPenPal (rotina de saúde).',
   },
 ];
 ---
 
 <HubLayout
-  title="satortenet: ferramentas que se encaixam"
-  description="A satortenet reúne utilitários digitais para resolver o que o dia pede, no trabalho e fora dele. Acesse o Tic para calcular horas, dias úteis, prazos, capacidade e escalas."
+  title="satortenet: ferramentas digitais que se encaixam"
+  description="Reunimos aplicativos e guias práticos para o dia a dia: Tic (horas, prazos e escalas), Rekfy (gravação de tela integrada ao Google Drive) e MyFitPenPal (organização de rotina de saúde)."
   canonicalPath="/"
   activeNav="home"
   jsonLd={jsonLd}
@@ -38,8 +38,8 @@ const jsonLd = [
     <div>
       <h1>Muitas ferramentas. Um só lugar.</h1>
       <p>
-        A satortenet reúne utilitários digitais para resolver o que o dia pede, no trabalho e fora
-        dele.
+        A satortenet reúne aplicativos digitais e guias práticos para resolver o que o dia pede,
+        no trabalho e fora dele.
       </p>
       <a class="btn" href="#ferramentas">Explorar ferramentas</a>
     </div>
@@ -48,18 +48,59 @@ const jsonLd = [
 
   <HubProductsSection client:load ticUrl={TIC_URL} myfitpenpalUrl={MYFITPENPAL_URL} />
 
+  <section id="guias" class="hub-guides">
+    <div class="w">
+      <div class="head">
+        <div>
+          <h2>Guias práticos publicados</h2>
+          <p>Conteúdo educativo e direto ao ponto para apoiar o uso das nossas ferramentas.</p>
+        </div>
+      </div>
+
+      <ul class="guides-grid">
+        <li>
+          <a class="guide-card" href="https://tic.satortenet.com/blog">
+            <span class="guide-kicker">Gestão de tempo</span>
+            <h3>Blog do Tic</h3>
+            <p>Artigos sobre cálculo de horas, dias úteis, escalas de trabalho e capacidade de equipes.</p>
+            <span class="guide-go">Ler guias do Tic</span>
+          </a>
+        </li>
+        <li>
+          <a class="guide-card" href="https://rekfy.satortenet.com/blog">
+            <span class="guide-kicker">Suporte e implantação</span>
+            <h3>Blog da Rekfy</h3>
+            <p>Tutoriais sobre gravação de tela assíncrona, trilhas no Google Drive e atendimento técnico.</p>
+            <span class="guide-go">Ler guias da Rekfy</span>
+          </a>
+        </li>
+        <li>
+          <a class="guide-card" href="https://sellmyfitpenpal.satortenet.com/blog">
+            <span class="guide-kicker">Rotina e bem-estar</span>
+            <h3>Blog MyFitPenPal</h3>
+            <p>Guias baseados em referências oficiais brasileiras sobre alimentação leve, organização e treinos.</p>
+            <span class="guide-go">Ler guias do MyFitPenPal</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <section id="sobre">
     <div class="w about">
       <h2>Ferramentas para o dia a dia, sem complexidade.</h2>
       <div>
         <p>
           A satortenet nasceu porque acreditamos que uma boa ferramenta não precisa ser complicada
-          nem cara. Precisa atender à sua necessidade.
+          nem cara. Cada produto resolve um problema específico com clareza visual e baixo atrito.
         </p>
         <p>
-          Nosso objetivo é reunir em um só lugar ferramentas e apps para o trabalho e para a vida.
+          Mantemos aplicativos gratuitos com apoio de publicidade ética nas áreas editoriais e
+          também oferecemos soluções completas por assinatura anual sem anúncios, como o MyFitPenPal.
         </p>
-        <p>Use de graça. Crie sua conta para salvar o que você faz.</p>
+        <p>
+          <a class="hub-inline-link" href="/sobre/">Conheça nossos princípios e produtos</a>
+        </p>
       </div>
     </div>
   </section>

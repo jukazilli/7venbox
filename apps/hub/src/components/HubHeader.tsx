@@ -81,7 +81,7 @@ export function HubHeader({ ticUrl, accountUrl, activeNav }: HubHeaderProps) {
             Produtos
           </button>
           <a
-            href="/sobre"
+            href="/sobre/"
             aria-current={activeNav === 'sobre' ? 'page' : undefined}
             onClick={() => {
               setMenuOpen(false);
@@ -91,7 +91,7 @@ export function HubHeader({ ticUrl, accountUrl, activeNav }: HubHeaderProps) {
             Sobre
           </a>
           <a
-            href="/contato"
+            href="/contato/"
             aria-current={activeNav === 'contato' ? 'page' : undefined}
             onClick={() => {
               setMenuOpen(false);

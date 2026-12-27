@@ -138,6 +138,7 @@ export interface SendResendEmailParams {
   readonly apiKey: string;
   readonly from: string;
   readonly to: string;
+  readonly replyTo?: string;
   readonly subject: string;
   readonly html: string;
   readonly text: string;
@@ -159,6 +160,7 @@ export async function sendResendEmail({
   apiKey,
   from,
   to,
+  replyTo,
   subject,
   html,
   text,
@@ -179,6 +181,7 @@ export async function sendResendEmail({
       body: JSON.stringify({
         from,
         to: [to],
+        ...(replyTo && replyTo.trim() ? { reply_to: replyTo.trim() } : {}),
         subject,
         html,
         text,

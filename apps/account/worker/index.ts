@@ -47,6 +47,7 @@ export interface AccountEnv {
   readonly ALLOWED_ORIGINS: string;
   readonly RESEND_FROM?: string;
   readonly RESEND_API_KEY?: string;
+  readonly CONTACT_INBOX_EMAIL?: string;
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly TURNSTILE_HOSTNAMES?: string;
   readonly KIWIFY_WEBHOOK_SECRET?: string;
@@ -79,7 +80,7 @@ const SSO_ALLOWED_CLIENTS: Readonly<Record<string, readonly string[]>> = {
   hub: ['https://satortenet.com', 'http://127.0.0.1:4323', 'http://localhost:4323'],
   tic: ['https://tic.satortenet.com', 'http://127.0.0.1:4321', 'http://localhost:4321'],
   myfitpenpal: ['https://myfitpenpal.satortenet.com'],
-  festi: ['https://festi.satortenet.com'],
+  festi: ['https://festi.satortenet.com', 'http://127.0.0.1:4328', 'http://localhost:4328'],
   linka: ['https://linka.satortenet.com'],
   recipme: ['https://recipme.satortenet.com'],
   comchef: ['https://comchef.satortenet.com'],
@@ -2132,6 +2133,96 @@ async function handleInternalSessionRevoke(request: Request, env: AccountEnv): P
   return jsonResponse({ ok: true });
 }
 
+function escapeHtmlContact(raw: string): string {
+  return raw
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+const CONTACT_ALLOWED_TOPICS = new Set([
+  'Dúvida geral',
+  'Suporte Tic',
+  'Suporte Rekfy',
+  'Suporte MyFitPenPal',
+  'Privacidade / LGPD',
+  'Parcerias',
+]);
+
+async function handleInternalContactSend(request: Request, env: AccountEnv): Promise<Response> {
+  const inbox = env.CONTACT_INBOX_EMAIL?.trim() || '';
+  const apiKey = env.RESEND_API_KEY?.trim() || '';
+  if (!inbox || !apiKey) {
+    return jsonResponse({ ok: false, error: 'Canal de contato temporariamente indisponível.' }, 503);
+  }
+  const body = await readJsonBody(request);
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const topic = typeof body?.topic === 'string' ? body.topic.trim() : '';
+  const message = typeof body?.message === 'string' ? body.message.trim() : '';
+  const sourcePath =
+    typeof body?.sourcePath === 'string' ? body.sourcePath.trim().slice(0, 120) : '/contato/';
+
+  if (name.length < 2 || name.length > 100) {
+    return jsonResponse({ ok: false, error: 'Informe um nome válido.' }, 400);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 180) {
+    return jsonResponse({ ok: false, error: 'Informe um e-mail válido.' }, 400);
+  }
+  if (!CONTACT_ALLOWED_TOPICS.has(topic)) {
+    return jsonResponse({ ok: false, error: 'Selecione um assunto válido.' }, 400);
+  }
+  if (message.length < 15 || message.length > 2500) {
+    return jsonResponse(
+      { ok: false, error: 'Escreva uma mensagem entre 15 e 2.500 caracteres.' },
+      400,
+    );
+  }
+
+  const subject = `[satortenet.com · ${topic}] Mensagem de ${name.replace(/[\r\n]+/g, ' ')}`;
+  const text = [
+    'Nova mensagem recebida pelo formulário de satortenet.com',
+    '',
+    `Nome: ${name}`,
+    `E-mail: ${email}`,
+    `Assunto: ${topic}`,
+    `Origem: ${sourcePath}`,
+    '',
+    'Mensagem:',
+    message,
+  ].join('\n');
+
+  const html = `<div style="font-family:system-ui,sans-serif;color:#111827;max-width:600px">
+    <h2 style="margin:0 0 12px">Nova mensagem · satortenet.com</h2>
+    <p style="margin:0 0 6px"><strong>Nome:</strong> ${escapeHtmlContact(name)}</p>
+    <p style="margin:0 0 6px"><strong>E-mail:</strong> ${escapeHtmlContact(email)}</p>
+    <p style="margin:0 0 6px"><strong>Assunto:</strong> ${escapeHtmlContact(topic)}</p>
+    <p style="margin:0 0 16px"><strong>Origem:</strong> ${escapeHtmlContact(sourcePath)}</p>
+    <div style="padding:14px 16px;background:#f4f4f5;border-radius:8px;white-space:pre-wrap;line-height:1.6">${escapeHtmlContact(message)}</div>
+  </div>`;
+
+  const result = await sendResendEmail({
+    apiKey,
+    from: env.RESEND_FROM?.trim() || DEFAULT_RESEND_FROM,
+    to: inbox,
+    replyTo: email,
+    subject,
+    html,
+    text,
+  });
+
+  if (!result.ok) {
+    console.error(
+      JSON.stringify({ event: 'contact_send_failed', error: result.error, status: result.status }),
+    );
+    return jsonResponse({ ok: false, error: 'Não foi possível enviar sua mensagem agora.' }, 503);
+  }
+
+  return jsonResponse({ ok: true });
+}
+
 export default {
   async fetch(request: Request, env: AccountEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -2182,6 +2273,9 @@ export default {
       }
       if (pathname === '/api/v1/internal/sessions/revoke' && method === 'POST') {
         return handleInternalSessionRevoke(request, env);
+      }
+      if (pathname === '/api/v1/internal/contact/send' && method === 'POST') {
+        return handleInternalContactSend(request, env);
       }
       return jsonResponse({ error: 'Rota interna não encontrada.' }, 404);
     }

@@ -23,8 +23,8 @@ export function getHubProducts(urls: string | HubProductUrls): readonly HubProdu
   const ticUrl = typeof urls === 'string' ? urls : urls.ticUrl;
   const myfitpenpalUrl =
     typeof urls === 'string'
-      ? 'https://myfitpenpal.satortenet.com'
-      : (urls.myfitpenpalUrl ?? 'https://myfitpenpal.satortenet.com');
+      ? 'https://sellmyfitpenpal.satortenet.com'
+      : (urls.myfitpenpalUrl ?? 'https://sellmyfitpenpal.satortenet.com');
 
   return HUB_VISIBLE_PRODUCTS.map((item) => {
     let resolvedUrl: string | null = item.defaultUrl;

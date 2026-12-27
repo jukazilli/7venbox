@@ -8,18 +8,15 @@ export interface HubProductsSectionProps {
   readonly myfitpenpalUrl?: string;
 }
 
-function formatRatingLabel(product: HubProduct, ratings: RatingsSummaryMap): string {
-  if (product.embreve) {
-    return 'Em breve';
-  }
+function formatProductMeta(product: HubProduct, ratings: RatingsSummaryMap): string {
   if (product.accessModel === 'paid_license') {
-    return 'Área de assinantes';
+    return 'Acesso anual · sem anúncios';
   }
   const entry = ratings[product.id];
-  if (!entry || entry.media === null || entry.total < entry.minPublicCount) {
-    return 'Sem avaliações ainda';
+  if (entry && entry.media !== null && entry.total >= entry.minPublicCount) {
+    return `${entry.media.toFixed(1).replace('.', ',')} de 5 (${entry.total} avaliações)`;
   }
-  return `${entry.media.toFixed(1).replace('.', ',')} de 5 (${entry.total} avaliações)`;
+  return 'Uso gratuito · sem cadastro';
 }
 
 export function HubProductsSection({ ticUrl, myfitpenpalUrl }: HubProductsSectionProps) {
@@ -105,7 +102,7 @@ export function HubProductsSection({ ticUrl, myfitpenpalUrl }: HubProductsSectio
           <div className="head">
             <div>
               <h2>Conheça nossas ferramentas</h2>
-              <p>Escolha uma e abra direto no endereço dela.</p>
+              <p>Escolha uma e abra direto no endereço oficial dela.</p>
             </div>
             <button
               type="button"
@@ -124,55 +121,33 @@ export function HubProductsSection({ ticUrl, myfitpenpalUrl }: HubProductsSectio
 
           <ul className="tools" id="featured">
             {products
-              .filter((p) => p.destaque)
+              .filter((p) => p.destaque && p.url)
               .map((product) => {
-                const ratingLabel = formatRatingLabel(product, ratings);
-                const content = (
-                  <>
-                    <span className="ico">
-                      <ProductGlyph id={product.id} />
-                    </span>
-                    <h3>{product.nome}</h3>
-                    <strong>{product.chamada}</strong>
-                    <p>{product.texto}</p>
-                    <span className="rate">{ratingLabel}</span>
-                    <span className="go">
-                      {product.embreve
-                        ? 'Em breve'
-                        : product.accessModel === 'paid_license'
-                          ? `Acessar ${product.nome}`
-                          : `Abrir o ${product.nome}`}
-                    </span>
-                  </>
-                );
+                const metaLabel = formatProductMeta(product, ratings);
                 return (
                   <li key={product.id}>
-                    {product.embreve || !product.url ? (
-                      <div
-                        className="tool off"
-                        style={{ '--c': product.cor } as React.CSSProperties}
-                      >
-                        {content}
-                      </div>
-                    ) : (
-                      <a
-                        className="tool"
-                        href={product.url}
-                        style={{ '--c': product.cor } as React.CSSProperties}
-                      >
-                        {content}
-                      </a>
-                    )}
+                    <a
+                      className="tool"
+                      href={product.url ?? '#'}
+                      style={{ '--c': product.cor } as React.CSSProperties}
+                    >
+                      <span className="ico">
+                        <ProductGlyph id={product.id} />
+                      </span>
+                      <h3>{product.nome}</h3>
+                      <strong>{product.chamada}</strong>
+                      <p>{product.texto}</p>
+                      <span className="rate">{metaLabel}</span>
+                      <span className="go">
+                        {product.accessModel === 'paid_license'
+                          ? `Conhecer o ${product.nome}`
+                          : `Abrir o ${product.nome}`}
+                      </span>
+                    </a>
                   </li>
                 );
               })}
           </ul>
-
-          <div className="all">
-            <button type="button" className="btn ghost" onClick={openLauncher}>
-              Mostrar todas
-            </button>
-          </div>
         </div>
       </section>
 
@@ -209,7 +184,7 @@ export function HubProductsSection({ ticUrl, myfitpenpalUrl }: HubProductsSectio
                   e.preventDefault();
                   closeLauncher();
                 } else if (e.key === 'Enter') {
-                  const firstActive = filtered.find((item) => !item.embreve && item.url);
+                  const firstActive = filtered.find((item) => item.url);
                   if (firstActive?.url) {
                     window.location.href = firstActive.url;
                   }
@@ -224,34 +199,24 @@ export function HubProductsSection({ ticUrl, myfitpenpalUrl }: HubProductsSectio
           <ul id="apps">
             {filtered.map((product) => (
               <li key={product.id}>
-                {product.embreve || !product.url ? (
-                  <div className="app off" style={{ '--c': product.cor } as React.CSSProperties}>
-                    <span className="ico">
-                      <ProductGlyph id={product.id} />
-                    </span>
-                    <b>{product.nome}</b>
-                    <small>Em breve</small>
-                  </div>
-                ) : (
-                  <a
-                    className="app"
-                    href={product.url}
-                    style={{ '--c': product.cor } as React.CSSProperties}
-                  >
-                    <span className="ico">
-                      <ProductGlyph id={product.id} />
-                    </span>
-                    <b>{product.nome}</b>
-                    <small>{formatRatingLabel(product, ratings)}</small>
-                  </a>
-                )}
+                <a
+                  className="app"
+                  href={product.url ?? '#'}
+                  style={{ '--c': product.cor } as React.CSSProperties}
+                >
+                  <span className="ico">
+                    <ProductGlyph id={product.id} />
+                  </span>
+                  <b>{product.nome}</b>
+                  <small>{formatProductMeta(product, ratings)}</small>
+                </a>
               </li>
             ))}
           </ul>
 
           <p id="none" role="status" hidden={filtered.length > 0}>
-            Nenhuma ferramenta encontrada. Tente outra palavra, como &ldquo;horas&rdquo; ou
-            &ldquo;evento&rdquo;.
+            Nenhuma ferramenta encontrada. Tente outra palavra, como &ldquo;horas&rdquo;,
+            &ldquo;tela&rdquo; ou &ldquo;rotina&rdquo;.
           </p>
         </div>
       </dialog>

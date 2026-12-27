@@ -1,25 +1,47 @@
 ---
 import HubLayout from '../layouts/HubLayout.astro';
+import { ContactForm } from '../components/ContactForm.tsx';
 ---
 
 <HubLayout
   title="Contato | satortenet"
-  description="Canais de contato e relato de problemas da satortenet."
-  canonicalPath="/contato"
+  description="Envie dúvidas, sugestões, relatos de erro ou solicitações de privacidade (LGPD) para a equipe da satortenet."
+  canonicalPath="/contato/"
   activeNav="contato"
 >
   <section class="w hub-page">
-    <article class="hub-prose">
-      <h1>Contato</h1>
-      <p>
-        Dúvidas, sugestões de melhorias, relato de erros ou solicitações relacionadas à privacidade
-        de dados (LGPD) podem ser encaminhadas pelo canal oficial de atendimento da satortenet.
-      </p>
-      <p>
-        Antes de entrar em contato, você também pode consultar as páginas{' '}
-        <a href="/sobre">Sobre a satortenet</a> e{' '}
-        <a href="/privacidade">Política de privacidade</a>.
-      </p>
-    </article>
+    <div class="hub-contact-layout">
+      <article class="hub-prose">
+        <h1>Contato</h1>
+        <p>
+          Use o formulário ao lado para enviar dúvidas sobre o <strong>Tic</strong>,{' '}
+          <strong>Rekfy</strong> ou <strong>MyFitPenPal</strong>, relatar falhas técnicas, propor
+          melhorias ou solicitar atendimento relacionado à privacidade de dados (LGPD).
+        </p>
+
+        <h2>Atendimento e prazo</h2>
+        <ul>
+          <li>Respondemos diretamente no e-mail informado em até <strong>2 dias úteis</strong>.</li>
+          <li>
+            Para compras realizadas via Kiwify (MyFitPenPal e guias digitais), você também pode
+            consultar pedidos e garantias diretamente na área da compra.
+          </li>
+          <li>
+            Para exportar ou excluir dados da sua conta satortenet, acesse{' '}
+            <a href="https://account.satortenet.com/">Minha conta</a>.
+          </li>
+        </ul>
+
+        <p>
+          Consulte também <a href="/sobre/">Sobre a satortenet</a>,{' '}
+          <a href="/privacidade/">Política de privacidade</a> e{' '}
+          <a href="/termos/">Termos de uso</a>.
+        </p>
+      </article>
+
+      <div class="hub-contact-card">
+        <ContactForm client:load />
+      </div>
+    </div>
   </section>
 </HubLayout>

@@ -4,29 +4,102 @@ import HubLayout from '../layouts/HubLayout.astro';
 
 <HubLayout
   title="Política de privacidade | satortenet"
-  description="Como a satortenet trata dados, cálculos locais e contas opcionais."
-  canonicalPath="/privacidade"
+  description="Como a satortenet trata dados pessoais, cookies de publicidade (Google AdSense), integrações com Google Drive, pagamentos e direitos LGPD."
+  canonicalPath="/privacidade/"
   activeNav="privacidade"
 >
   <section class="w hub-page">
     <article class="hub-prose">
       <h1>Política de privacidade</h1>
+      <p><strong>Última atualização:</strong> 27 de dezembro de 2026.</p>
       <p>
-        As calculadoras públicas do Tic executam os cálculos diretamente no navegador. Horários,
-        datas, nomes de equipe e exportações (CSV, Excel e PDF) não são enviados ao servidor durante
-        o uso anônimo.
+        A satortenet respeita a privacidade de quem utiliza nossos sites, aplicativos e conteúdos
+        editoriais. Esta política explica quais dados são tratados, como cookies de publicidade
+        funcionam e como exercer seus direitos previstos na Lei Geral de Proteção de Dados (LGPD,
+        Lei nº 13.709/2018).
       </p>
-      <h2>Armazenamento local</h2>
+
+      <h2>1. Dados tratados por produto</h2>
+      <ul>
+        <li>
+          <strong>Tic (ferramentas públicas):</strong> horários, datas, nomes de equipe e
+          exportações (CSV, Excel e PDF) são processados localmente no navegador durante o uso
+          anônimo. Transferências entre calculadoras usam apenas <code>sessionStorage</code>
+          temporário na aba aberta.
+        </li>
+        <li>
+          <strong>Rekfy (gravação de tela):</strong> utiliza a Google Drive API com o escopo restrito{' '}
+          <code>drive.file</code> para salvar gravações exclusivamente na pasta do usuário
+          autenticado no Google Drive. Os arquivos de vídeo são enviados diretamente do navegador
+          para o Google e não ficam hospedados nos servidores da satortenet.
+        </li>
+        <li>
+          <strong>MyFitPenPal (aplicativo privado):</strong> dados de rotina, alimentação, medidas
+          e treinos ficam isolados por usuário com controle de acesso rigoroso (RLS), sem anúncios
+          dentro do aplicativo. O usuário pode exportar ou excluir seus dados a qualquer momento em
+          Configurações.
+        </li>
+        <li>
+          <strong>Conta satortenet e pagamentos:</strong> quando você cria uma conta, a sessão usa
+          cookie estritamente necessário, host-only, <code>HttpOnly</code> e <code>Secure</code>.
+          Pagamentos de licenças e guias digitais são processados pela Kiwify; não armazenamos dados
+          completos de cartão de crédito.
+        </li>
+      </ul>
+
+      <h2>2. Cookies, medição e publicidade (Google AdSense)</h2>
       <p>
-        Transferências entre ferramentas (por exemplo, de Horas para Prazos ou de Dias para Prazos)
-        usam apenas <code>sessionStorage</code> temporário na aba aberta, sem gravar entradas na URL
-        ou em cookies de rastreamento.
+        Em áreas públicas e editoriais autorizadas do ecossistema satortenet, podemos veicular
+        anúncios fornecidos pelo Google AdSense. Para viabilizar e medir essa veiculação:
       </p>
-      <h2>Contas opcionais</h2>
+      <ul>
+        <li>
+          Fornecedores de terceiros, incluindo o <strong>Google</strong>, utilizam cookies para
+          exibir anúncios com base em visitas anteriores a este site ou a outros sites na internet.
+        </li>
+        <li>
+          O uso de cookies de publicidade permite ao Google e aos seus parceiros apresentar anúncios
+          mais relevantes aos visitantes.
+        </li>
+        <li>
+          Você pode desativar a publicidade personalizada acessando as{' '}
+          <a
+            href="https://myadcenter.google.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Configurações de Anúncios do Google
+          </a>{' '}
+          ou gerenciando preferências em{' '}
+          <a
+            href="https://optout.aboutads.info/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            aboutads.info
+          </a>
+          .
+        </li>
+        <li>
+          Não exibimos anúncios dentro da área autenticada de conta nem dentro do aplicativo
+          privado MyFitPenPal.
+        </li>
+      </ul>
+
+      <h2>3. Segurança e métricas agregadas</h2>
       <p>
-        Quando você opta por criar uma conta, sua sessão usa cookie estritamente necessário,
-        host-only, <code>HttpOnly</code> e <code>Secure</code>, com isolamento por usuário e por
-        produto. Você pode usar todas as ferramentas públicas sem criar conta.
+        Utilizamos infraestrutura da Cloudflare para proteção contra abuso automatizado e métricas
+        agregadas de desempenho e estabilidade (Cloudflare Web Analytics), sem venda de dados
+        pessoais para terceiros.
+      </p>
+
+      <h2>4. Seus direitos (LGPD)</h2>
+      <p>
+        Você pode solicitar confirmação de tratamento, acesso, correção, portabilidade ou exclusão
+        definitiva dos seus dados pessoais. Usuários cadastrados podem gerenciar dados e encerrar a
+        conta pela área autenticada em{' '}
+        <a href="https://account.satortenet.com/">account.satortenet.com</a> ou enviar uma
+        solicitação pelo nosso <a href="/contato/">formulário de contato</a>.
       </p>
     </article>
   </section>
