@@ -88,9 +88,15 @@ function runWranglerDelete(repoRoot: string, bucket: string, r2Key: string): voi
   );
 }
 
+function resolveEnvArg(argv: readonly string[]): 'staging' | 'test' | 'production' {
+  const spaceVal = getArgValue('--env');
+  const normalizedArgs = spaceVal ? [...argv, `--env=${spaceVal}`] : [...argv];
+  return parseEnvFlag(normalizedArgs);
+}
+
 async function main(): Promise<void> {
   const upload = process.argv.includes('--upload');
-  const envName = parseEnvFlag(process.argv.slice(2));
+  const envName = resolveEnvArg(process.argv.slice(2));
   const rawProduct = (getArgValue('--product') ?? 'tic').toLowerCase() as MediaProductId;
   if (!VALID_PRODUCTS.has(rawProduct)) {
     throw new Error(`Produto inválido: "${rawProduct}".`);
