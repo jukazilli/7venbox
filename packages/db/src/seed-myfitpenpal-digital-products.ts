@@ -35,7 +35,7 @@ const PRODUCTS: readonly DigitalProductSeed[] = [
       'Guia digital em PDF (13 páginas A4) com 10 pratos principais brasileiros com proteína em baixo volume, baixa gordura adicionada e cálculo TACO/TBCA.',
     r2Key: 'myfitpenpal/pdfs/myfitpenpal-10-almocos-e-jantares-leves-rotina-canetas.pdf',
     priceCents: 1490,
-    status: 'draft',
+    status: 'published',
   },
   {
     slug: '10-lanches-shakes-doces-leves-rotina-canetas',
