@@ -22,6 +22,7 @@ interface SeedArticle {
   readonly ctaLabel: string;
   readonly coverAlt: string;
   readonly authorName: string;
+  readonly publishedOffsetMinutes?: number;
   readonly sources: readonly {
     readonly label: string;
     readonly url: string;
@@ -429,6 +430,333 @@ Em dias de sono ruim ou apetite muito baixo, reduzir a carga ou a duração da s
 
 > **Aviso editorial:** orientações gerais de organização e movimento para adultos. Antes de iniciar um programa estruturado de exercícios, especialmente com condições de saúde pré-existentes, consulte um médico e um profissional de educação física.`,
   },
+  {
+    slug: 'como-priorizar-proteina-porcoes-pequenas-canetas',
+    category: 'Canetas e Rotina',
+    title: 'Como priorizar proteína em porções pequenas na rotina com canetas',
+    seoDescription:
+      'Veja como organizar proteína em baixo volume usando comida brasileira simples quando o apetite reduz durante o uso acompanhado de canetas.',
+    excerpt:
+      'Quando a saciedade chega mais rápido, começar pela fonte de proteína e usar preparos macios facilita o equilíbrio nutricional do dia.',
+    focusKeyword: 'proteína em porções pequenas',
+    secondaryKeywords: ['rotina com canetas', 'apetite reduzido', 'proteína baixo volume'],
+    ctaHref: '/',
+    ctaLabel: 'Organizar refeições no MyFitPenPal',
+    coverAlt: 'Prato minimalista com filé pequeno de peixe branco, purê de abóbora, abobrinha e ricota fresca',
+    authorName: 'Equipe Editorial MyFitPenPal',
+    publishedOffsetMinutes: 0,
+    sources: [
+      {
+        label: 'Sociedade Brasileira de Diabetes: Manejo nutricional em uso de análogos de GLP-1',
+        url: 'https://diabetes.org.br/contribuicao-tecnico-cientifica-sobre-manejo-nutricional-empacientes-em-uso-de-analogos-de-glp-1-e-demais-incretinas/',
+        checkedAt: '2026-12-27',
+      },
+      {
+        label: 'Mozaffarian et al. (2025): Nutritional priorities to support GLP-1 therapy',
+        url: 'https://pubmed.ncbi.nlm.nih.gov/40450457/',
+        checkedAt: '2026-12-27',
+      },
+      {
+        label: 'NEPA/UNICAMP: Tabela TACO 4ª edição',
+        url: 'https://nepa.unicamp.br/tabela-brasileira-de-composicao-de-alimentos-4a-edicao/',
+        checkedAt: '2026-12-27',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'Posso bater minha meta diária de proteína comendo pratos pequenos?',
+        answer:
+          'Muitas pessoas conseguem aproximar suas metas distribuindo fontes magras e macias ao longo de quatro ou cinco pequenas refeições, mas a quantidade ideal deve ser definida pelo nutricionista ou médico.',
+      },
+      {
+        question: 'Suplemento proteico é obrigatório na rotina com canetas?',
+        answer:
+          'Não é obrigatório para todos. Quando a comida do dia a dia não alcança a orientação individual, o profissional de saúde pode avaliar se um suplemento faz sentido para o seu caso.',
+      },
+      {
+        question: 'Por que comer devagar ajuda quando o prato é compacto?',
+        answer:
+          'Mastigar com calma e fazer pausas curtas entre garfadas facilita perceber a saciedade antes de sentir desconforto gástrico ou peso após a refeição.',
+      },
+    ],
+    markdownBody: `## Por que a ordem do prato importa quando o apetite diminui
+
+Em fases de apetite reduzido durante o acompanhamento médico com canetas, encher o prato com o mesmo volume de antes costuma gerar desconforto logo nos primeiros minutos. A estratégia prática mais usada por nutricionistas começa por uma mudança simples de ordem: **priorizar a proteína nas primeiras garfadas**.
+
+Quando você deixa a proteína para o final, existe grande chance de se sentir satisfeito apenas com acompanhamentos e encerrar a refeição com baixa ingestão proteica. Ao começar por ela em porções pequenas, a qualidade nutricional do dia melhora mesmo com menos volume no estômago.
+
+## Fontes brasileiras de proteína fáceis de digerir e porcionar
+
+Não é preciso recorrer a ingredientes importados ou caros. A cozinha brasileira oferece ótimas opções macias, leves e fáceis de fracionar ao longo da semana:
+
+- **Ovos mexidos em fogo baixo ou cozidos macios:** rápidos de preparar e simples de combinar com tapioca ou cuscuz úmido;
+- **Peito de frango cozido e desfiado:** rende vários potinhos pequenos na geladeira e evita cheiros intensos na hora de reaquecer;
+- **Peixe branco grelhado ou assado com ervas leves:** textura delicada e baixa gordura adicionada;
+- **Queijo minas frescal e ricota:** prontos para consumo em pequenas fatias ou cubos;
+- **Iogurte natural sem açúcar adicionado:** opção fria e prática para manhãs ou lanches de pouco apetite.
+
+## Exemplos de mini refeições proteicas para o dia a dia
+
+Organizar combinações enxutas reduz o cansaço mental na hora de decidir o que comer:
+
+| Momento do dia | Combinação enxuta | Destaque prático |
+| --- | --- | --- |
+| Café da manhã | Crepioca simples com queijo minas frescal | Preparo em 5 minutos e textura macia |
+| Almoço leve | Peixe branco com purê de abóbora e abobrinha | Baixa gordura adicionada e fácil mastigação |
+| Lanche da tarde | Iogurte natural gelado com colher de aveia | Opção fria e rápida para pouca fome |
+| Jantar compacto | Frango desfiado com arroz macio e legumes cozidos | Bom aproveitamento em potes pequenos |
+
+## Como dividir o preparo sem perder a semana
+
+Uma rotina leve funciona melhor com pequenos blocos preparados com antecedência. Cozinhe uma porção de frango desfiado no domingo, separe potes pequenos de ricota ou ovos cozidos e mantenha uma lista enxuta das combinações que você tolera melhor.
+
+Também vale registrar rapidamente no aplicativo aquilo que foi realmente consumido. Em poucos dias, você e seu profissional de saúde conseguem visualizar se a proteína está ficando concentrada apenas no almoço ou bem distribuída ao longo da jornada.
+
+## Sinais que pedem revisão profissional
+
+Cada pessoa reage de um jeito diferente às mudanças de apetite. Se você tiver dificuldade persistente para comer fontes proteicas, perda de força acentuada ou mal-estar recorrente após refeições leves, procure orientação presencial do médico ou nutricionista responsável pelo seu acompanhamento.
+
+> **Aviso editorial:** este guia tem caráter educativo para adultos. Não prescreve metas individuais de gramas de proteína, dietas nem medicamentos e não substitui avaliação profissional.`,
+  },
+  {
+    slug: 'enjoo-estomago-sensivel-canetas-texturas-horarios',
+    category: 'Canetas e Rotina',
+    title: 'Enjoo e estômago sensível: texturas e horários que facilitam o dia',
+    seoDescription:
+      'Dicas educativas de organização de horários, temperatura e texturas leves para dias de estômago sensível na rotina com canetas, com segurança clínica.',
+    excerpt:
+      'Nos dias de maior sensibilidade digestiva, ajustar temperatura, cheiro de preparo e ritmo de refeições costuma apoiar mais conforto na rotina.',
+    focusKeyword: 'enjoo e estômago sensível',
+    secondaryKeywords: ['texturas leves', 'rotina com canetas', 'horários de refeição'],
+    ctaHref: '/',
+    ctaLabel: 'Acompanhar rotina e sintomas no app',
+    coverAlt: 'Tigela de iogurte natural com fatias finas de pera, xícara de chá de camomila e copo de água gelada',
+    authorName: 'Equipe Editorial MyFitPenPal',
+    publishedOffsetMinutes: 1,
+    sources: [
+      {
+        label: 'Sociedade Brasileira de Diabetes: Manejo nutricional em uso de análogos de GLP-1',
+        url: 'https://diabetes.org.br/contribuicao-tecnico-cientifica-sobre-manejo-nutricional-empacientes-em-uso-de-analogos-de-glp-1-e-demais-incretinas/',
+        checkedAt: '2026-12-27',
+      },
+      {
+        label: 'Anvisa (2026): Alerta de segurança sobre canetas emagrecedoras',
+        url: 'https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/anvisa-emite-alerta-para-risco-de-pancreatite-aguda-associada-ao-uso-indevido-de-canetas-emagrecedoras',
+        checkedAt: '2026-12-27',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'Comidas frias ajudam em dias de sensibilidade?',
+        answer:
+          'Preparos frios ou em temperatura ambiente liberam menos aroma do que pratos muito quentes ou fritos, sendo mais fáceis de testar para muitas pessoas em dias sensíveis.',
+      },
+      {
+        question: 'Devo ficar muitas horas em jejum quando o estômago está sensível?',
+        answer:
+          'Para algumas pessoas, passar tempo demais sem comer também intensifica o desconforto. Pequenas porções leves e água em goles espaçados costumam ser melhor avaliadas junto ao seu médico.',
+      },
+      {
+        question: 'Quando um enjoo deixa de ser simples adaptação?',
+        answer:
+          'Vômitos repetidos, dor abdominal intensa ou dificuldade para manter líquidos exigem atendimento médico imediato, conforme orientações da Anvisa e da SBD.',
+      },
+    ],
+    markdownBody: `## Por que o mesmo alimento pesa em um dia e cai bem em outro
+
+Na rotina acompanhada com canetas, é comum perceber variações de apetite e sensibilidade gástrica ao longo da semana. Um prato quente que caiu super bem na quinta-feira pode parecer forte demais logo após um dia mais corrido ou sensível.
+
+Por isso, além de olhar *o que* comer, vale prestar atenção a três fatores simples de organização: **temperatura, cheiro e tamanho da pausa entre refeições**.
+
+## Prefira preparos de odor suave e baixa gordura adicionada
+
+Frituras, molhos muito gordurosos, carnes pesadas e temperos picantes tendem a demorar mais no estômago e intensificar o desconforto em fases sensíveis. Quando o dia estiver delicado, alternativas simples costumam ser melhor aceitas:
+
+- **Opções frias:** iogurte natural com fatias finas de pera ou mamão maduro, vitamina leve em goles calmos;
+- **Texturas macias:** purê caseiro de batata ou abóbora, cuscuz bem umedecido, aveia hidratada e caldos claros;
+- **Preparos cozidos ou a vapor:** peito de frango bem desfiado, legumes macios e ovos preparados sem excesso de óleo.
+
+## Ajuste horários e distância entre comida e cama
+
+Tentar compensar o dia inteiro em uma única refeição à noite costuma piorar a sensação de estômago cheio. Uma organização mais confortável distribui o dia em blocos previsíveis:
+
+1. Faça porções pequenas a cada três ou quatro horas, observando seu conforto;
+2. Deixe líquidos em pequenos goles distribuídos **entre** as refeições, em vez de beber grandes volumes junto ao prato;
+3. Evite deitar logo após comer, mantendo uma janela tranquila antes de dormir;
+4. Anote no diário quais horários e alimentos geraram melhor resposta pessoal.
+
+## Como o diário de tolerância agiliza sua consulta
+
+Em vez de tentar lembrar de cabeça durante o retorno médico, registrar notas rápidas sobre enjoo leve, horários de refeição e líquidos consumidos cria um histórico objetivo. Esse registro ajuda o profissional a diferenciar um ajuste alimentar simples de algo que merece investigação clínica.
+
+## Sinais de alerta que exigem atendimento médico
+
+Nenhuma dica de textura ou horário substitui avaliação médica. Segundo alertas oficiais da Anvisa e da Sociedade Brasileira de Diabetes:
+
+- **Não altere doses nem interrompa o tratamento** por conta própria;
+- **Dor abdominal intensa e persistente** requer procura imediata por atendimento médico;
+- **Vômitos repetidos ou incapacidade de reter água** precisam de avaliação presencial sem esperar o próximo retorno.
+
+> **Aviso editorial:** conteúdo informativo para adultos em acompanhamento médico. Não promete eliminar ou curar sintomas e não substitui orientação profissional individualizada.`,
+  },
+  {
+    slug: 'dia-da-aplicacao-checklist-hidratacao-rotina-canetas',
+    category: 'Canetas e Rotina',
+    title: 'Dia da aplicação: checklist prático de hidratação e rotina semanal',
+    seoDescription:
+      'Organize o dia da aplicação com checklist simples de água, refeições leves, lembretes discretos e notas para consultas, sempre seguindo seu médico.',
+    excerpt:
+      'Pequenos cuidados de organização antes e depois do horário definido pelo seu médico tornam a semana mais previsível e tranquila.',
+    focusKeyword: 'dia da aplicação',
+    secondaryKeywords: ['checklist semanal', 'hidratação e rotina', 'lembretes discretos'],
+    ctaHref: '/',
+    ctaLabel: 'Ativar lembretes discretos no MyFitPenPal',
+    coverAlt: 'Jarra de vidro com água fresca e limão, caderno limpo com caneta e maçã sobre mesa clara',
+    authorName: 'Equipe Editorial MyFitPenPal',
+    publishedOffsetMinutes: 2,
+    sources: [
+      {
+        label: 'Ministério da Saúde: Guia Alimentar para a População Brasileira',
+        url: 'https://www.gov.br/saude/pt-br/assuntos/saude-brasil/publicacoes-para-promocao-a-saude/guia_alimentar_populacao_brasileira_2ed.pdf',
+        checkedAt: '2026-12-27',
+      },
+      {
+        label: 'Sociedade Brasileira de Diabetes: Manejo nutricional em uso de análogos de GLP-1',
+        url: 'https://diabetes.org.br/contribuicao-tecnico-cientifica-sobre-manejo-nutricional-empacientes-em-uso-de-analogos-de-glp-1-e-demais-incretinas/',
+        checkedAt: '2026-12-27',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'Posso mudar o dia ou o horário da aplicação por conta própria?',
+        answer:
+          'Não. Qualquer mudança de dia, intervalo ou orientação de uso deve seguir exclusivamente a prescrição do seu médico e as instruções oficiais do fabricante.',
+      },
+      {
+        question: 'Como manter privacidade nos lembretes do celular?',
+        answer:
+          'Use alertas com texto neutro na tela bloqueada, evitando exibir nomes de medicamentos ou detalhes pessoais em locais públicos ou no trabalho.',
+      },
+      {
+        question: 'O que vale anotar na semana seguinte?',
+        answer:
+          'Registrar de forma simples o dia realizado, hidratação percebida, energia nos treinos e eventuais desconfortos facilita muito a conversa na consulta.',
+      },
+    ],
+    markdownBody: `## Por que criar um ritual simples no dia da aplicação
+
+Quando o dia da aplicação chega em meio a reuniões, trânsito e tarefas de casa, é fácil esquecer de beber água ou acabar improvisando refeições pesadas no fim da noite. Um **checklist curto e repetível** tira o improviso da agenda sem exigir esforço extra.
+
+O foco aqui não é dar instruções médicas, que cabem sempre ao seu prescritor, e sim organizar o entorno: água ao alcance, refeições mais leves na geladeira e lembretes discretos.
+
+## Checklist de preparação antes do horário marcado
+
+- **Água visível na rotina:** deixe uma garrafa ou jarra limpa por perto para lembrar de dar pequenos goles ao longo da manhã e da tarde;
+- **Comida simples encaminhada:** tenha pelo menos duas opções leves prontas (por exemplo, iogurte natural, fruta fresca ou frango desfiado);
+- **Ambiente calmo e lembrete discreto:** confirme seu aviso no celular em modo privacidade, sem expor dados sensíveis na tela bloqueada;
+- **Registro em dia:** separe um minuto para checar a data da última anotação no histórico semanal.
+
+## Organização nas 24 a 48 horas seguintes
+
+Muitas pessoas notam que o dia seguinte pede refeições menores e ritmo mais calmo. Planejar esse intervalo com antecedência evita surpresas:
+
+1. **Priorize refeições enxutas e menos gordurosas**, especialmente no jantar;
+2. **Mantenha hidratação fracionada**, evitando grandes volumes de líquido de uma única vez;
+3. **Ajuste o treino conforme sua disposição**, preferindo constância leve se estiver mais cansado;
+4. **Anote sintomas relevantes**, como enjoo leve, dor de cabeça ou alteração de apetite, para comentar no retorno médico.
+
+## O que levar organizado para a próxima consulta
+
+Um aplicativo privado de rotina centraliza informações que costumam se perder no bloco de notas ou em conversas de celular. Ao chegar na consulta com o histórico de aplicações registradas, medidas, alimentação aproximada e notas de bem-estar, cada minuto com o médico ou nutricionista rende muito mais.
+
+## Limite de segurança e acompanhamento
+
+Nunca ajuste doses, intervalos ou recomendações por conta própria. Se surgirem efeitos intensos, dor abdominal persistente ou dificuldade para ingerir líquidos, busque orientação médica imediatamente.
+
+> **Aviso editorial:** este checklist aborda exclusivamente organização pessoal, hidratação cotidiana e registro de rotina. Siga sempre a prescrição do seu médico e as orientações oficiais do tratamento.`,
+  },
+  {
+    slug: 'fibras-e-intestino-rotina-pouco-apetite-canetas',
+    category: 'Emagrecimento',
+    title: 'Fibras e intestino na rotina com pouco apetite: guia prático',
+    seoDescription:
+      'Entenda como organizar fibras gradualmente e manter hidratação com comida brasileira simples nos dias de pouco apetite, sempre com apoio profissional.',
+    excerpt:
+      'Quando o volume de comida cai, a ingestão de fibras e água também costuma reduzir. Veja como reorganizar isso com calma e alimentos acessíveis.',
+    focusKeyword: 'fibras e intestino',
+    secondaryKeywords: ['pouco apetite', 'rotina com canetas', 'hidratação diária'],
+    ctaHref: '/',
+    ctaLabel: 'Organizar alimentação no MyFitPenPal',
+    coverAlt: 'Mamão papaia fatiado, tigela pequena com aveia em flocos, sementes de chia, vagem cozida e copo de água',
+    authorName: 'Equipe Editorial MyFitPenPal',
+    publishedOffsetMinutes: 3,
+    sources: [
+      {
+        label: 'Ministério da Saúde: Guia Alimentar para a População Brasileira',
+        url: 'https://www.gov.br/saude/pt-br/assuntos/saude-brasil/publicacoes-para-promocao-a-saude/guia_alimentar_populacao_brasileira_2ed.pdf',
+        checkedAt: '2026-12-27',
+      },
+      {
+        label: 'NEPA/UNICAMP: Tabela TACO 4ª edição',
+        url: 'https://nepa.unicamp.br/tabela-brasileira-de-composicao-de-alimentos-4a-edicao/',
+        checkedAt: '2026-12-27',
+      },
+      {
+        label: 'Mozaffarian et al. (2025): Nutritional priorities to support GLP-1 therapy',
+        url: 'https://pubmed.ncbi.nlm.nih.gov/40450457/',
+        checkedAt: '2026-12-27',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'Aumentar fibras de um dia para o outro resolve o intestino preso?',
+        answer:
+          'Aumento brusco de fibras, principalmente sem água suficiente, pode piorar gases e desconforto abdominal. A introdução gradual junto à hidratação costuma ser mais confortável.',
+      },
+      {
+        question: 'Quais frutas brasileiras ajudam na rotina de pouco apetite?',
+        answer:
+          'Mamão papaia, ameixa fresca, pera com casca bem lavada e laranja com bagaço são opções acessíveis que cabem em porções pequenas no café ou lanche.',
+      },
+      {
+        question: 'Quando devo buscar avaliação médica para constipação?',
+        answer:
+          'Se houver vários dias sem evacuar, dor abdominal intensa, distensão persistente ou necessidade de avaliar uso de medicamentos, consulte seu médico antes de se automedicar.',
+      },
+    ],
+    markdownBody: `## Por que o intestino costuma mudar quando você come menos
+
+Com apetite reduzido, é natural colocar menos frutas, verduras, feijão e cereais integrais no prato. Somado a uma rotina em que também se bebe menos água sem perceber, o ritmo intestinal pode ficar mais lento ao longo das semanas.
+
+Por isso, cuidar de **fibras e intestino** nessa fase não significa comer saladas gigantescas. Significa incluir pequenas fontes concentradas e macias dentro das refeições que já cabem no seu dia, sempre junto com água constante.
+
+## Fibras sem água podem atrapalhar mais do que ajudar
+
+Um erro muito comum é adicionar sementes ou suplementos de fibra de uma só vez mantendo a baixa ingestão de líquidos. Na prática, fibra e água trabalham em dupla:
+
+- **Aumento gradual:** comece acrescentando apenas uma pequena fonte por dia antes de evoluir;
+- **Goles distribuídos:** mantenha água fresca acessível durante toda a manhã e a tarde;
+- **Observação pessoal:** note no diário se determinado legume ou leguminosa causou estufamento para ajustar com seu nutricionista.
+
+## Fontes brasileiras práticas que cabem em porções pequenas
+
+| Alimento acessível | Forma simples de usar | Contexto ideal |
+| --- | --- | --- |
+| Mamão papaia maduro | Fatia pequena com colher de aveia | Café da manhã leve ou lanche |
+| Aveia em flocos | Misturada no iogurte ou panqueca | Fácil de dosar aos poucos |
+| Feijão carioca ou lentilha | Poucas colheres bem cozidas | Almoço com menor volume |
+| Abobrinha, cenoura e vagem | Cozidas no vapor até ficarem macias | Jantar confortável |
+
+## Movimento leve também faz parte do conjunto
+
+Além da alimentação e da água, pequenas caminhadas após as refeições ou a constância nos treinos semanais apoiam o funcionamento geral do corpo. Não é preciso transformar tudo em treino exaustivo: regularidade diária conta muito mais.
+
+## Quando conversar com o médico ou nutricionista
+
+Se a constipação persistir por vários dias, vier acompanhada de dor forte, náuseas intensas ou ausência de melhora com ajustes simples de comida e hidratação, procure orientação médica. Evite iniciar laxantes ou suplementos por conta própria sem avaliação individual.
+
+> **Aviso editorial:** material educativo para adultos. Não prescreve tratamentos, suplementos ou medicamentos e não substitui avaliação presencial de médico ou nutricionista.`,
+  },
 ];
 
 function estimateReadingTime(markdown: string): number {
@@ -465,6 +793,7 @@ async function main(): Promise<void> {
 
   let created = 0;
   let skipped = 0;
+  let updatedCovers = 0;
 
   try {
     for (const art of SEED_ARTICLES) {
@@ -475,6 +804,143 @@ async function main(): Promise<void> {
           [art.slug],
         );
         if (existsRes.rows[0]) {
+          const existingId = existsRes.rows[0].id;
+          const currentManRes = await client.query<{
+            id: string;
+            revision_id: string;
+            manifest_json: Record<string, unknown>;
+            published_at: Date;
+            content_sha256: string;
+          }>(
+            `SELECT id, revision_id, manifest_json, published_at, content_sha256
+               FROM published_manifests
+              WHERE article_id = $1 AND rolled_back_at IS NULL
+              ORDER BY published_at DESC
+              LIMIT 1`,
+            [existingId],
+          );
+          const curMan = currentManRes.rows[0];
+          const hasCoverSlug =
+            typeof curMan?.manifest_json?.coverMediaSlug === 'string' &&
+            String(curMan.manifest_json.coverMediaSlug).trim() !== '';
+
+          if (curMan && !hasCoverSlug) {
+            const oldRevRes = await client.query<{
+              id: string;
+              revision_number: number;
+              title: string;
+              seo_description: string;
+              excerpt: string;
+              markdown_body: string;
+              sources: unknown;
+              author_name: string;
+              reviewer_name: string | null;
+              ai_assisted: boolean;
+              cover_alt: string;
+              cover_rights: string;
+              focus_keyword: string | null;
+              secondary_keywords: unknown;
+              faq_items: unknown;
+              ad_policy: string;
+              reading_time_minutes: number;
+              checklist: unknown;
+              content_sha256: string;
+            }>(
+              `SELECT id, revision_number, title, seo_description, excerpt, markdown_body,
+                      sources, author_name, reviewer_name, ai_assisted, cover_alt, cover_rights,
+                      focus_keyword, secondary_keywords, faq_items, ad_policy, reading_time_minutes,
+                      checklist, content_sha256
+                 FROM editorial_revisions
+                WHERE id = $1
+                LIMIT 1`,
+              [curMan.revision_id],
+            );
+            const oldRev = oldRevRes.rows[0];
+            if (oldRev) {
+              const nextRevNum = oldRev.revision_number + 1;
+              const nowIso = new Date().toISOString();
+              await client.query(
+                `UPDATE editorial_revisions SET status = 'superseded' WHERE id = $1 AND status = 'approved'`,
+                [oldRev.id],
+              );
+              const newRevRes = await client.query<{ id: string }>(
+                `INSERT INTO editorial_revisions (
+                   article_id, revision_number, status, title, seo_description, excerpt, markdown_body,
+                   sources, author_name, reviewer_name, ai_assisted, cover_media_slug, cover_alt, cover_rights,
+                   focus_keyword, secondary_keywords, faq_items, ad_policy, reading_time_minutes,
+                   checklist, content_sha256, approved_by, approved_at, created_by
+                 ) VALUES (
+                   $1, $2, 'approved', $3, $4, $5, $6,
+                   $7::jsonb, $8, $9, $10, $11, $12, $13,
+                   $14, $15::jsonb, $16::jsonb, $17, $18,
+                   $19::jsonb, $20, 'seed:myfitpenpal-blog', $21::timestamptz, 'seed:myfitpenpal-blog'
+                 )
+                 RETURNING id`,
+                [
+                  existingId,
+                  nextRevNum,
+                  oldRev.title,
+                  oldRev.seo_description,
+                  oldRev.excerpt,
+                  oldRev.markdown_body,
+                  JSON.stringify(oldRev.sources),
+                  oldRev.author_name,
+                  oldRev.reviewer_name,
+                  oldRev.ai_assisted,
+                  art.slug,
+                  oldRev.cover_alt,
+                  oldRev.cover_rights,
+                  oldRev.focus_keyword,
+                  JSON.stringify(oldRev.secondary_keywords ?? []),
+                  JSON.stringify(oldRev.faq_items ?? []),
+                  oldRev.ad_policy,
+                  oldRev.reading_time_minutes,
+                  JSON.stringify(oldRev.checklist ?? {}),
+                  oldRev.content_sha256,
+                  nowIso,
+                ],
+              );
+              const newRevisionId = newRevRes.rows[0]?.id ?? '';
+              const nextManifestJson = {
+                ...curMan.manifest_json,
+                revisionId: newRevisionId,
+                revisionNumber: nextRevNum,
+                coverMediaSlug: art.slug,
+              };
+              await client.query(
+                `UPDATE published_manifests SET rolled_back_at = now() WHERE id = $1`,
+                [curMan.id],
+              );
+              await client.query(
+                `INSERT INTO published_manifests (
+                   product_id, article_id, revision_id, slug, content_sha256, manifest_json,
+                   verified_http_status, published_at
+                 ) VALUES ('myfitpenpal', $1, $2, $3, $4, $5::jsonb, 200, $6::timestamptz)`,
+                [
+                  existingId,
+                  newRevisionId,
+                  art.slug,
+                  curMan.content_sha256,
+                  JSON.stringify(nextManifestJson),
+                  curMan.published_at.toISOString(),
+                ],
+              );
+              await client.query(
+                `UPDATE editorial_articles
+                    SET current_revision_id = $2,
+                        published_revision_id = $2
+                  WHERE id = $1`,
+                [existingId, newRevisionId],
+              );
+              await client.query(
+                `INSERT INTO editorial_audit_logs (
+                   product_id, actor_type, actor_id, action, target_type, target_id, outcome, metadata
+                 ) VALUES ('myfitpenpal', 'system', 'seed:myfitpenpal-blog', 'seed_cover_backfill', 'article', $1, 'allowed', $2::jsonb)`,
+                [existingId, JSON.stringify({ slug: art.slug, revisionNumber: nextRevNum })],
+              );
+              updatedCovers += 1;
+            }
+          }
           await client.query('COMMIT');
           skipped += 1;
           continue;
@@ -482,7 +948,8 @@ async function main(): Promise<void> {
 
         const readingTime = estimateReadingTime(art.markdownBody);
         const sha = await computeSha256(`${art.title}\n${art.seoDescription}\n${art.markdownBody}`);
-        const nowIso = new Date().toISOString();
+        const offsetMs = (art.publishedOffsetMinutes ?? 0) * 60_000;
+        const nowIso = new Date(Date.now() - offsetMs).toISOString();
 
         const artRes = await client.query<{ id: string }>(
           `INSERT INTO editorial_articles (
@@ -501,7 +968,7 @@ async function main(): Promise<void> {
              checklist, content_sha256, approved_by, approved_at, created_by
            ) VALUES (
              $1, 1, 'approved', $2, $3, $4, $5,
-             $6::jsonb, $7, 'Curadoria Editorial Satortenet', true, NULL, $8,
+             $6::jsonb, $7, 'Curadoria Editorial Satortenet', true, $16, $8,
              'Fotografia editorial própria do MyFitPenPal.',
              $9, $10::jsonb, $11::jsonb, 'adsense_standard', $12,
              $13::jsonb, $14, 'seed:myfitpenpal-blog', $15::timestamptz, 'seed:myfitpenpal-blog'
@@ -529,6 +996,7 @@ async function main(): Promise<void> {
             }),
             sha,
             nowIso,
+            art.slug,
           ],
         );
         const revisionId = revRes.rows[0]?.id ?? '';
@@ -550,7 +1018,7 @@ async function main(): Promise<void> {
           authorName: art.authorName,
           reviewerName: 'Curadoria Editorial Satortenet',
           aiAssisted: true,
-          coverMediaSlug: null,
+          coverMediaSlug: art.slug,
           coverAlt: art.coverAlt,
           coverRights: 'Fotografia editorial própria do MyFitPenPal.',
           focusKeyword: art.focusKeyword,
@@ -594,7 +1062,7 @@ async function main(): Promise<void> {
       }
     }
 
-    console.log(`SEED_MYFITPENPAL_BLOG_OK env=${envName} created=${created} skipped=${skipped}`);
+    console.log(`SEED_MYFITPENPAL_BLOG_OK env=${envName} created=${created} skipped=${skipped} updatedCovers=${updatedCovers}`);
   } finally {
     await client.end();
   }
