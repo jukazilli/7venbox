@@ -44,7 +44,7 @@ const PRODUCTS: readonly DigitalProductSeed[] = [
       'Guia digital em PDF (13 páginas A4) com 10 opções frias, líquidas, salgadas e doces leves para dias de pouco apetite e cálculo TACO/TBCA.',
     r2Key: 'myfitpenpal/pdfs/myfitpenpal-10-lanches-shakes-doces-leves-rotina-canetas.pdf',
     priceCents: 1490,
-    status: 'draft',
+    status: 'published',
   },
 ];
 
