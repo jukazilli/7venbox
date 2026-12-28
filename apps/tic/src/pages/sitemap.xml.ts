@@ -3,19 +3,19 @@ import { ARTICLES, SITE_URL } from '../content/articles.ts';
 
 export const GET: APIRoute = () => {
   const staticPages = [
-    { path: '/', lastmod: '2026-12-24' },
-    { path: '/calculadora-de-horas', lastmod: '2026-12-24' },
-    { path: '/contador-de-dias', lastmod: '2026-12-24' },
-    { path: '/planejador-de-prazos', lastmod: '2026-12-24' },
-    { path: '/calculadora-de-capacidade', lastmod: '2026-12-24' },
-    { path: '/planejador-de-escalas', lastmod: '2026-12-24' },
-    { path: '/blog', lastmod: '2026-12-24' },
-    { path: '/privacidade', lastmod: '2026-12-25' },
-    { path: '/termos', lastmod: '2026-12-25' },
+    { path: '/', lastmod: '2026-12-28' },
+    { path: '/calculadora-de-horas/', lastmod: '2026-12-28' },
+    { path: '/contador-de-dias/', lastmod: '2026-12-28' },
+    { path: '/planejador-de-prazos/', lastmod: '2026-12-28' },
+    { path: '/calculadora-de-capacidade/', lastmod: '2026-12-28' },
+    { path: '/planejador-de-escalas/', lastmod: '2026-12-28' },
+    { path: '/blog/', lastmod: '2026-12-28' },
+    { path: '/privacidade/', lastmod: '2026-12-28' },
+    { path: '/termos/', lastmod: '2026-12-28' },
   ];
 
   const articlePages = ARTICLES.map((article) => ({
-    path: `/blog/${article.slug}`,
+    path: `/blog/${article.slug}/`,
     lastmod: article.updatedAtIso,
   }));
 

@@ -4,7 +4,7 @@ import react from '@astrojs/react';
 export default defineConfig({
   site: 'https://tic.satortenet.com',
   output: 'static',
-  trailingSlash: 'never',
+  trailingSlash: 'always',
   integrations: [react()],
   build: {
     format: 'directory',
