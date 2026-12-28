@@ -48,6 +48,29 @@ const OAUTH_HTML_SECURITY_HEADERS: Readonly<Record<string, string>> = {
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'",
 };
 
+export function buildOAuthConsentHeaders(redirectUri: string): Readonly<Record<string, string>> {
+  const formActionSources = new Set<string>([
+    "'self'",
+    'https://chatgpt.com',
+    'https://chat.openai.com',
+    'https://*.openai.com',
+    'https://claude.ai',
+    'https://*.claude.ai',
+  ]);
+  try {
+    const origin = new URL(redirectUri).origin;
+    if (origin && origin !== 'null') {
+      formActionSources.add(origin);
+    }
+  } catch {
+    // Fallback to static allowlist if redirectUri cannot be parsed
+  }
+  return {
+    ...OAUTH_HTML_SECURITY_HEADERS,
+    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; form-action ${Array.from(formActionSources).join(' ')}; frame-ancestors 'none'; base-uri 'self'`,
+  };
+}
+
 const OAUTH_JSON_HEADERS: Readonly<Record<string, string>> = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -528,7 +551,7 @@ export async function handleOAuthAuthorizeGet(
   return new Response(html, {
     status: 200,
     headers: {
-      ...OAUTH_HTML_SECURITY_HEADERS,
+      ...buildOAuthConsentHeaders(redirectUri),
       'Set-Cookie': buildHostOnlySessionCookie(csrfToken, 600, OAUTH_CSRF_COOKIE_NAME),
     },
   });
@@ -681,7 +704,7 @@ export async function handleOAuthAuthorizePost(
     return new Response(html, {
       status: authResult.status === 'missing_selection' ? 400 : 401,
       headers: {
-        ...OAUTH_HTML_SECURITY_HEADERS,
+        ...buildOAuthConsentHeaders(redirectUri),
         'Set-Cookie': buildHostOnlySessionCookie(newCsrf, 600, OAUTH_CSRF_COOKIE_NAME),
       },
     });

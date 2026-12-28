@@ -4,6 +4,7 @@ import { hashPassword } from '@7venbox/auth-core';
 import {
   OAUTH_CSRF_COOKIE_NAME,
   buildAuthorizationServerMetadata,
+  buildOAuthConsentHeaders,
   buildProtectedResourceMetadata,
   handleOAuthAuthorizePost,
   isAllowedOAuthRedirectUri,
@@ -143,5 +144,21 @@ describe('mcp-editorial OAuth 2.1 helpers', () => {
     const badResp = await handleOAuthAuthorizePost(makeRequest('WrongPass!123'), mockClient);
     expect(badResp.status).toBe(401);
     expect(await badResp.text()).toContain('Credenciais inválidas');
+  });
+
+  it('allows OAuth 302 redirect origins in CSP form-action without wildcard', () => {
+    const chatgptHeaders = buildOAuthConsentHeaders(
+      'https://chatgpt.com/connector_platform_oauth_redirect',
+    );
+    const csp = chatgptHeaders['Content-Security-Policy'] ?? '';
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("form-action 'self'");
+    expect(csp).toContain('https://chatgpt.com');
+    expect(csp).toContain('https://*.openai.com');
+    expect(csp).not.toContain('form-action *');
+
+    const localHeaders = buildOAuthConsentHeaders('http://127.0.0.1:6274/callback');
+    expect(localHeaders['Content-Security-Policy']).toContain('http://127.0.0.1:6274');
   });
 });
