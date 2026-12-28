@@ -2,7 +2,7 @@
 
 - **Versão:** `1.0` (2026-12-26)
 - **Referência:** [ADR-005](../adr/ADR-005-account-manager-otp-ecosystem-and-kiwify-entitlements.md)
-- **Aplica-se a:** `MyFitPenPal` (`myfitpenpal.satortenet.com`) e futuros aplicativos independentes (`Festi`, `Linka`, `RecipMe`, `ComChef`).
+- **Aplica-se a:** `MyFitPenPal` (`myfitpenpal.satortenet.com`), `Likify` (`likify.satortenet.com` — sucessor oficial do legado oculto `linka`) e futuros aplicativos independentes (`Festi`, `RecipMe`, `ComChef`).
 
 ---
 
@@ -42,7 +42,7 @@
 
 ## 4. Fronteira de monetização (Google AdSense) e privacidade
 
-- **Permitido Google AdSense:** ferramentas públicas gratuitas e artigos editoriais (`tic.satortenet.com`, futuros `recipme`, `festi`, `linka` e blogs).
+- **Permitido Google AdSense:** ferramentas públicas gratuitas e artigos editoriais (`tic.satortenet.com`, `likify.satortenet.com` quando autorizado em produção, futuros `recipme`, `festi` e blogs). Nota: `linka` é legado descontinuado mantido apenas nas constraints SQL históricas (`001`–`017`).
 - **Proibido Google AdSense:**
   - Aplicativos pagos ou com dados sensíveis de saúde/LGPD Art. 11 (ex.: `myfitpenpal.satortenet.com`).
   - Links privados compartilhados (ex.: `/r/<token>` no Tic).

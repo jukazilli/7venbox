@@ -610,17 +610,39 @@ describe('Central PRODUCT_REGISTRY propagation', () => {
     expect(EDITORIAL_PRODUCT_IDS).toContain('festi');
     expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('festi');
     expect(PANEL_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('festi');
+
+    const likify = getProductById('likify');
+    expect(likify).toBeDefined();
+    expect(likify?.status).toBe('coming_soon');
+    expect(likify?.defaultUrl).toBe('https://likify.satortenet.com');
+    expect(likify?.showInHub).toBe(false);
+    expect(likify?.showInAccount).toBe(false);
+    expect(likify?.showInPanel).toBe(true);
+    expect(EDITORIAL_PRODUCT_IDS).toContain('likify');
+    expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).not.toContain('likify');
+    expect(PANEL_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('likify');
+
+    const linkaLegacy = getProductById('linka');
+    expect(linkaLegacy).toBeDefined();
+    expect(linkaLegacy?.showInHub).toBe(false);
+    expect(linkaLegacy?.showInAccount).toBe(false);
+    expect(linkaLegacy?.showInPanel).toBe(false);
+    expect(linkaLegacy?.supportsMcp).toBe(false);
+    expect(EDITORIAL_PRODUCT_IDS).not.toContain('linka');
   });
 
-  it('keeps latest product constraint migration (015) synced with PRODUCT_REGISTRY products', () => {
+  it('keeps latest product constraint migration (017) synced with PRODUCT_REGISTRY products', () => {
     const migPath = path.resolve(
       import.meta.dirname,
-      '../../../db/migrations/015_add_rekfy_product.sql',
+      '../../../db/migrations/017_add_likify_product.sql',
     );
     const sql = fs.readFileSync(migPath, 'utf8');
     for (const id of EDITORIAL_PRODUCT_IDS) {
       expect(sql).toContain(`''${id}''`);
     }
+    expect(sql).toContain("''likify''");
+    expect(sql).toContain("''linka''");
+    expect(sql).toContain('sso_authorization_codes');
     expect(sql).toContain('editorial_articles');
     expect(sql).toContain('media_assets');
     expect(sql).toContain('editorial_audit_logs');

@@ -195,7 +195,8 @@ export const BLOG_EDITORIAL_PROFILES: Readonly<Record<EditorialProductId, BlogEd
     articleUrlPattern: 'https://festi.satortenet.com/blog/{slug}',
     trailingSlash: false,
     blogLive: false,
-    subjectSummary: 'Blog ainda não publicado em produção. Aguarde ativação oficial do produto Festi.',
+    subjectSummary:
+      'Blog ainda não publicado em produção. Aguarde ativação oficial do produto Festi.',
     targetAudience: 'Organizadores de eventos e celebrações (em preparação).',
     allowedCategories: ['Planejamento', 'Orçamento', 'Listas', 'Convidados'],
     defaultCategory: 'Planejamento',
@@ -209,15 +210,16 @@ export const BLOG_EDITORIAL_PROFILES: Readonly<Record<EditorialProductId, BlogEd
     forbiddenTopics: ['Assuntos exclusivos de tic, myfitpenpal ou rekfy.'],
     exampleTopics: [],
   },
+  // LEGACY ONLY — superseded by 'likify'; kept solely for historical editorial record typing
   linka: {
     productId: 'linka',
-    blogName: 'Blog Linka',
+    blogName: 'Blog Linka (legado)',
     blogUrl: 'https://linka.satortenet.com/blog',
     articleUrlPattern: 'https://linka.satortenet.com/blog/{slug}',
     trailingSlash: false,
     blogLive: false,
-    subjectSummary: 'Blog ainda não publicado em produção. Aguarde ativação oficial do produto Linka.',
-    targetAudience: 'Criadores e pequenos negócios (em preparação).',
+    subjectSummary: 'LEGADO OCULTO substituído por likify. Não criar novos conteúdos em linka.',
+    targetAudience: 'Criadores e pequenos negócios (legado substituído por Likify).',
     allowedCategories: ['Links', 'Conversão', 'Analytics'],
     defaultCategory: 'Links',
     allowedCtas: [{ href: '/', label: 'Conhecer o Linka' }],
@@ -226,8 +228,35 @@ export const BLOG_EDITORIAL_PROFILES: Readonly<Record<EditorialProductId, BlogEd
     minWords: 700,
     isYmyl: false,
     defaultAdPolicy: 'no_ads',
-    editorialRules: ['Produto ainda não publicado em produção; rascunhos permanecem internos.'],
-    forbiddenTopics: ['Assuntos exclusivos de tic, myfitpenpal ou rekfy.'],
+    editorialRules: [
+      'LEGADO OCULTO substituído por likify. Não criar novos rascunhos para linka; usar likify.',
+    ],
+    forbiddenTopics: ['Assuntos exclusivos de tic, myfitpenpal, festi, rekfy ou likify.'],
+    exampleTopics: [],
+  },
+  likify: {
+    productId: 'likify',
+    blogName: 'Blog Likify',
+    blogUrl: 'https://likify.satortenet.com/blog',
+    articleUrlPattern: 'https://likify.satortenet.com/blog/{slug}',
+    trailingSlash: false,
+    blogLive: false,
+    subjectSummary:
+      'Guias sobre QR Codes estáticos e dinâmicos, cartões de visita digitais, links para WhatsApp e presença digital para pequenos negócios.',
+    targetAudience:
+      'Profissionais autônomos, empreendedores e pequenos negócios no Brasil (em homologação).',
+    allowedCategories: ['QR Code', 'Presença Digital', 'Marketing Local', 'WhatsApp', 'Links'],
+    defaultCategory: 'QR Code',
+    allowedCtas: [{ href: '/gerador-de-qr-code', label: 'Gerar QR Code grátis' }],
+    defaultCtaHref: '/gerador-de-qr-code',
+    defaultCtaLabel: 'Gerar QR Code grátis',
+    minWords: 700,
+    isYmyl: false,
+    defaultAdPolicy: 'no_ads',
+    editorialRules: [
+      'Produto em homologação; rascunhos permanecem internos até autorização de produção.',
+    ],
+    forbiddenTopics: ['Assuntos exclusivos de tic, myfitpenpal, festi ou rekfy.'],
     exampleTopics: [],
   },
   recipme: {
@@ -237,7 +266,8 @@ export const BLOG_EDITORIAL_PROFILES: Readonly<Record<EditorialProductId, BlogEd
     articleUrlPattern: 'https://recipme.satortenet.com/blog/{slug}',
     trailingSlash: false,
     blogLive: false,
-    subjectSummary: 'Blog ainda não publicado em produção. Aguarde ativação oficial do produto Recipme.',
+    subjectSummary:
+      'Blog ainda não publicado em produção. Aguarde ativação oficial do produto Recipme.',
     targetAudience: 'Pessoas que organizam receitas e planejamento de cozinha (em preparação).',
     allowedCategories: ['Receitas', 'Planejamento', 'Despensa'],
     defaultCategory: 'Receitas',
@@ -258,7 +288,8 @@ export const BLOG_EDITORIAL_PROFILES: Readonly<Record<EditorialProductId, BlogEd
     articleUrlPattern: 'https://comchef.satortenet.com/blog/{slug}',
     trailingSlash: false,
     blogLive: false,
-    subjectSummary: 'Blog ainda não publicado em produção. Aguarde ativação oficial do produto ComChef.',
+    subjectSummary:
+      'Blog ainda não publicado em produção. Aguarde ativação oficial do produto ComChef.',
     targetAudience: 'Chefs pessoais e clientes de serviços gastronômicos (em preparação).',
     allowedCategories: ['Personal Chef', 'Serviços', 'Eventos'],
     defaultCategory: 'Personal Chef',
@@ -302,37 +333,36 @@ export function resolveCanonicalCategory(
   return null;
 }
 
-const DOMAIN_SIGNAL_PATTERNS: Readonly<
-  Record<'tic' | 'myfitpenpal' | 'rekfy', readonly RegExp[]>
-> = {
-  myfitpenpal: [
-    /\bcanetas?\s+emagrecedoras?\b/i,
-    /\bglp-?1\b/i,
-    /\bsemaglutida\b/i,
-    /\btirzepatida\b/i,
-    /\bliraglutida\b/i,
-    /\bozempic\b/i,
-    /\bmounjaro\b/i,
-    /\bwegovy\b/i,
-    /\bsaxenda\b/i,
-    /\bemagrecimento\s+com\s+caneta\b/i,
-  ],
-  tic: [
-    /\bescala\s+12x36\b/i,
-    /\bescala\s+6x1\b/i,
-    /\bbanco\s+de\s+horas\b/i,
-    /\bhoras?\s+extras?\s+clt\b/i,
-    /\bfolha\s+de\s+ponto\b/i,
-    /\bdias\s+uteis\s+e\s+feriados\b/i,
-  ],
-  rekfy: [
-    /\bgravador\s+de\s+tela\b/i,
-    /\bgravar\s+tela\s+online\b/i,
-    /\bescopo\s+drive\.file\b/i,
-    /\bimplantacao\s+de\s+erp\b/i,
-    /\bwebm\s+no\s+google\s+drive\b/i,
-  ],
-};
+const DOMAIN_SIGNAL_PATTERNS: Readonly<Record<'tic' | 'myfitpenpal' | 'rekfy', readonly RegExp[]>> =
+  {
+    myfitpenpal: [
+      /\bcanetas?\s+emagrecedoras?\b/i,
+      /\bglp-?1\b/i,
+      /\bsemaglutida\b/i,
+      /\btirzepatida\b/i,
+      /\bliraglutida\b/i,
+      /\bozempic\b/i,
+      /\bmounjaro\b/i,
+      /\bwegovy\b/i,
+      /\bsaxenda\b/i,
+      /\bemagrecimento\s+com\s+caneta\b/i,
+    ],
+    tic: [
+      /\bescala\s+12x36\b/i,
+      /\bescala\s+6x1\b/i,
+      /\bbanco\s+de\s+horas\b/i,
+      /\bhoras?\s+extras?\s+clt\b/i,
+      /\bfolha\s+de\s+ponto\b/i,
+      /\bdias\s+uteis\s+e\s+feriados\b/i,
+    ],
+    rekfy: [
+      /\bgravador\s+de\s+tela\b/i,
+      /\bgravar\s+tela\s+online\b/i,
+      /\bescopo\s+drive\.file\b/i,
+      /\bimplantacao\s+de\s+erp\b/i,
+      /\bwebm\s+no\s+google\s+drive\b/i,
+    ],
+  };
 
 function countMatches(text: string, patterns: readonly RegExp[]): number {
   let count = 0;
@@ -344,8 +374,16 @@ function countMatches(text: string, patterns: readonly RegExp[]): number {
   return count;
 }
 
-const OTHER_BLOG_EXCLUSIVE_CTA_PREFIXES: Readonly<Record<'tic' | 'myfitpenpal' | 'rekfy', readonly string[]>> = {
-  tic: ['/calculadora-de-horas', '/contador-de-dias', '/planejador-de-prazos', '/calculadora-de-capacidade', '/planejador-de-escalas'],
+const OTHER_BLOG_EXCLUSIVE_CTA_PREFIXES: Readonly<
+  Record<'tic' | 'myfitpenpal' | 'rekfy', readonly string[]>
+> = {
+  tic: [
+    '/calculadora-de-horas',
+    '/contador-de-dias',
+    '/planejador-de-prazos',
+    '/calculadora-de-capacidade',
+    '/planejador-de-escalas',
+  ],
   myfitpenpal: ['/#demo-interativa', '/#no-pacote', '/#preco'],
   rekfy: ['/gravar', '/#simulador', '/#comparativo'],
 };
@@ -355,7 +393,13 @@ function isSafeRelativeCta(href: string): boolean {
 }
 
 function normalizeTicCtaHref(href: string): string {
-  if (href === '/' || href.startsWith('/#') || href.endsWith('/') || href.includes('#') || href.includes('?')) {
+  if (
+    href === '/' ||
+    href.startsWith('/#') ||
+    href.endsWith('/') ||
+    href.includes('#') ||
+    href.includes('?')
+  ) {
     return href;
   }
   return `${href}/`;

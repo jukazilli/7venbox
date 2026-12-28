@@ -1,11 +1,19 @@
 export type EditorialProductId =
-  'tic' | 'myfitpenpal' | 'festi' | 'linka' | 'recipme' | 'comchef' | 'rekfy';
+  | 'tic'
+  | 'myfitpenpal'
+  | 'festi'
+  | 'linka' // LEGACY ONLY — superseded by 'likify'; never use in new code
+  | 'likify'
+  | 'recipme'
+  | 'comchef'
+  | 'rekfy';
 
 export const EDITORIAL_PRODUCTS: readonly EditorialProductId[] = [
   'tic',
   'myfitpenpal',
   'festi',
-  'linka',
+  'linka', // LEGACY ONLY — superseded by 'likify'; never use in new code
+  'likify',
   'recipme',
   'comchef',
   'rekfy',

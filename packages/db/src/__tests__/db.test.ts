@@ -52,6 +52,7 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
       '014',
       '015',
       '016',
+      '017',
     ]);
 
     for (const migration of migrations) {
@@ -90,6 +91,8 @@ describe('@7venbox/db utilities and migration files (offline)', () => {
     expect(migrations[10]?.sql).toContain('FORCE ROW LEVEL SECURITY');
     expect(migrations[15]?.sql).toContain('editorial_oauth_codes');
     expect(migrations[15]?.sql).toContain('oauth_client_id');
+    expect(migrations[16]?.sql).toContain('likify');
+    expect(migrations[16]?.sql).toContain('sso_authorization_codes');
   });
 
   it('resolves staging, test and production env files from CLI flags', () => {

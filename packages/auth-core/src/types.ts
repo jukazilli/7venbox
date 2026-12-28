@@ -3,7 +3,8 @@ export type ProductId =
   | 'account'
   | 'tic'
   | 'festi'
-  | 'linka'
+  | 'linka' // LEGACY ONLY — superseded by 'likify'; never use in new code
+  | 'likify'
   | 'myfitpenpal'
   | 'recipme'
   | 'comchef'

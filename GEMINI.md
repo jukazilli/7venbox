@@ -1,5 +1,10 @@
 # 7VENBOX / satortenet: instruções do Gemini
 
+## Fronteira de Produtos e Regra Anti-Mistura (`likify` vs `linka`)
+- **`likify` (`https://likify.satortenet.com`, repositório independente `jukazilli/likify`)** é o produto OFICIAL de QR Codes estáticos/dinâmicos, cartões digitais e páginas de links.
+- **`linka`** é estritamente um identificador **legado oculto** mantido apenas em constraints SQL históricas (`001`–`017`). **NUNCA** use `linka` em novas features, rotas, textos, cookies, UI ou conteúdos.
+- **NUNCA** misture código, sessões, banco de dados ou regras de negócio entre `Likify`, `Festi`, `Tic`, `Rekfy`, `MyFitPenPal`, `RecipMe`, `ComChef` ou `Ingify`.
+
 ## R47 — início obrigatório da continuidade
 **R47 (handoff atual, 24/12/2026):** proprietário aprovou a direção multistep do Tic V13 como padrão reutilizável e solicitou que Gemini assuma a continuidade. Ponto de entrada obrigatório: [Handoff R47](docs/engineering/GEMINI_HANDOFF_R47.md), [prompt](docs/engineering/GEMINI_PROMPT_R47.md), [Wizard/UX30–34](docs/design/WIZARD_STANDARD.md) e [registro](docs/research/rodada-47/README.md). G3 parcial, direção UX Wizard aprovada, não aprovação integral de todas as telas/release. Gemini assume preflight, testes, inventário e fechamento de ADR/escopo; implementação local somente da fatia autorizada após G4. Não iniciar projeto do zero/repetir discovery genérico, nem inventar regras. HTML V13 / Portal V12 são referências congeladas (R46), não código de produção. N=0, QA mobile/a11y e gates de MVP/produção/infra/custos pendentes. Sem provisionar, publicar ou gastar. A R47 prevalece sobre avisos históricos de não iniciar Gemini, estritamente para preparação/continuidade e implementação local autorizada. Leia arquivos atuais no Git e preserve histórico.
 

@@ -1,5 +1,5 @@
 export type RegisteredProductId =
-  'tic' | 'myfitpenpal' | 'festi' | 'linka' | 'recipme' | 'comchef' | 'rekfy';
+  'tic' | 'myfitpenpal' | 'festi' | 'linka' | 'likify' | 'recipme' | 'comchef' | 'rekfy';
 
 export type ProductAccessModel = 'free' | 'paid_license';
 
@@ -72,6 +72,7 @@ export const PRODUCT_REGISTRY: readonly ProductDefinition[] = [
       'saude rotina dieta alimentacao treino receitas caneta peso medidas myfitpenpal',
     defaultLicenseDays: 365,
   },
+  // LEGACY ONLY — superseded by 'likify'; kept hidden for historical SQL compatibility
   {
     id: 'linka',
     name: 'Linka',
@@ -84,11 +85,31 @@ export const PRODUCT_REGISTRY: readonly ProductDefinition[] = [
     defaultUrl: null,
     showInHub: false,
     showInAccount: false,
+    showInPanel: false,
+    supportsEditorial: false,
+    supportsMcp: false,
+    supportsEntitlement: false,
+    searchKeywords: 'link qr code compartilhar linka',
+    defaultLicenseDays: null,
+  },
+  {
+    id: 'likify',
+    name: 'Likify',
+    tagline: 'QR Codes, cartões digitais e links',
+    description:
+      'Gere QR Codes estáticos e dinâmicos, cartões de visita digitais e páginas de links em um só lugar.',
+    accentColor: '#4F46E5',
+    icon: 'link',
+    status: 'coming_soon',
+    accessModel: 'free',
+    defaultUrl: 'https://likify.satortenet.com',
+    showInHub: false,
+    showInAccount: false,
     showInPanel: true,
     supportsEditorial: true,
     supportsMcp: true,
     supportsEntitlement: false,
-    searchKeywords: 'link qr code compartilhar linka',
+    searchKeywords: 'qr code dinamico estatico cartao visita digital link bio whatsapp likify',
     defaultLicenseDays: null,
   },
   {
@@ -107,8 +128,7 @@ export const PRODUCT_REGISTRY: readonly ProductDefinition[] = [
     supportsEditorial: true,
     supportsMcp: true,
     supportsEntitlement: false,
-    searchKeywords:
-      'evento festa convite convidados calculadora lista compras orcamento festi',
+    searchKeywords: 'evento festa convite convidados calculadora lista compras orcamento festi',
     defaultLicenseDays: null,
   },
   {

@@ -26,7 +26,8 @@ const VALID_PRODUCTS = new Set<MediaProductId>([
   'tic',
   'myfitpenpal',
   'festi',
-  'linka',
+  'linka', // LEGACY ONLY — superseded by 'likify'
+  'likify',
   'recipme',
   'comchef',
   'rekfy',

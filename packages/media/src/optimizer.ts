@@ -2,7 +2,15 @@ import crypto from 'node:crypto';
 import sharp from 'sharp';
 
 export type MediaProductId =
-  'hub' | 'tic' | 'myfitpenpal' | 'festi' | 'linka' | 'recipme' | 'comchef' | 'rekfy';
+  | 'hub'
+  | 'tic'
+  | 'myfitpenpal'
+  | 'festi'
+  | 'linka' // LEGACY ONLY — superseded by 'likify'
+  | 'likify'
+  | 'recipme'
+  | 'comchef'
+  | 'rekfy';
 
 export type MediaVariantName = 'cover-1600' | 'card-800';
 export type MediaFormatName = 'avif' | 'webp';

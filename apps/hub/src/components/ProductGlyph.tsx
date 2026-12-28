@@ -20,7 +20,7 @@ export function ProductGlyph({ id }: { readonly id: string | ProductIconKey }) {
       </svg>
     );
   }
-  if (id === 'linka' || id === 'link') {
+  if (id === 'likify' || id === 'linka' || id === 'link') {
     return (
       <svg className="hub-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />

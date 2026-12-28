@@ -87,7 +87,14 @@ const SSO_ALLOWED_CLIENTS: Readonly<Record<string, readonly string[]>> = {
     'http://127.0.0.1:4328',
     'http://localhost:4328',
   ],
+  // LEGACY ONLY — superseded by 'likify'; never use in new code
   linka: ['https://linka.satortenet.com'],
+  likify: [
+    'https://likify.satortenet.com',
+    'https://likify-staging.smkahrun01.workers.dev',
+    'http://127.0.0.1:4329',
+    'http://localhost:4329',
+  ],
   recipme: ['https://recipme.satortenet.com'],
   comchef: ['https://comchef.satortenet.com'],
   rekfy: [
@@ -2152,6 +2159,7 @@ const CONTACT_ALLOWED_TOPICS = new Set([
   'Dúvida geral',
   'Suporte Tic',
   'Suporte Rekfy',
+  'Suporte Likify',
   'Suporte MyFitPenPal',
   'Privacidade / LGPD',
   'Parcerias',
