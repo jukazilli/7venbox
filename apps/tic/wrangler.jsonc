@@ -20,6 +20,9 @@
       "/api/*",
       "/media/*",
       "/r/*",
+      "/blog",
+      "/blog/*",
+      "/sitemap.xml",
       "/entrar",
       "/entrar/",
       "/criar-conta",
@@ -30,6 +33,10 @@
     {
       "binding": "ACCOUNT_SERVICE",
       "service": "satortenet-account-test"
+    },
+    {
+      "binding": "PAINEL_SERVICE",
+      "service": "satortenet-painel-test"
     }
   ],
   "r2_buckets": [
@@ -70,10 +77,16 @@
         {
           "binding": "ACCOUNT_SERVICE",
           "service": "satortenet-account"
+        },
+        {
+          "binding": "PAINEL_SERVICE",
+          "service": "satortenet-painel"
         }
       ],
       "vars": {
         "PRODUCT_ID": "tic",
+        "ENV_NAME": "production",
+        "ADSENSE_CLIENT_ID": "ca-pub-9055537618348419",
         "ACCOUNT_URL": "https://account.satortenet.com",
         "ALLOWED_ORIGINS": "https://tic.satortenet.com",
         "TURNSTILE_HOSTNAMES": "tic.satortenet.com"

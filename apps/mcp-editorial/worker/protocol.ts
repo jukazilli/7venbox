@@ -46,6 +46,23 @@ export type McpToolExecutor = (
 
 export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
+    name: 'consultar_diretrizes_blog',
+    description:
+      'OBRIGATÓRIO ANTES DE CRIAR RASCUNHOS: retorna os blogs autorizados, assunto exclusivo de cada blog, categorias permitidas, CTAs válidos, mínimos de palavras e regras SEO/YMYL/AdSense para evitar publicação no blog errado.',
+    requiredScope: 'editorial:read',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        productId: {
+          type: 'string',
+          enum: [...EDITORIAL_PRODUCT_IDS],
+          description:
+            'Opcional. Se omitido, retorna as diretrizes de todos os blogs autorizados para o seu token.',
+        },
+      },
+    },
+  },
+  {
     name: 'listar_pautas',
     description: 'Lista artigos e pautas editoriais por produto e status (somente leitura).',
     requiredScope: 'editorial:read',
@@ -98,7 +115,8 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   },
   {
     name: 'criar_rascunho',
-    description: 'Cria um novo rascunho editorial (nunca aprova nem publica diretamente).',
+    description:
+      'Cria um novo rascunho editorial no blog indicado (nunca aprova nem publica diretamente). Chame consultar_diretrizes_blog antes e informe productId e category compatíveis com o assunto do artigo.',
     requiredScope: 'draft:write',
     inputSchema: {
       type: 'object',
@@ -139,7 +157,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'atualizar_rascunho',
     description:
-      'Atualiza rascunho existente ou cria nova revisão draft se a atual já estiver em revisão ou aprovada.',
+      'Atualiza rascunho existente ou cria nova revisão draft se a atual já estiver em revisão ou aprovada. Chame consultar_diretrizes_blog antes e mantenha category e assunto alinhados ao blog.',
     requiredScope: 'draft:write',
     inputSchema: {
       type: 'object',
@@ -148,6 +166,9 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
         articleId: { type: 'string' },
         expectedRevisionNumber: { type: 'integer' },
         title: { type: 'string' },
+        category: { type: 'string' },
+        ctaHref: { type: 'string' },
+        ctaLabel: { type: 'string' },
         seoDescription: { type: 'string' },
         markdownBody: { type: 'string' },
         excerpt: { type: 'string' },
@@ -412,7 +433,41 @@ export async function dispatchMcpJsonRpc(
       };
     }
 
-    const rawProduct = typeof args.productId === 'string' ? args.productId.trim() : 'tic';
+    const rawProductArg = typeof args.productId === 'string' ? args.productId.trim() : '';
+    const isGuidelinesWithoutProduct =
+      toolName === 'consultar_diretrizes_blog' && rawProductArg === '';
+
+    if (isGuidelinesWithoutProduct) {
+      try {
+        if (!token.scopes.includes(toolDef.requiredScope)) {
+          throw new EditorialError(
+            'MCP_SCOPE_DENIED',
+            `Token sem escopo necessário: ${toolDef.requiredScope}.`,
+          );
+        }
+        const output = await executor(args, token);
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            content: [{ type: 'text', text: JSON.stringify(output) }],
+          },
+        };
+      } catch (err) {
+        const code = err instanceof EditorialError ? err.code : 'MCP_TOOL_ERROR';
+        const message = err instanceof Error ? err.message : 'Erro ao executar ferramenta MCP.';
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            isError: true,
+            content: [{ type: 'text', text: JSON.stringify({ error: code, message }) }],
+          },
+        };
+      }
+    }
+
+    const rawProduct = rawProductArg || 'tic';
     if (!VALID_PRODUCTS.has(rawProduct)) {
       return {
         jsonrpc: '2.0',

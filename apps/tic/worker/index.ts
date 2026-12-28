@@ -28,6 +28,7 @@ import {
   validateSharePayload,
   type ShareSnapshotPayload,
 } from './shares.ts';
+import { handleTicBlogRequest } from './blog-ssr.ts';
 
 export interface Env {
   readonly ASSETS: Fetcher;
@@ -37,6 +38,9 @@ export interface Env {
   readonly ALLOWED_ORIGINS: string;
   readonly ACCOUNT_URL?: string;
   readonly ACCOUNT_SERVICE?: Fetcher;
+  readonly PAINEL_SERVICE?: Fetcher;
+  readonly ENV_NAME?: string;
+  readonly ADSENSE_CLIENT_ID?: string;
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly TURNSTILE_HOSTNAMES?: string;
 }
@@ -973,8 +977,11 @@ export default {
       return handleRenderSharePage(env, url, rest);
     }
 
-    if (url.pathname === '/api/v1/health' && request.method === 'GET') {
-      return handleHealth(env);
+    if (url.pathname === '/api/v1/health' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const resp = await handleHealth(env);
+      return request.method === 'HEAD'
+        ? new Response(null, { status: resp.status, headers: resp.headers })
+        : resp;
     }
     if (url.pathname === '/api/v1/shares' && request.method === 'POST') {
       return handleCreateShare(request, env, url);
@@ -1043,6 +1050,11 @@ export default {
     }
     if (url.pathname.startsWith('/api/')) {
       return jsonResponse({ error: 'Rota de API não encontrada.' }, 404);
+    }
+
+    const blogResponse = await handleTicBlogRequest(request, env, url);
+    if (blogResponse) {
+      return blogResponse;
     }
 
     return env.ASSETS.fetch(request);

@@ -1,16 +1,21 @@
 import type { Client } from 'pg';
+import { EDITORIAL_PRODUCT_IDS } from '@7venbox/auth-core';
 import {
   DEFAULT_EDITORIAL_TIMEZONE,
   EditorialError,
   assertCanScheduleRevision,
+  buildPublicArticleUrl,
   computeContentSha256,
   estimateReadingTimeMinutes,
   evaluateArticleSeo,
+  getBlogEditorialProfile,
   localDateTimeToUtcIso,
   normalizeSlug,
   sanitizeAdPolicy,
   sanitizeFaqItems,
   sanitizeKeywords,
+  validateBlogDraftRouting,
+  type EditorialProductId,
   type EditorialSource,
 } from '@7venbox/editorial-core';
 import {
@@ -21,6 +26,7 @@ import {
 } from './protocol.ts';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VALID_EDITORIAL_PRODUCT_SET = new Set<string>(EDITORIAL_PRODUCT_IDS);
 
 function parseSources(raw: unknown): readonly EditorialSource[] {
   if (!Array.isArray(raw)) return [];
@@ -83,9 +89,42 @@ async function withAppTx<T>(client: Client, fn: () => Promise<T>): Promise<T> {
 
 export function createMcpExecutors(client: Client): Readonly<Record<string, McpToolExecutor>> {
   return {
+    consultar_diretrizes_blog: (args, token) =>
+      withAppTx(client, async () => {
+        const requestedProduct = typeof args.productId === 'string' ? args.productId.trim() : '';
+        const selectedProducts: EditorialProductId[] = requestedProduct
+          ? VALID_EDITORIAL_PRODUCT_SET.has(requestedProduct)
+            ? [requestedProduct as EditorialProductId]
+            : []
+          : token.allowedProducts.filter((p): p is EditorialProductId =>
+              VALID_EDITORIAL_PRODUCT_SET.has(p),
+            );
+
+        if (requestedProduct && selectedProducts.length === 0) {
+          throw new EditorialError('INVALID_PRODUCT', 'Produto inválido.');
+        }
+
+        const blogs = selectedProducts.map((pid) => getBlogEditorialProfile(pid));
+        await audit(client, {
+          productId: requestedProduct || 'painel',
+          actorId: token.clientName,
+          action: 'mcp_consultar_diretrizes_blog',
+          targetType: 'blog_profile',
+          outcome: 'allowed',
+          metadata: { products: selectedProducts },
+        });
+        return {
+          authorizedProducts: token.allowedProducts,
+          usageRule:
+            'Sempre selecione o productId cujo assunto corresponde ao tema do artigo, use uma categoria exatamente da lista allowedCategories do blog e respeite editorialRules e forbiddenTopics.',
+          blogs,
+        };
+      }),
+
     listar_pautas: (args, token) =>
       withAppTx(client, async () => {
-        const productId = String(args.productId ?? 'tic');
+        const productId = String(args.productId ?? 'tic') as EditorialProductId;
+        const profile = getBlogEditorialProfile(productId);
         const status = typeof args.status === 'string' ? args.status.trim() : '';
         const params: unknown[] = [productId];
         const statusClause = status && status !== 'all' ? ` AND a.status = $2` : '';
@@ -108,7 +147,17 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           outcome: 'allowed',
           metadata: { count: res.rows.length },
         });
-        return { productId, items: res.rows };
+        return {
+          productId,
+          blogProfile: {
+            blogName: profile.blogName,
+            blogUrl: profile.blogUrl,
+            blogLive: profile.blogLive,
+            allowedCategories: profile.allowedCategories,
+            subjectSummary: profile.subjectSummary,
+          },
+          items: res.rows,
+        };
       }),
 
     consultar_artigo: (args, token) =>
@@ -215,24 +264,18 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
 
     criar_rascunho: (args, token) =>
       withAppTx(client, async () => {
-        const productId = String(args.productId ?? 'tic');
+        const productId = String(args.productId ?? 'tic') as EditorialProductId;
+        const profile = getBlogEditorialProfile(productId);
         const title = typeof args.title === 'string' ? args.title.trim() : '';
         const slug = normalizeSlug(
           typeof args.slug === 'string' && args.slug.trim() ? args.slug : title,
         );
-        const category =
-          typeof args.category === 'string' && args.category.trim()
-            ? args.category.trim()
-            : 'Geral';
+        const rawCategory = typeof args.category === 'string' ? args.category.trim() : '';
         const seoDescription =
           typeof args.seoDescription === 'string' ? args.seoDescription.trim() : '';
         const markdownBody = typeof args.markdownBody === 'string' ? args.markdownBody.trim() : '';
-        const ctaHref =
-          typeof args.ctaHref === 'string' && args.ctaHref.trim() ? args.ctaHref.trim() : '/';
-        const ctaLabel =
-          typeof args.ctaLabel === 'string' && args.ctaLabel.trim()
-            ? args.ctaLabel.trim()
-            : 'Abrir ferramenta';
+        const rawCtaHref = typeof args.ctaHref === 'string' ? args.ctaHref.trim() : undefined;
+        const rawCtaLabel = typeof args.ctaLabel === 'string' ? args.ctaLabel.trim() : undefined;
         const excerpt =
           typeof args.excerpt === 'string' && args.excerpt.trim()
             ? args.excerpt.trim()
@@ -254,6 +297,15 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           throw new EditorialError('INVALID_DRAFT', 'Título, slug ou descrição SEO inválidos.');
         }
 
+        const routing = validateBlogDraftRouting({
+          productId,
+          category: rawCategory,
+          ...(rawCtaHref !== undefined ? { ctaHref: rawCtaHref } : {}),
+          ...(rawCtaLabel !== undefined ? { ctaLabel: rawCtaLabel } : {}),
+          title,
+          markdownBody,
+        });
+
         const seoDiagnostic = evaluateArticleSeo({
           productId,
           title,
@@ -273,7 +325,14 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           `INSERT INTO editorial_articles (product_id, slug, category, cta_href, cta_label, status, created_by)
            VALUES ($1, $2, $3, $4, $5, 'draft', $6)
            RETURNING id`,
-          [productId, slug, category, ctaHref, ctaLabel, `mcp:${token.clientName}`],
+          [
+            productId,
+            slug,
+            routing.category,
+            routing.ctaHref,
+            routing.ctaLabel,
+            `mcp:${token.clientName}`,
+          ],
         );
         const articleId = artRes.rows[0]?.id ?? '';
         const revRes = await client.query<{ id: string }>(
@@ -316,21 +375,43 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           targetType: 'article',
           targetId: articleId,
           outcome: 'allowed',
-          metadata: { slug, seoScore: seoDiagnostic.score, adPolicy },
+          metadata: { slug, category: routing.category, seoScore: seoDiagnostic.score, adPolicy },
         });
-        return { articleId, revisionId, slug, status: 'draft', seoDiagnostic };
+        return {
+          articleId,
+          revisionId,
+          productId,
+          blogName: profile.blogName,
+          targetBlogUrl: profile.blogUrl,
+          articlePublicUrl: buildPublicArticleUrl(productId, slug),
+          slug,
+          category: routing.category,
+          ctaHref: routing.ctaHref,
+          ctaLabel: routing.ctaLabel,
+          status: 'draft',
+          routingWarnings: routing.warnings,
+          seoDiagnostic,
+        };
       }),
 
     atualizar_rascunho: (args, token) =>
       withAppTx(client, async () => {
-        const productId = String(args.productId ?? 'tic');
+        const productId = String(args.productId ?? 'tic') as EditorialProductId;
+        const profile = getBlogEditorialProfile(productId);
         const articleId = typeof args.articleId === 'string' ? args.articleId.trim() : '';
         if (!UUID_PATTERN.test(articleId)) {
           throw new EditorialError('INVALID_ID', 'articleId inválido.');
         }
 
-        const artRes = await client.query<{ slug: string; current_revision_id: string | null }>(
-          `SELECT slug, current_revision_id FROM editorial_articles WHERE id = $1 AND product_id = $2`,
+        const artRes = await client.query<{
+          slug: string;
+          category: string;
+          cta_href: string;
+          cta_label: string;
+          current_revision_id: string | null;
+        }>(
+          `SELECT slug, category, cta_href, cta_label, current_revision_id
+             FROM editorial_articles WHERE id = $1 AND product_id = $2`,
           [articleId, productId],
         );
         const article = artRes.rows[0];
@@ -377,6 +458,28 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
             ? args.excerpt.trim()
             : seoDescription;
         const markdownBody = typeof args.markdownBody === 'string' ? args.markdownBody.trim() : '';
+        const effectiveCategory =
+          typeof args.category === 'string' && args.category.trim()
+            ? args.category.trim()
+            : article.category;
+        const effectiveCtaHref =
+          typeof args.ctaHref === 'string' && args.ctaHref.trim()
+            ? args.ctaHref.trim()
+            : article.cta_href;
+        const effectiveCtaLabel =
+          typeof args.ctaLabel === 'string' && args.ctaLabel.trim()
+            ? args.ctaLabel.trim()
+            : article.cta_label;
+
+        const routing = validateBlogDraftRouting({
+          productId,
+          category: effectiveCategory,
+          ctaHref: effectiveCtaHref,
+          ctaLabel: effectiveCtaLabel,
+          title,
+          markdownBody,
+        });
+
         const coverAlt =
           typeof args.coverAlt === 'string' ? args.coverAlt.trim() : current.cover_alt;
         const coverMediaSlug =
@@ -443,6 +546,12 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
               current.id,
             ],
           );
+          await client.query(
+            `UPDATE editorial_articles
+                SET category = $1, cta_href = $2, cta_label = $3
+              WHERE id = $4`,
+            [routing.category, routing.ctaHref, routing.ctaLabel, articleId],
+          );
         } else {
           const maxRes = await client.query<{ next_num: number }>(
             `SELECT COALESCE(MAX(revision_number), 0)::int + 1 AS next_num
@@ -485,8 +594,11 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
             [articleId],
           );
           await client.query(
-            `UPDATE editorial_articles SET current_revision_id = $1, status = 'draft' WHERE id = $2`,
-            [revisionId, articleId],
+            `UPDATE editorial_articles
+                SET current_revision_id = $1, status = 'draft',
+                    category = $2, cta_href = $3, cta_label = $4
+              WHERE id = $5`,
+            [revisionId, routing.category, routing.ctaHref, routing.ctaLabel, articleId],
           );
         }
 
@@ -497,9 +609,23 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
           targetType: 'revision',
           targetId: revisionId,
           outcome: 'allowed',
-          metadata: { createdNew, seoScore: seoDiagnostic.score },
+          metadata: { createdNew, category: routing.category, seoScore: seoDiagnostic.score },
         });
-        return { articleId, revisionId, createdNew, status: 'draft', seoDiagnostic };
+        return {
+          articleId,
+          revisionId,
+          productId,
+          blogName: profile.blogName,
+          targetBlogUrl: profile.blogUrl,
+          articlePublicUrl: buildPublicArticleUrl(productId, article.slug),
+          category: routing.category,
+          ctaHref: routing.ctaHref,
+          ctaLabel: routing.ctaLabel,
+          createdNew,
+          status: 'draft',
+          routingWarnings: routing.warnings,
+          seoDiagnostic,
+        };
       }),
 
     solicitar_revisao: (args, token) =>
@@ -543,7 +669,8 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
 
     diagnosticar_seo_artigo: (args, token) =>
       withAppTx(client, async () => {
-        const productId = String(args.productId ?? 'tic');
+        const productId = String(args.productId ?? 'tic') as EditorialProductId;
+        const profile = getBlogEditorialProfile(productId);
         const slug = typeof args.slug === 'string' ? args.slug.trim() : '';
         const articleId = typeof args.articleId === 'string' ? args.articleId.trim() : '';
 
@@ -621,12 +748,15 @@ export function createMcpExecutors(client: Client): Readonly<Record<string, McpT
         });
         return {
           productId,
+          blogName: profile.blogName,
+          targetBlogUrl: profile.blogUrl,
+          articlePublicUrl: buildPublicArticleUrl(productId, article.slug),
           articleId: article.id,
           slug: article.slug,
           seoDiagnostic,
           internalLinkSuggestions: pubRes.rows.map((r) => ({
             title: r.title,
-            href: `/blog/${r.slug}`,
+            href: profile.trailingSlash ? `/blog/${r.slug}/` : `/blog/${r.slug}`,
           })),
         };
       }),

@@ -330,6 +330,9 @@ export async function cleanupAuthRateLimits(env: PainelEnv): Promise<{ readonly 
     await client.query(
       `DELETE FROM oidc_auth_states WHERE expires_at <= now() - interval '24 hours'`,
     );
+    await client.query(
+      `DELETE FROM editorial_oauth_codes WHERE expires_at <= now() - interval '24 hours'`,
+    );
     await client.query('COMMIT');
     return { deleted: res.rowCount ?? 0 };
   } catch (err) {

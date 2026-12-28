@@ -15,7 +15,7 @@ const READ_TOKEN: McpTokenContext = {
 };
 
 describe('mcp-editorial protocol & authorization', () => {
-  it('handles initialize and lists exactly 12 scoped tools without SQL/human-only tools', async () => {
+  it('handles initialize and lists exactly 13 scoped tools without SQL/human-only tools', async () => {
     const init = await dispatchMcpJsonRpc(
       { jsonrpc: '2.0', id: 1, method: 'initialize' },
       READ_TOKEN,
@@ -29,7 +29,8 @@ describe('mcp-editorial protocol & authorization', () => {
       {},
     );
     const tools = (list?.result as { tools: { name: string }[] }).tools;
-    expect(tools).toHaveLength(12);
+    expect(tools).toHaveLength(13);
+    expect(MCP_TOOLS.map((t) => t.name)).toContain('consultar_diretrizes_blog');
     expect(MCP_TOOLS.map((t) => t.name)).toContain('diagnosticar_seo_artigo');
     expect(MCP_TOOLS.map((t) => t.name)).not.toContain('execute_sql');
     expect(MCP_TOOLS.map((t) => t.name)).not.toContain('approve_revision');
@@ -130,5 +131,24 @@ describe('mcp-editorial protocol & authorization', () => {
     const hourly = suggestEditorialSlots([], 3, '2026-12-26T20:15:00.000Z', 'hourly');
     expect(hourly).toHaveLength(3);
     expect(hourly[0]?.localDateTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:00$/);
+  });
+
+  it('allows consultar_diretrizes_blog without productId even if token lacks tic', async () => {
+    const spy = vi.fn().mockResolvedValue({ blogs: [] });
+    const res = await dispatchMcpJsonRpc(
+      {
+        jsonrpc: '2.0',
+        id: 7,
+        method: 'tools/call',
+        params: { name: 'consultar_diretrizes_blog', arguments: {} },
+      },
+      {
+        ...READ_TOKEN,
+        allowedProducts: ['myfitpenpal'],
+      },
+      { consultar_diretrizes_blog: spy },
+    );
+    expect((res?.result as { isError?: boolean }).isError).toBeUndefined();
+    expect(spy).toHaveBeenCalledOnce();
   });
 });

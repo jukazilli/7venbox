@@ -1,6 +1,13 @@
 import { Client } from 'pg';
 import { hashOpaqueToken } from '@7venbox/auth-core';
-import { MCP_ALLOWED_SCOPES } from '@7venbox/editorial-core';
+import {
+  buildAuthorizationServerMetadata,
+  buildProtectedResourceMetadata,
+  handleOAuthAuthorizeGet,
+  handleOAuthAuthorizePost,
+  handleOAuthRegister,
+  handleOAuthToken,
+} from './oauth.ts';
 import { dispatchMcpJsonRpc, type JsonRpcRequest, type McpTokenContext } from './protocol.ts';
 import { createMcpExecutors } from './tools.ts';
 
@@ -98,12 +105,15 @@ export default {
       });
     }
 
-    if (url.pathname === '/api/v1/health' && request.method === 'GET') {
+    if (url.pathname === '/api/v1/health' && (request.method === 'GET' || request.method === 'HEAD')) {
       try {
         const ok = await withDb(env, async (client) => {
           const res = await client.query<{ ok: number }>('SELECT 1 AS ok');
           return res.rows[0]?.ok === 1;
         });
+        if (request.method === 'HEAD') {
+          return new Response(null, { status: ok ? 200 : 503, headers: SECURITY_HEADERS });
+        }
         return jsonResponse({
           ok,
           service: 'satortenet-mcp-editorial',
@@ -111,6 +121,9 @@ export default {
           timestamp: new Date().toISOString(),
         });
       } catch {
+        if (request.method === 'HEAD') {
+          return new Response(null, { status: 503, headers: SECURITY_HEADERS });
+        }
         return jsonResponse(
           { ok: false, service: 'satortenet-mcp-editorial', db: 'unavailable' },
           503,
@@ -118,20 +131,44 @@ export default {
       }
     }
 
-    if (url.pathname === '/.well-known/oauth-protected-resource' && request.method === 'GET') {
-      return jsonResponse({
-        resource: env.RESOURCE_URL,
-        scopes_supported: MCP_ALLOWED_SCOPES,
-        bearer_methods_supported: ['header'],
-      });
+    if (
+      (url.pathname === '/.well-known/oauth-protected-resource' ||
+        url.pathname === '/.well-known/oauth-protected-resource/editorial/mcp') &&
+      request.method === 'GET'
+    ) {
+      return jsonResponse(buildProtectedResourceMetadata(url.origin, env.RESOURCE_URL));
+    }
+
+    if (url.pathname === '/.well-known/oauth-authorization-server' && request.method === 'GET') {
+      return jsonResponse(buildAuthorizationServerMetadata(url.origin));
     }
 
     if (
       request.method === 'OPTIONS' &&
       (url.pathname === '/editorial/mcp' ||
-        url.pathname === '/.well-known/oauth-protected-resource')
+        url.pathname === '/.well-known/oauth-protected-resource' ||
+        url.pathname === '/.well-known/oauth-protected-resource/editorial/mcp' ||
+        url.pathname === '/.well-known/oauth-authorization-server' ||
+        url.pathname === '/oauth/register' ||
+        url.pathname === '/oauth/token')
     ) {
       return new Response(null, { status: 204, headers: SECURITY_HEADERS });
+    }
+
+    if (url.pathname === '/oauth/register' && request.method === 'POST') {
+      return withDb(env, (client) => handleOAuthRegister(request, client));
+    }
+
+    if (url.pathname === '/oauth/authorize' && request.method === 'GET') {
+      return withDb(env, (client) => handleOAuthAuthorizeGet(request, client, url));
+    }
+
+    if (url.pathname === '/oauth/authorize' && request.method === 'POST') {
+      return withDb(env, (client) => handleOAuthAuthorizePost(request, client));
+    }
+
+    if (url.pathname === '/oauth/token' && request.method === 'POST') {
+      return withDb(env, (client) => handleOAuthToken(request, client));
     }
 
     if (url.pathname === '/editorial/mcp' && request.method === 'GET') {
@@ -152,7 +189,9 @@ export default {
           return jsonResponse(
             { error: 'Token OAuth MCP ausente, inválido, expirado ou revogado.' },
             401,
-            { 'WWW-Authenticate': 'Bearer realm="satortenet-editorial-mcp"' },
+            {
+              'WWW-Authenticate': `Bearer realm="satortenet-editorial-mcp", resource_metadata="${url.origin}/.well-known/oauth-protected-resource"`,
+            },
           );
         }
 

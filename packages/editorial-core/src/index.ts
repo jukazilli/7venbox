@@ -1,4 +1,15 @@
 export {
+  BLOG_EDITORIAL_PROFILES,
+  buildPublicArticleUrl,
+  getBlogEditorialProfile,
+  resolveCanonicalCategory,
+  validateBlogDraftRouting,
+  type BlogCtaOption,
+  type BlogDraftRoutingInput,
+  type BlogDraftRoutingResult,
+  type BlogEditorialProfile,
+} from './blog-profiles.ts';
+export {
   DEFAULT_EDITORIAL_TIMEZONE,
   formatUtcInTimezonePtBr,
   localDateTimeToUtcIso,

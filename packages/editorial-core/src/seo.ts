@@ -28,6 +28,11 @@ const PROHIBITED_HEALTH_PATTERNS: readonly { readonly pattern: RegExp; readonly 
     },
     { pattern: /\bsem\s+nenhum\s+risco\b/i, label: 'Minimização indevida de risco clínico' },
     { pattern: /\bevita\s+flacidez\s+garantid/i, label: 'Promessa não comprovada sobre flacidez' },
+    {
+      pattern: /\b(ozempic|mounjaro|wegovy|saxenda|rybelsus|victoza|zepbound)\b/i,
+      label:
+        'Menção a marca comercial de medicamento (use termos genéricos como "canetas emagrecedoras" ou "terapia prescrita")',
+    },
   ];
 
 function stripMarkdown(md: string): string {
