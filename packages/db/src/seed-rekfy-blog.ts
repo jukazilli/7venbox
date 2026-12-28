@@ -52,12 +52,12 @@ const SEED_ARTICLES: readonly SeedArticle[] = [
     publishedOffsetHours: 0,
     sources: [
       {
-        label: 'Google Drive API — Escopo drive.file',
+        label: 'Google Drive API: Escopo drive.file',
         url: 'https://developers.google.com/workspace/drive/api/guides/api-specific-auth',
         checkedAt: CHECKED_AT,
       },
       {
-        label: 'MDN — Screen Capture API (getDisplayMedia)',
+        label: 'MDN: Screen Capture API (getDisplayMedia)',
         url: 'https://developer.mozilla.org/en-US/docs/Web/API/Screen_Capture_API',
         checkedAt: CHECKED_AT,
       },
@@ -360,6 +360,457 @@ Como a arquitetura da Rekfy prioriza **custódia 100% no seu Google Drive** e pr
 - Use o botão **Recarregar player** após alguns instantes dentro da página de visualização da Rekfy;
 - Se houver urgência, clique em **Abrir no Google Drive** para acessar ou baixar o arquivo original imediatamente;
 - Em gravações do dia a dia, prefira **formato MP4 nativo** (quando suportado pelo navegador) e duração enxuta entre 2 e 6 minutos para liberar o preview mais rápido.`,
+  },
+  {
+    slug: 'alternativa-ao-loom-gratis-google-drive',
+    category: 'Comparativos',
+    title: 'Alternativa grátis ao Loom: gravar tela sem limite de 5 minutos salvando no Google Drive',
+    seoDescription:
+      'Compare Loom e Rekfy lado a lado: limite de 5 minutos, teto de 25 vídeos grátis, armazenamento no Google Drive, privacidade e compartilhamento para clientes.',
+    excerpt:
+      'Se o limite de 5 minutos ou a trava de 25 vídeos do plano gratuito do Loom atrapalha seu suporte e implantação, veja quando a Rekfy resolve melhor com armazenamento no seu Google Drive.',
+    focusKeyword: 'alternativa ao Loom grátis',
+    secondaryKeywords: [
+      'alternativa ao Loom sem limite de tempo',
+      'gravador de tela Google Drive',
+      'gravar tela online grátis',
+    ],
+    ctaHref: '/gravar',
+    ctaLabel: 'Testar Rekfy grátis',
+    coverAlt:
+      'Mesa minimalista de trabalho com notebook aberto exibindo linha do tempo de gravação de tela em luz natural',
+    authorName: 'Equipe Editorial Rekfy',
+    publishedOffsetHours: 4,
+    sources: [
+      {
+        label: 'Loom: Preços e limites do plano Starter',
+        url: 'https://www.loom.com/pricing',
+        checkedAt: '2026-12-28',
+      },
+      {
+        label: 'Google Drive API: Escopo drive.file',
+        url: 'https://developers.google.com/workspace/drive/api/guides/api-specific-auth',
+        checkedAt: '2026-12-28',
+      },
+      {
+        label: 'MDN: Screen Capture API (getDisplayMedia)',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/API/Screen_Capture_API',
+        checkedAt: '2026-12-28',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'A Rekfy tem limite de 5 minutos ou de 25 vídeos como o plano grátis do Loom?',
+        answer:
+          'Não. Como os vídeos são gravados no navegador e enviados diretamente para o seu Google Drive, não impomos cota artificial de 5 minutos nem teto de 25 vídeos. O limite prático é o espaço disponível na sua conta Google.',
+      },
+      {
+        question: 'Meu cliente precisa criar conta para assistir a um vídeo gravado na Rekfy?',
+        answer:
+          'Não. Quando você publica o vídeo ou a trilha como qualquer pessoa com o link, o cliente assiste em player amplo sem anúncios e sem cadastro obrigatório.',
+      },
+      {
+        question: 'A Rekfy consegue ler os outros arquivos do meu Google Drive?',
+        answer:
+          'Não. A integração usa o escopo mínimo drive.file, restringindo o acesso exclusivamente às pastas e vídeos criados pela própria Rekfy dentro de Meu Drive / Rekfy.',
+      },
+    ],
+    markdownBody: `O Loom popularizou a comunicação assíncrona por vídeo, mas o plano gratuito impõe dois gargalos frequentes para equipes de suporte técnico, TI e implantação de sistemas: **duração máxima de 5 minutos por gravação** e **teto de 25 vídeos armazenados** por conta. Além disso, os vídeos ficam hospedados nos servidores de um terceiro, fora do ambiente de arquivos da sua empresa.
+
+Se você precisa de uma **alternativa ao Loom grátis** sem instalar programas e mantendo os vídeos sob seu próprio controle, este comparativo direto mostra o que muda na prática.
+
+## Comparativo direto: Loom (Starter grátis) vs. Rekfy
+
+| Critério | Loom (plano Starter gratuito) | Rekfy |
+| --- | --- | --- |
+| Limite de duração por vídeo | Até 5 minutos | Sem limite artificial do app |
+| Limite de vídeos guardados | Até 25 vídeos por pessoa | Usa a cota do seu Google Drive |
+| Onde o vídeo fica salvo | Nuvem proprietária do Loom | Seu Google Drive (\`Meu Drive / Rekfy\`) |
+| Marca d'água | Sem marca d'água no player | Sem marca d'água |
+| Organização em trilhas | Pastas internas da plataforma | Subpastas reais no Google Drive + trilhas |
+| Instalação | Extensão de navegador ou app desktop | Direto no navegador (sem instalar nada) |
+| Cliente precisa de conta? | Não para assistir links públicos | Não para assistir links liberados |
+| Transcrição e comentários com timestamp | Sim (recursos de IA no pago) | Foco em player limpo e trilhas |
+
+## Por que salvar no Google Drive faz diferença em suporte e implantação
+
+Em consultorias de ERP, agências e times de TI, os vídeos costumam mostrar telas reais de negócio, cadastros e rotinas internas. Centralizar essas gravações na própria conta Google da operação traz três ganhos concretos:
+
+- **Governança de dados:** nenhum vídeo é armazenado ou reencodado nos servidores da Rekfy. Você gerencia permissões e exclusões direto no Drive.
+- **Escopo mínimo de privacidade:** usando \`drive.file\`, a aplicação acessa apenas o que ela mesma criou. Entenda os detalhes em [como funciona o escopo drive.file e sua privacidade](/blog/escopo-drive-file-privacidade-google-drive).
+- **Trilhas organizadas de verdade:** cada cliente ou módulo vira uma pasta real no Drive e um link único para compartilhar, como explicamos no guia [como gravar treinamentos de ERP e organizar no Google Drive](/blog/como-gravar-treinamento-erp-google-drive).
+
+## Um detalhe honesto: processamento do player
+
+Diferente de plataformas que mantêm pipelines caros de transcodificação em nuvem própria, quando um vídeo recém-gravado chega ao seu Google Drive, o próprio Google processa o streaming de forma assíncrona (geralmente de 30 segundos a 2 minutos em clipes curtos). O download direto já fica disponível na hora. Explicamos exatamente esse ciclo em [por que um vídeo recém-enviado ao Google Drive leva instantes para tocar](/blog/por-que-video-google-drive-demora-processar).
+
+## Quando o Loom ainda faz mais sentido
+
+Ser transparente evita perda de tempo. O Loom continua sendo uma escolha superior se você precisa de:
+
+- **Transcrição automática com IA e capítulos gerados** para reuniões de equipe;
+- **Comentários com timestamp e reações em emojis** dentro do próprio vídeo;
+- **App desktop com câmera flutuante fora do navegador** para gravar vários softwares nativos alternando janelas com atalhos globais.
+
+Já se a sua prioridade é **gravar tutoriais sem trava de 5 minutos, organizar em trilhas para clientes e manter os arquivos no seu Google Drive sem custo de hospedagem**, a Rekfy entrega exatamente esse fluxo com menos fricção.
+
+## Como migrar seu próximo atendimento em 1 minuto
+
+1. Acesse o [gravador de tela online da Rekfy](/gravar) pelo Chrome ou Edge;
+2. Escolha a aba, janela ou tela inteira e aproveite a contagem regressiva de 5 segundos após a permissão;
+3. Conecte seu Google Drive uma única vez e salve direto na trilha do cliente.`,
+  },
+  {
+    slug: 'alternativa-ao-apowersoft-gravador-de-tela-online',
+    category: 'Comparativos',
+    title: 'Alternativa ao Apowersoft online: como gravar a tela sem instalar launcher',
+    seoDescription:
+      'Veja uma alternativa ao gravador de tela online do Apowersoft que roda 100% no navegador sem baixar launcher, sem marca d água e salvando no Google Drive.',
+    excerpt:
+      'O gravador online do Apowersoft pede download de um launcher executável no computador. Conheça uma alternativa que usa APIs nativas do navegador e salva direto no Google Drive.',
+    focusKeyword: 'alternativa ao Apowersoft online',
+    secondaryKeywords: [
+      'gravador de tela sem instalar programa',
+      'gravador de tela online sem launcher',
+      'gravar tela pc grátis',
+    ],
+    ctaHref: '/gravar',
+    ctaLabel: 'Gravar direto no navegador',
+    coverAlt:
+      'Notebook prateado em mesa minimalista iluminada por janela representando gravação de tela leve no navegador',
+    authorName: 'Equipe Editorial Rekfy',
+    publishedOffsetHours: 3,
+    sources: [
+      {
+        label: 'Apowersoft: Gravador de Tela Online Grátis',
+        url: 'https://www.apowersoft.com.br/gravador-de-tela-gratis',
+        checkedAt: '2026-12-28',
+      },
+      {
+        label: 'MDN: MediaStream Recording API',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/API/MediaStream_Recording_API',
+        checkedAt: '2026-12-28',
+      },
+      {
+        label: 'Google Drive API: Uploads resumíveis',
+        url: 'https://developers.google.com/workspace/drive/api/guides/manage-uploads',
+        checkedAt: '2026-12-28',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'Preciso baixar algum launcher ou executável para usar a Rekfy?',
+        answer:
+          'Não. A Rekfy usa exclusivamente as APIs nativas getDisplayMedia e MediaRecorder do próprio navegador. Isso funciona mesmo em computadores corporativos bloqueados contra instalação de programas.',
+      },
+      {
+        question: 'A Rekfy funciona em computadores de empresa sem permissão de administrador?',
+        answer:
+          'Sim. Desde que o navegador (Chrome ou Edge atualizados) permita compartilhamento de tela, não é necessário privilégio de administrador nem extensão adicional.',
+      },
+      {
+        question: 'Os vídeos gravados saem com marca d água?',
+        answer:
+          'Não. Nem no download local nem nos links compartilhados pelo Google Drive.',
+      },
+    ],
+    markdownBody: `Quem procura um gravador de tela online grátis costuma cair no Apowersoft logo nas primeiras posições do Google. Porém, ao clicar em começar a gravar, muita gente esbarra na mesma surpresa: é preciso **baixar e instalar um launcher executável** no computador antes de capturar a primeira imagem.
+
+Em computadores corporativos sem permissão de administrador, em máquinas de clientes durante suporte remoto ou para quem simplesmente não quer encher o Windows de programas em segundo plano, uma **alternativa ao Apowersoft online** que roda 100% no navegador resolve o problema na hora.
+
+## Comparativo: Apowersoft Online vs. Rekfy
+
+| Critério | Apowersoft Online | Rekfy |
+| --- | --- | --- |
+| Exige instalar launcher/exe? | Sim, na primeira utilização | Não (100% nativo no navegador) |
+| Funciona em PC corporativo bloqueado? | Geralmente bloqueado pelo TI | Sim, basta Chrome ou Edge |
+| Destino padrão do arquivo | Disco local (upload manual depois) | Download local ou envio direto ao Google Drive |
+| Organização em trilhas para clientes | Não | Sim, pastas reais em \`Meu Drive / Rekfy\` |
+| Link pronto para compartilhar | Requer subir em outro serviço | Link único limpo e sem anúncios |
+| Anotações de desenho na tela em tempo real | Sim (no launcher desktop) | Não (foco em captura leve e compartilhamento) |
+
+## Por que o navegador moderno dispensa launcher
+
+Anos atrás, navegadores não conseguiam capturar tela e áudio de forma confiável sem plugins ou programas auxiliares. Hoje, Chrome, Edge, Firefox e Safari implementam nativamente a **Screen Capture API** e a **MediaStream Recording API**.
+
+Na prática, isso significa:
+
+- **Zero instalação e zero risco de executável desatualizado** rodando em segundo plano;
+- **Contagem regressiva de 5 segundos** após autorizar a captura, dando tempo de mudar para a janela certa;
+- **Pausa e retomada nativas**, além de proteção local contra perda de rascunho em caso de fechamento acidental;
+- **Fluxo completo até o cliente:** gravar, salvar no seu Google Drive e copiar o link pronto em uma única tela.
+
+Se você atua em atendimento ao usuário, vale conferir também como estruturamos vídeos objetivos em [suporte técnico assíncrono: quando um vídeo de 2 minutos substitui uma reunião](/blog/suporte-tecnico-assincrono-video-curto).
+
+## Quando o Apowersoft ainda faz mais sentido
+
+O Apowersoft (e a versão desktop Pro) ainda é mais indicado quando você precisa de:
+
+- **Ferramentas de desenho ao vivo** (setas, retângulos e marca-texto sobre a tela enquanto grava);
+- **Agendamento automático de gravação** por horário;
+- **Conversão embutida para múltiplos formatos e edição básica offline** diretamente no computador.
+
+Por outro lado, se o seu objetivo é **apertar gravar em qualquer navegador sem baixar nada, sem marca d'água e já entregar o vídeo organizado no Google Drive**, a Rekfy elimina etapas manuais inteiras.
+
+## Passo a passo para testar agora
+
+1. Abra o [gravador de tela online da Rekfy](/gravar);
+2. Escolha se quer incluir microfone, áudio da aba ou webcam;
+3. Grave sua demonstração e escolha entre baixar o arquivo na hora ou enviar direto para o seu Google Drive.`,
+  },
+  {
+    slug: 'alternativa-ao-canva-gravador-de-tela-treinamentos',
+    category: 'Comparativos',
+    title: 'Alternativa ao gravador de tela do Canva para tutoriais e treinamentos de clientes',
+    seoDescription:
+      'Entenda as diferenças entre gravar tela no Canva e na Rekfy para suporte técnico, onboarding e trilhas de treinamento organizadas no Google Drive.',
+    excerpt:
+      'O gravador do Canva é excelente para criar apresentações e Reels, mas trava quando você precisa entregar vários tutoriais organizados para clientes. Veja o que usar em cada caso.',
+    focusKeyword: 'alternativa ao Canva gravador de tela',
+    secondaryKeywords: [
+      'Canva gravador de tela grátis alternativa',
+      'gravador de tela para tutoriais',
+      'trilha de treinamento em vídeo',
+    ],
+    ctaHref: '/gravar',
+    ctaLabel: 'Organizar trilhas na Rekfy',
+    coverAlt:
+      'Estação de trabalho clara com monitor exibindo módulos de vídeo organizados para treinamentos de clientes',
+    authorName: 'Equipe Editorial Rekfy',
+    publishedOffsetHours: 2,
+    sources: [
+      {
+        label: 'Canva: Gravador de tela gratuito',
+        url: 'https://www.canva.com/pt_br/recursos/gravador-de-tela/',
+        checkedAt: '2026-12-28',
+      },
+      {
+        label: 'Google Drive API: Escopo drive.file',
+        url: 'https://developers.google.com/workspace/drive/api/guides/api-specific-auth',
+        checkedAt: '2026-12-28',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'Qual a principal diferença entre o gravador do Canva e a Rekfy?',
+        answer:
+          'O Canva é focado em design e montagem de vídeos curtos dentro de slides ou peças de marketing. A Rekfy é focada em gravar rotinas de tela rapidamente, organizar em trilhas no seu Google Drive e compartilhar um link limpo de treinamento com clientes.',
+      },
+      {
+        question: 'Posso usar a Rekfy para enviar um passo a passo sem ter que exportar vídeo pesado?',
+        answer:
+          'Sim. Em vez de renderizar um projeto no editor, o arquivo gravado sobe diretamente do seu navegador para o Google Drive e gera um link pronto para visualização.',
+      },
+      {
+        question: 'Meu cliente verá anúncios ou interface poluída ao assistir a trilha?',
+        answer:
+          'Não. O player compartilhado da Rekfy é limpo, sem anúncios, com lista lateral de aulas da trilha no desktop e sem exigir cadastro do espectador.',
+      },
+    ],
+    markdownBody: `O gravador de tela do Canva ficou muito popular porque quem já faz slides e materiais visuais lá dentro aproveita a mesma aba para gravar sua apresentação. O problema começa quando o uso deixa de ser uma peça de marketing e vira **rotina de suporte, onboarding ou treinamento de clientes**.
+
+Dentro do Canva, cada gravação vira mais um design solto para exportar, baixar em MP4 e depois subir em algum lugar para enviar ao cliente. Para esse fluxo operacional, uma **alternativa ao Canva gravador de tela** focada em envio rápido e organização em trilhas economiza vários minutos por atendimento.
+
+## Comparativo: Gravador do Canva vs. Rekfy
+
+| Critério | Canva (gravador integrado) | Rekfy |
+| --- | --- | --- |
+| Objetivo principal | Design, slides e conteúdo para redes sociais | Tutoriais, suporte técnico e trilhas de clientes |
+| Onde os vídeos ficam organizados | Projetos soltos dentro do Canva | Subpastas reais em \`Meu Drive / Rekfy\` |
+| Entrega ao cliente | Exportar MP4 ou link de apresentação | Link único de trilha com lista lateral de aulas |
+| Precisa esperar renderização de editor? | Sim, ao exportar vídeo final | Não, envio direto após gravar |
+| Privacidade / governança | Arquivos na conta do Canva | Custódia exclusiva no seu Google Drive |
+| Edição visual (legendas animadas, música, cortes) | Muito forte | Propositalmente enxuta (foco em agilidade) |
+
+## O fluxo mais produtivo para implantação e treinamento
+
+Se você precisa montar um onboarding para um novo cliente ou documentar 8 módulos de um ERP, pensar em "trilha" em vez de "arquivos soltos" muda o resultado:
+
+1. Crie uma trilha na Rekfy (ex.: *Implantação Módulo Financeiro*);
+2. Grave cada rotina em 2 a 5 minutos para facilitar a consulta futura;
+3. Compartilhe **um único link** com o cliente. A lista lateral de aulas ajuda o usuário a ir direto ao ponto que precisa rever.
+
+Veja um modelo pronto em [modelo de trilha de onboarding de clientes para ERP](/blog/modelo-trilha-onboarding-clientes-erp) e confira boas práticas de captação em [checklist de áudio e tela para gravar tutoriais nítidos](/blog/checklist-audio-tela-tutorial-sistema).
+
+## Quando o Canva ainda faz mais sentido
+
+O Canva continua sendo a melhor ferramenta se você quer:
+
+- **Montar vídeos promocionais, aulas estilizadas com slides animados e identidade gráfica rica**;
+- **Adicionar música de fundo, transições, stickers, elementos gráficos e cortes de edição** na linha do tempo;
+- **Exportar o mesmo vídeo em formato vertical (9:16)** para Instagram Reels, TikTok ou YouTube Shorts.
+
+Para tudo o que for **explicar uma tela rápido e entregar um treinamento organizado para seu cliente sem gastar tempo renderizando slides**, a Rekfy é mais leve e direta.`,
+  },
+  {
+    slug: 'como-gravar-tela-pc-salvar-google-drive',
+    category: 'Guias práticos',
+    title: 'Como gravar a tela do PC grátis e salvar direto no Google Drive (sem instalar nada)',
+    seoDescription:
+      'Tutorial completo para gravar a tela do PC com áudio no navegador Chrome ou Edge e enviar automaticamente para uma pasta organizada no Google Drive.',
+    excerpt:
+      'Aprenda o caminho mais rápido para capturar sua tela com microfone, corrigir a duração para busca fluida e enviar o vídeo direto do navegador para o seu Google Drive.',
+    focusKeyword: 'gravar tela do PC salvar Google Drive',
+    secondaryKeywords: [
+      'como gravar a tela do pc gratis',
+      'gravar tela online com audio',
+      'salvar gravacao direto no Google Drive',
+    ],
+    ctaHref: '/gravar',
+    ctaLabel: 'Abrir gravador online',
+    coverAlt:
+      'Computador portátil em mesa de madeira clara representando gravação e salvamento direto em nuvem no Google Drive',
+    authorName: 'Equipe Editorial Rekfy',
+    publishedOffsetHours: 1,
+    sources: [
+      {
+        label: 'MDN: Screen Capture API (getDisplayMedia)',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/API/Screen_Capture_API',
+        checkedAt: '2026-12-28',
+      },
+      {
+        label: 'Google Drive API: Escopo drive.file',
+        url: 'https://developers.google.com/workspace/drive/api/guides/api-specific-auth',
+        checkedAt: '2026-12-28',
+      },
+      {
+        label: 'Suporte Google Drive: Armazenar e reproduzir vídeos',
+        url: 'https://support.google.com/drive/answer/2423694',
+        checkedAt: '2026-12-28',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'Posso gravar apenas uma aba específica do Chrome ou Edge?',
+        answer:
+          'Sim. Ao iniciar a captura, o navegador permite escolher entre uma aba específica, uma janela de aplicativo ou a tela inteira, além de ativar o áudio da aba quando necessário.',
+      },
+      {
+        question: 'A Rekfy passa o arquivo de vídeo pelos servidores dela durante o envio?',
+        answer:
+          'Não. O upload resumable acontece diretamente do seu navegador para a API do Google Drive. Isso protege seus dados e evita consumo de banda intermediário.',
+      },
+      {
+        question: 'E se meu Google Drive estiver quase cheio?',
+        answer:
+          'A Rekfy consulta sua cota livre antes do envio e avisa se não houver espaço suficiente. Mesmo sem subir para o Drive, você sempre pode baixar a gravação localmente no PC.',
+      },
+    ],
+    markdownBody: `O processo tradicional para mandar um vídeo de tela costuma ser lento: abrir um programa instalado, gravar, descobrir onde o MP4 foi parar em *Documentos*, abrir o Google Drive, esperar subir, mudar permissão de compartilhamento e torcer para não ter liberado a pasta errada.
+
+Neste guia você vê **como gravar a tela do PC grátis e salvar direto no Google Drive** em uma única etapa, sem instalar nada.
+
+## Passo 1: prepare o áudio e a tela antes de capturar
+
+Para que o vídeo fique claro na primeira tentativa:
+
+- **Feche abas com notificações** ou ative o modo Não Perturbe do sistema;
+- **Aproxime o microfone** (um fone com cabo simples costuma soar mais nítido que o microfone do notebook);
+- Se precisar mostrar som de um sistema ou vídeo no navegador, marque **Compartilhar áudio da aba** no seletor do Chrome ou Edge.
+
+Mais detalhes práticos estão no nosso [checklist de áudio e tela para gravar tutoriais nítidos](/blog/checklist-audio-tela-tutorial-sistema).
+
+## Passo 2: inicie a gravação direto no navegador
+
+1. Acesse o [gravador de tela online da Rekfy](/gravar);
+2. Selecione as fontes desejadas (Tela, Microfone e Webcam opcional);
+3. Clique em iniciar e escolha **Aba**, **Janela** ou **Tela inteira** no pop-up nativo do navegador;
+4. Aguarde a **contagem regressiva de 5 segundos** após a permissão para posicionar o mouse e começar com calma.
+
+Durante a gravação você pode pausar a qualquer momento para buscar um dado ou abrir outra tela sem precisar recomeçar o vídeo do zero.
+
+## Passo 3: revise localmente antes de enviar
+
+Assim que você encerrar, o arquivo fica disponível imediatamente para revisão local no navegador, com barra de progresso/tempo funcionando normalmente. Se não gostar do resultado, basta descartar e gravar novamente sem gastar espaço na nuvem.
+
+## Passo 4: envie direto para a pasta organizada no Google Drive
+
+Ao conectar sua conta Google pela primeira vez, a Rekfy solicita exclusivamente o escopo \`drive.file\` e organiza tudo automaticamente em:
+
+- **Meu Drive / Rekfy / Nome da trilha /** para aulas e treinamentos de um projeto ou cliente;
+- **Meu Drive / Rekfy / Sem trilha /** para gravações avulsas de atendimento rápido.
+
+O envio acontece **direto do navegador para o Google Drive**, respeitando o espaço disponível da sua conta e sem passar o vídeo pelos servidores da Rekfy.
+
+## Passo 5: compartilhe um link limpo (e saiba o que esperar)
+
+Com o upload concluído, basta definir a visibilidade e copiar o link opaco da Rekfy para enviar ao cliente no WhatsApp, e-mail ou sistema de chamados. Se o vídeo acabar de subir, aguarde alguns instantes para o Google concluir o processamento inicial de streaming, conforme explicamos em [por que um vídeo recém-enviado ao Google Drive leva alguns instantes para tocar](/blog/por-que-video-google-drive-demora-processar).`,
+  },
+  {
+    slug: 'gravador-de-tela-online-suporte-tecnico-ti',
+    category: 'Suporte Técnico',
+    title: 'Gravador de tela online para suporte técnico e TI: guia prático para equipes',
+    seoDescription:
+      'Como escolher e padronizar um gravador de tela online em times de suporte técnico, help desk e implantação sem violar políticas de segurança corporativas.',
+    excerpt:
+      'Equipes de TI e suporte lidam com computadores bloqueados, chamados repetitivos e dados sensíveis. Veja como estruturar gravações seguras sem hospedar vídeos em terceiros.',
+    focusKeyword: 'gravador de tela para suporte técnico',
+    secondaryKeywords: [
+      'gravador de tela para TI',
+      'vídeo para chamados de suporte',
+      'gravação de tela corporativa segura',
+    ],
+    ctaHref: '/gravar',
+    ctaLabel: 'Começar gravação de suporte',
+    coverAlt:
+      'Mesa de suporte técnico de TI com headset, notebook e monitor secundário em escritório claro e organizado',
+    authorName: 'Equipe Editorial Rekfy',
+    publishedOffsetHours: 0,
+    sources: [
+      {
+        label: 'Google Drive API: Escopo drive.file',
+        url: 'https://developers.google.com/workspace/drive/api/guides/api-specific-auth',
+        checkedAt: '2026-12-28',
+      },
+      {
+        label: 'MDN: Screen Capture API (getDisplayMedia)',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/API/Screen_Capture_API',
+        checkedAt: '2026-12-28',
+      },
+    ],
+    faqItems: [
+      {
+        question: 'Um analista de suporte precisa de permissão de administrador para gravar com a Rekfy?',
+        answer:
+          'Não. Por funcionar integralmente via navegador moderno, não exige instalação de software, driver ou extensão, facilitando a adoção em estações com políticas restritivas.',
+      },
+      {
+        question: 'Como revogar rapidamente o acesso de um vídeo compartilhado em um chamado?',
+        answer:
+          'Cada link compartilhável da Rekfy usa um token opaco (armazenado como hash SHA-256) que pode ser desativado imediatamente dentro da aplicação. Também é possível restringir ou apagar o arquivo no próprio Google Drive.',
+      },
+      {
+        question: 'Vale a pena gravar um vídeo curto para toda dúvida de cliente?',
+        answer:
+          'Para dúvidas que envolvem navegação em telas, preenchimento de campos ou conferência de erros visuais, um vídeo de 60 a 120 segundos costuma resolver na primeira resposta e vira base de conhecimento reutilizável.',
+      },
+    ],
+    markdownBody: `Quem trabalha em help desk, suporte N1/N2 ou implantação de sistemas sabe quanto tempo se perde em trocas de 12 prints com setas vermelhas para explicar uma sequência simples de cliques. Mesmo assim, muitas equipes de TI evitam gravadores de tela gratuitos por três riscos legítimos: **executáveis não homologados, vídeos hospedados em nuvem desconhecida e links impossíveis de auditar**.
+
+Veja os critérios práticos para adotar um **gravador de tela para suporte técnico** com velocidade e segurança.
+
+## Os 4 requisitos essenciais para equipes de TI e implantação
+
+1. **Zero instalação nas estações:** ferramentas que exigem launcher ou app nativo esbarram em bloqueios de GPO, antivírus corporativo e máquinas temporárias. Captura nativa no navegador elimina esse atrito.
+2. **Custódia própria dos arquivos:** o vídeo de suporte frequentemente exibe nomes de clientes, telas de ERP ou códigos de configuração. Quando o upload vai direto para o **Google Drive da operação**, você mantém a governança no seu próprio Workspace.
+3. **Permissão mínima (least privilege):** evite aplicativos que pedem acesso irrestrito a todo o Google Drive. O escopo \`drive.file\` garante acesso exclusivo às pastas criadas pela ferramenta ([entenda em detalhes](/blog/escopo-drive-file-privacidade-google-drive)).
+4. **Revogação rápida de links:** links públicos precisam poder ser desativados a qualquer momento se um chamado for encerrado ou se o vídeo mostrar um dado que não deve mais circular.
+
+## Como transformar atendimentos em base de conhecimento
+
+O maior ganho operacional acontece quando o time para de gravar o mesmo procedimento dez vezes:
+
+- Dúvida pontual de um único cliente vai para **Meu Drive / Rekfy / Sem trilha /**;
+- Dúvida que se repete toda semana ganha um título objetivo e entra na **trilha temática** (ex.: *Dúvidas Frequentes Fiscal*, *Primeiros Passos PDV*);
+- Na próxima vez que um chamado igual abrir, o analista responde em 10 segundos com o link limpo da aula já pronta.
+
+Para organizar essa biblioteca desde o dia 1, siga as dicas de [suporte técnico assíncrono com vídeo curto](/blog/suporte-tecnico-assincrono-video-curto) e [modelo de trilha de onboarding para ERP](/blog/modelo-trilha-onboarding-clientes-erp).
+
+## Checklist rápido de segurança antes de enviar o link
+
+- Capture apenas a **aba ou janela** do sistema em vez da tela inteira para não expor outras conversas;
+- Evite mostrar senhas, tokens de API ou dados bancários de terceiros durante o tutorial;
+- Confira se o vídeo pertence à trilha correta antes de copiar o link de compartilhamento.`,
   },
 ];
 
