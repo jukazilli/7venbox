@@ -246,6 +246,7 @@ async function handleRatingsSummary(env: Env): Promise<Response> {
           { readonly total: number; readonly media: number | null; readonly minPublicCount: number }
         > = {
           tic: { total: 0, media: null, minPublicCount: MIN_PUBLIC_RATING_COUNT },
+          festi: { total: 0, media: null, minPublicCount: MIN_PUBLIC_RATING_COUNT },
         };
 
         for (const row of res.rows) {

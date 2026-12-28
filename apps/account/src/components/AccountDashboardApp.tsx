@@ -71,6 +71,7 @@ function SatorEmeraldMark() {
 
 export function AccountDashboardApp() {
   const ticUrl = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
+  const festiUrl = import.meta.env.PUBLIC_FESTI_URL ?? 'https://festi.satortenet.com';
   const hubUrl = import.meta.env.PUBLIC_HUB_URL ?? 'https://satortenet.com';
   const myfitpenpalUrl =
     import.meta.env.PUBLIC_MYFITPENPAL_URL ?? 'https://myfitpenpal.satortenet.com';
@@ -341,6 +342,27 @@ export function AccountDashboardApp() {
           </div>
           <a className="acc-btn acc-btn--primary acc-app-card__cta" href={ticUrl}>
             <span>Abrir Tic</span>
+            <AllowedIcon name="ExternalLink" size={15} />
+          </a>
+        </article>
+
+        <article className="acc-app-card" aria-labelledby="app-festi-title">
+          <div className="acc-app-card__top">
+            <span className="acc-icon-box">
+              <AllowedIcon name="Flag" size={20} />
+            </span>
+            <span className="acc-badge acc-badge--active">Ativo</span>
+          </div>
+          <div className="acc-app-card__body">
+            <h3 id="app-festi-title" className="acc-app-card__title">
+              Festi
+            </h3>
+            <p className="acc-app-card__desc">
+              Planeje festas e eventos: calculadora, lista de compras, convites e recepção QR.
+            </p>
+          </div>
+          <a className="acc-btn acc-btn--primary acc-app-card__cta" href={festiUrl}>
+            <span>Abrir Festi</span>
             <AllowedIcon name="ExternalLink" size={15} />
           </a>
         </article>

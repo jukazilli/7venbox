@@ -1,5 +1,6 @@
 import { Client } from 'pg';
 import {
+  EDITORIAL_PRODUCT_IDS,
   HOST_ONLY_SESSION_COOKIE_NAME,
   OTP_MAX_ATTEMPTS,
   OTP_TTL_SECONDS,
@@ -2160,7 +2161,10 @@ async function handleInternalContactSend(request: Request, env: AccountEnv): Pro
   const inbox = env.CONTACT_INBOX_EMAIL?.trim() || '';
   const apiKey = env.RESEND_API_KEY?.trim() || '';
   if (!inbox || !apiKey) {
-    return jsonResponse({ ok: false, error: 'Canal de contato temporariamente indisponível.' }, 503);
+    return jsonResponse(
+      { ok: false, error: 'Canal de contato temporariamente indisponível.' },
+      503,
+    );
   }
   const body = await readJsonBody(request);
   const name = typeof body?.name === 'string' ? body.name.trim() : '';
@@ -2228,6 +2232,117 @@ async function handleInternalContactSend(request: Request, env: AccountEnv): Pro
   return jsonResponse({ ok: true });
 }
 
+const INTERNAL_RATING_PRODUCTS = new Set<string>(EDITORIAL_PRODUCT_IDS);
+const INTERNAL_RATING_TOOL_PATTERN = /^[a-z0-9_-]{1,64}$/;
+const MIN_PUBLIC_RATING_COUNT = 10;
+
+function formatInternalRatingSummary(toolId: string, rawCount: number, rawAverage: number | null) {
+  const count = Number.isFinite(rawCount) && rawCount > 0 ? Math.trunc(rawCount) : 0;
+  const average =
+    count >= MIN_PUBLIC_RATING_COUNT && rawAverage !== null && Number.isFinite(rawAverage)
+      ? Math.round(rawAverage * 10) / 10
+      : null;
+  return {
+    toolId,
+    count,
+    average,
+    minPublicCount: MIN_PUBLIC_RATING_COUNT,
+  };
+}
+
+async function handleInternalRatingSummary(url: URL, env: AccountEnv): Promise<Response> {
+  const productId = (url.searchParams.get('productId') ?? '').trim();
+  const toolId = (url.searchParams.get('toolId') ?? '').trim();
+  if (!INTERNAL_RATING_PRODUCTS.has(productId) || !INTERNAL_RATING_TOOL_PATTERN.test(toolId)) {
+    return jsonResponse({ error: 'Parâmetros de avaliação inválidos.' }, 400);
+  }
+  const summary = await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      const res = await client.query<{ count: number; avg: number | null }>(
+        `SELECT COUNT(*)::int AS count, AVG(value)::float AS avg
+           FROM tool_ratings
+          WHERE product_id = $1 AND tool_id = $2 AND status = 'active'`,
+        [productId, toolId],
+      );
+      await client.query('COMMIT');
+      const row = res.rows[0];
+      return formatInternalRatingSummary(toolId, row?.count ?? 0, row?.avg ?? null);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+  return jsonResponse(summary);
+}
+
+async function handleInternalRatingSubmit(request: Request, env: AccountEnv): Promise<Response> {
+  const body = await readJsonBody(request);
+  const productId = typeof body?.productId === 'string' ? body.productId.trim() : '';
+  const toolId = typeof body?.toolId === 'string' ? body.toolId.trim() : '';
+  const actorKey = typeof body?.actorKey === 'string' ? body.actorKey.trim() : '';
+  const value = body?.value;
+  const resultEventId = typeof body?.resultEventId === 'string' ? body.resultEventId.trim() : '';
+  let comment: string | null = null;
+
+  if (!INTERNAL_RATING_PRODUCTS.has(productId) || !INTERNAL_RATING_TOOL_PATTERN.test(toolId)) {
+    return jsonResponse({ error: 'Ferramenta inválida para avaliação.' }, 400);
+  }
+  if (actorKey.length < 8 || actorKey.length > 128) {
+    return jsonResponse({ error: 'Chave de ator inválida.' }, 400);
+  }
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 5) {
+    return jsonResponse({ error: 'Escolha uma nota inteira de 1 a 5.' }, 400);
+  }
+  if (resultEventId.length < 8 || resultEventId.length > 128) {
+    return jsonResponse({ error: 'Identificador do resultado inválido.' }, 400);
+  }
+  if (body?.comment !== undefined && body?.comment !== null) {
+    if (typeof body.comment !== 'string') {
+      return jsonResponse({ error: 'Comentário inválido.' }, 400);
+    }
+    const trimmed = body.comment.trim();
+    if (trimmed.length > 500) {
+      return jsonResponse({ error: 'O comentário deve ter no máximo 500 caracteres.' }, 400);
+    }
+    comment = trimmed === '' ? null : trimmed;
+  }
+
+  const summary = await withDbClient(env, async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE satortenet_app');
+      await client.query(
+        `INSERT INTO tool_ratings (product_id, tool_id, actor_key, value, comment, result_event_id, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active')
+         ON CONFLICT (product_id, tool_id, actor_key)
+         DO UPDATE SET
+           value = EXCLUDED.value,
+           comment = EXCLUDED.comment,
+           result_event_id = EXCLUDED.result_event_id,
+           status = 'active',
+           updated_at = now()`,
+        [productId, toolId, actorKey, value, comment, resultEventId],
+      );
+      const res = await client.query<{ count: number; avg: number | null }>(
+        `SELECT COUNT(*)::int AS count, AVG(value)::float AS avg
+           FROM tool_ratings
+          WHERE product_id = $1 AND tool_id = $2 AND status = 'active'`,
+        [productId, toolId],
+      );
+      await client.query('COMMIT');
+      const row = res.rows[0];
+      return formatInternalRatingSummary(toolId, row?.count ?? 0, row?.avg ?? null);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  });
+
+  return jsonResponse({ ok: true, summary });
+}
+
 export default {
   async fetch(request: Request, env: AccountEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -2281,6 +2396,12 @@ export default {
       }
       if (pathname === '/api/v1/internal/contact/send' && method === 'POST') {
         return handleInternalContactSend(request, env);
+      }
+      if (pathname === '/api/v1/internal/ratings/summary' && method === 'GET') {
+        return handleInternalRatingSummary(url, env);
+      }
+      if (pathname === '/api/v1/internal/ratings/submit' && method === 'POST') {
+        return handleInternalRatingSubmit(request, env);
       }
       return jsonResponse({ error: 'Rota interna não encontrada.' }, 404);
     }

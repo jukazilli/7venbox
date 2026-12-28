@@ -600,6 +600,16 @@ describe('Central PRODUCT_REGISTRY propagation', () => {
     expect(EDITORIAL_PRODUCT_IDS).toContain('rekfy');
     expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('rekfy');
     expect(PANEL_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('rekfy');
+
+    const festi = getProductById('festi');
+    expect(festi).toBeDefined();
+    expect(festi?.status).toBe('active');
+    expect(festi?.defaultUrl).toBe('https://festi.satortenet.com');
+    expect(festi?.showInHub).toBe(true);
+    expect(festi?.showInAccount).toBe(true);
+    expect(EDITORIAL_PRODUCT_IDS).toContain('festi');
+    expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('festi');
+    expect(PANEL_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('festi');
   });
 
   it('keeps latest product constraint migration (015) synced with PRODUCT_REGISTRY products', () => {
