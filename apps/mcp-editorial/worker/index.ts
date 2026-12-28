@@ -156,19 +156,75 @@ export default {
     }
 
     if (url.pathname === '/oauth/register' && request.method === 'POST') {
-      return withDb(env, (client) => handleOAuthRegister(request, client));
+      try {
+        return await withDb(env, (client) => handleOAuthRegister(request, client));
+      } catch (err) {
+        console.error(
+          JSON.stringify({ event: 'mcp_oauth_error', route: url.pathname, message: String(err) }),
+        );
+        return jsonResponse(
+          { error: 'server_error', error_description: 'Erro interno ao registrar cliente OAuth.' },
+          500,
+        );
+      }
     }
 
     if (url.pathname === '/oauth/authorize' && request.method === 'GET') {
-      return withDb(env, (client) => handleOAuthAuthorizeGet(request, client, url));
+      try {
+        return await withDb(env, (client) => handleOAuthAuthorizeGet(request, client, url));
+      } catch (err) {
+        console.error(
+          JSON.stringify({ event: 'mcp_oauth_error', route: url.pathname, message: String(err) }),
+        );
+        return new Response(
+          '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>Erro temporário</title></head><body><h1>Erro temporário ao abrir autorização OAuth.</h1><p>Tente novamente em instantes.</p></body></html>',
+          {
+            status: 500,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'X-Robots-Tag': 'noindex, nofollow',
+              'X-Content-Type-Options': 'nosniff',
+            },
+          },
+        );
+      }
     }
 
     if (url.pathname === '/oauth/authorize' && request.method === 'POST') {
-      return withDb(env, (client) => handleOAuthAuthorizePost(request, client));
+      try {
+        return await withDb(env, (client) => handleOAuthAuthorizePost(request, client));
+      } catch (err) {
+        console.error(
+          JSON.stringify({ event: 'mcp_oauth_error', route: url.pathname, message: String(err) }),
+        );
+        return new Response(
+          '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>Erro temporário</title></head><body><h1>Erro temporário ao processar autorização OAuth.</h1><p>Tente novamente em instantes.</p></body></html>',
+          {
+            status: 500,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'X-Robots-Tag': 'noindex, nofollow',
+              'X-Content-Type-Options': 'nosniff',
+            },
+          },
+        );
+      }
     }
 
     if (url.pathname === '/oauth/token' && request.method === 'POST') {
-      return withDb(env, (client) => handleOAuthToken(request, client));
+      try {
+        return await withDb(env, (client) => handleOAuthToken(request, client));
+      } catch (err) {
+        console.error(
+          JSON.stringify({ event: 'mcp_oauth_error', route: url.pathname, message: String(err) }),
+        );
+        return jsonResponse(
+          { error: 'server_error', error_description: 'Erro interno ao emitir token OAuth.' },
+          500,
+        );
+      }
     }
 
     if (url.pathname === '/editorial/mcp' && request.method === 'GET') {

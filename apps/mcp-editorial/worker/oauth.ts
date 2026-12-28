@@ -578,16 +578,20 @@ export async function handleOAuthAuthorizePost(
       return { status: 'invalid_client' as const };
     }
 
+    await client.query('RESET ROLE');
+
     const userRes = await client.query<{
       id: string;
       email: string;
       password_hash: string;
       role: string;
     }>(
-      `SELECT u.id, u.email, u.password_hash, r.role
+      `SELECT u.id, u.email, c.password_hash, r.role
          FROM users u
+         JOIN user_credentials c ON c.user_id = u.id
          JOIN editorial_admin_roles r ON r.user_id = u.id
         WHERE lower(u.email) = lower($1)
+          AND r.status = 'active'
           AND u.deleted_at IS NULL
           AND u.status = 'active'
           AND r.role IN ('owner', 'editor')
@@ -601,6 +605,8 @@ export async function handleOAuthAuthorizePost(
     } else {
       await verifyDummyPassword(password);
     }
+
+    await client.query('SET LOCAL ROLE satortenet_app');
 
     if (!adminUser || !passwordOk) {
       return { status: 'invalid_credentials' as const, oauthClient };
