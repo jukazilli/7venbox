@@ -108,7 +108,7 @@ export const PRODUCT_REGISTRY: readonly ProductDefinition[] = [
     supportsMcp: true,
     supportsEntitlement: false,
     searchKeywords:
-      'evento festa convite convidados casamento calculadora lista compras orcamento festi',
+      'evento festa convite convidados calculadora lista compras orcamento festi',
     defaultLicenseDays: null,
   },
   {
