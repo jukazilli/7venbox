@@ -725,8 +725,18 @@ async function getDynamicArticleDetail(
   );
   if (!res || !res.ok) return null;
   try {
-    const data = (await res.json()) as { article?: DynamicTicDetail };
-    return data.article ?? null;
+    const data = (await res.json()) as {
+      article?: DynamicTicDetail;
+      coverMedia?: DynamicTicCoverMedia | null;
+      publishedAt?: string;
+    };
+    if (!data.article) return null;
+    const publishedAt = data.publishedAt ?? data.article.publishedAt;
+    return {
+      ...data.article,
+      coverMedia: data.coverMedia ?? data.article.coverMedia ?? null,
+      ...(publishedAt !== undefined ? { publishedAt } : {}),
+    };
   } catch {
     return null;
   }
