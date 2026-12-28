@@ -57,7 +57,7 @@
         "RESEND_FROM": "Satortenet <nao-responda@satortenet.com>",
         "ALLOWED_ORIGINS": "https://account.satortenet.com",
         "TURNSTILE_HOSTNAMES": "account.satortenet.com",
-        "KIWIFY_PRODUCT_MAP": "{\"1abd3450-0177-11f2-a2d8-7b71613b4382\":{\"kind\":\"app\",\"productId\":\"myfitpenpal\",\"durationDays\":365}}"
+        "KIWIFY_PRODUCT_MAP": "{\"1abd3450-0177-11f2-a2d8-7b71613b4382\":{\"kind\":\"app\",\"productId\":\"myfitpenpal\",\"durationDays\":365},\"ab84f190-025c-11f2-a2d8-7b71613b4382\":{\"kind\":\"digital_pdf\",\"productId\":\"myfitpenpal\",\"digitalSlug\":\"10-cafes-da-manha-rotina-canetas\"},\"212ae4e0-025d-11f2-8533-a3a4d6fd2e19\":{\"kind\":\"digital_pdf\",\"productId\":\"myfitpenpal\",\"digitalSlug\":\"10-almocos-e-jantares-leves-rotina-canetas\"},\"2d268560-025d-11f2-91fe-579f562b389f\":{\"kind\":\"digital_pdf\",\"productId\":\"myfitpenpal\",\"digitalSlug\":\"10-lanches-shakes-doces-leves-rotina-canetas\"}}"
       }
     }
   }
