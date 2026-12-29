@@ -24,7 +24,7 @@ async function expectNoA11yViolations(page: Page): Promise<void> {
 }
 
 test.describe('Satortenet Hub V12 Fidelity, Guides, Contact & AdSense Readiness', () => {
-  test('renders 4 real active products (zero Em breve), editorial guides, black footer wordmark and 0 severe axe violations', async ({
+  test('renders 5 real active products (zero Em breve), editorial guides, black footer wordmark and 0 severe axe violations', async ({
     page,
     request,
   }) => {
@@ -44,9 +44,12 @@ test.describe('Satortenet Hub V12 Fidelity, Guides, Contact & AdSense Readiness'
       page.getByRole('heading', { level: 1, name: 'Muitas ferramentas. Um só lugar.' }),
     ).toBeVisible();
     await expect(page.locator('.board .t')).toHaveCount(25);
-    await expect(page.locator('#featured .tool')).toHaveCount(4);
+    await expect(page.locator('#featured .tool')).toHaveCount(5);
     await expect(
       page.locator('#featured a.tool[href="https://festi.satortenet.com"]'),
+    ).toBeVisible();
+    await expect(
+      page.locator('#featured a.tool[href="https://likify.satortenet.com"]'),
     ).toBeVisible();
     await expect(page.locator('body')).not.toContainText('Em breve');
     await expect(page.locator('body')).not.toContainText('Sem avaliações ainda');

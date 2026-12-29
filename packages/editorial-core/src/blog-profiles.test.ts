@@ -28,6 +28,12 @@ describe('blog-profiles editorial routing & guardrails', () => {
       'https://rekfy.satortenet.com/blog/gravar-tela',
     );
 
+    expect(BLOG_EDITORIAL_PROFILES.likify.blogLive).toBe(true);
+    expect(BLOG_EDITORIAL_PROFILES.likify.trailingSlash).toBe(false);
+    expect(buildPublicArticleUrl('likify', 'cardapio')).toBe(
+      'https://likify.satortenet.com/blog/cardapio',
+    );
+
     expect(BLOG_EDITORIAL_PROFILES.festi.blogLive).toBe(false);
   });
 
@@ -133,6 +139,28 @@ describe('blog-profiles editorial routing & guardrails', () => {
     } catch (err) {
       expect((err as EditorialError).code).toBe('WRONG_BLOG_TOPIC');
     }
+
+    // Likify QR dinâmico / vCard passes on likify and blocks on tic
+    const likifyPass = validateBlogDraftRouting({
+      productId: 'likify',
+      category: 'QR Code',
+      ctaHref: '/gerador-qr-code',
+      title: 'Quando usar QR Code dinâmico no seu cardápio',
+      markdownBody: 'Você também pode gerar um cartão de visita digital com vCard.',
+    });
+    expect(likifyPass.category).toBe('QR Code');
+
+    try {
+      validateBlogDraftRouting({
+        productId: 'tic',
+        category: 'Horas',
+        title: 'Como criar um cartão de visita digital com vCard',
+        markdownBody: 'Use um QR Code dinâmico no seu link na bio.',
+      });
+      expect.unreachable('should have thrown WRONG_BLOG_TOPIC');
+    } catch (err) {
+      expect((err as EditorialError).code).toBe('WRONG_BLOG_TOPIC');
+    }
   });
 
   it('flags commercial drug brands inside YMYL SEO diagnostics', () => {
@@ -143,7 +171,8 @@ describe('blog-profiles editorial routing & guardrails', () => {
       seoDescription:
         'Guia educativo para organizar refeições com proteína e treinos de força sob acompanhamento médico durante o emagrecimento.',
       focusKeyword: 'rotina alimentar',
-      markdownBody: '## Organização diária\n\nTexto educativo mencionando Mounjaro e hábitos saudáveis.',
+      markdownBody:
+        '## Organização diária\n\nTexto educativo mencionando Mounjaro e hábitos saudáveis.',
       sources: [
         { label: 'Ministério da Saúde', url: 'https://www.gov.br/saude', checkedAt: '2026-12-28' },
         { label: 'ABESO', url: 'https://abeso.org.br', checkedAt: '2026-12-28' },

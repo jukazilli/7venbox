@@ -613,13 +613,13 @@ describe('Central PRODUCT_REGISTRY propagation', () => {
 
     const likify = getProductById('likify');
     expect(likify).toBeDefined();
-    expect(likify?.status).toBe('coming_soon');
+    expect(likify?.status).toBe('active');
     expect(likify?.defaultUrl).toBe('https://likify.satortenet.com');
-    expect(likify?.showInHub).toBe(false);
-    expect(likify?.showInAccount).toBe(false);
+    expect(likify?.showInHub).toBe(true);
+    expect(likify?.showInAccount).toBe(true);
     expect(likify?.showInPanel).toBe(true);
     expect(EDITORIAL_PRODUCT_IDS).toContain('likify');
-    expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).not.toContain('likify');
+    expect(HUB_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('likify');
     expect(PANEL_VISIBLE_PRODUCTS.map((p) => p.id)).toContain('likify');
 
     const linkaLegacy = getProductById('linka');

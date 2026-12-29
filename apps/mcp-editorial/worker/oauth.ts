@@ -19,7 +19,7 @@ import {
 export const OAUTH_CSRF_COOKIE_NAME = '__Host-mcp_oauth_csrf';
 export const OAUTH_CODE_TTL_SECONDS = 300; // 5 minutes
 export const OAUTH_ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
-export const LIVE_BLOG_PRODUCTS = ['tic', 'myfitpenpal', 'rekfy'] as const;
+export const LIVE_BLOG_PRODUCTS = ['tic', 'myfitpenpal', 'rekfy', 'likify'] as const;
 
 const ALLOWED_OAUTH_HOSTS = new Set<string>([
   'chatgpt.com',
@@ -74,7 +74,7 @@ export function buildOAuthConsentHeaders(redirectUri: string): Readonly<Record<s
 const OAUTH_JSON_HEADERS: Readonly<Record<string, string>> = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
-  'Pragma': 'no-cache',
+  Pragma: 'no-cache',
   'X-Robots-Tag': 'noindex, nofollow',
   'X-Content-Type-Options': 'nosniff',
   'Access-Control-Allow-Origin': '*',
@@ -178,10 +178,7 @@ interface OAuthClientRow {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function findActiveClient(
-  client: Client,
-  clientId: string,
-): Promise<OAuthClientRow | null> {
+async function findActiveClient(client: Client, clientId: string): Promise<OAuthClientRow | null> {
   const res = UUID_PATTERN.test(clientId)
     ? await client.query<OAuthClientRow>(
         `SELECT id, name, oauth_client_id, redirect_uris, allowed_products, allowed_scopes, status
@@ -218,18 +215,28 @@ export async function handleOAuthRegister(request: Request, client: Client): Pro
   try {
     const parsed: unknown = await request.json();
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return oauthJson({ error: 'invalid_client_metadata', error_description: 'JSON inválido.' }, 400);
+      return oauthJson(
+        { error: 'invalid_client_metadata', error_description: 'JSON inválido.' },
+        400,
+      );
     }
     body = parsed as Record<string, unknown>;
   } catch {
-    return oauthJson({ error: 'invalid_client_metadata', error_description: 'JSON inválido.' }, 400);
+    return oauthJson(
+      { error: 'invalid_client_metadata', error_description: 'JSON inválido.' },
+      400,
+    );
   }
 
   const rawName = typeof body.client_name === 'string' ? body.client_name.trim() : 'Cliente MCP';
   const clientName = rawName.length >= 2 ? rawName.slice(0, 120) : 'Cliente MCP';
   const rawRedirectUris = body.redirect_uris;
 
-  if (!Array.isArray(rawRedirectUris) || rawRedirectUris.length === 0 || rawRedirectUris.length > 5) {
+  if (
+    !Array.isArray(rawRedirectUris) ||
+    rawRedirectUris.length === 0 ||
+    rawRedirectUris.length > 5
+  ) {
     return oauthJson(
       {
         error: 'invalid_redirect_uri',
@@ -299,8 +306,7 @@ interface ConsentRenderParams {
 function renderOAuthConsentHtml(params: ConsentRenderParams): string {
   const productChecks = params.allowedProducts
     .map((pid) => {
-      const profile =
-        BLOG_EDITORIAL_PROFILES[pid as keyof typeof BLOG_EDITORIAL_PROFILES];
+      const profile = BLOG_EDITORIAL_PROFILES[pid as keyof typeof BLOG_EDITORIAL_PROFILES];
       const title = profile ? profile.blogName : pid;
       const url = profile ? profile.blogUrl : '';
       const checked = params.selectedProducts.includes(pid) ? ' checked' : '';
@@ -528,7 +534,9 @@ export async function handleOAuthAuthorizeGet(
   const oauthClient = await withAppTx(client, () => findActiveClient(client, clientId));
   if (!oauthClient || !oauthClient.redirect_uris.includes(redirectUri)) {
     return new Response(
-      renderOAuthErrorHtml('Cliente MCP não encontrado ou redirect_uri não corresponde ao registro.'),
+      renderOAuthErrorHtml(
+        'Cliente MCP não encontrado ou redirect_uri não corresponde ao registro.',
+      ),
       { status: 400, headers: OAUTH_HTML_SECURITY_HEADERS },
     );
   }
@@ -568,7 +576,9 @@ export async function handleOAuthAuthorizePost(
   const codeChallenge = String(form.get('code_challenge') ?? '').trim();
   const codeChallengeMethod = String(form.get('code_challenge_method') ?? '').trim();
   const csrfToken = String(form.get('csrf_token') ?? '').trim();
-  const email = String(form.get('email') ?? '').trim().toLowerCase();
+  const email = String(form.get('email') ?? '')
+    .trim()
+    .toLowerCase();
   const password = String(form.get('password') ?? '');
   const selectedProductsRaw = form.getAll('products').map((v) => String(v).trim());
   const selectedScopesRaw = form.getAll('scopes').map((v) => String(v).trim());
@@ -651,7 +661,16 @@ export async function handleOAuthAuthorizePost(
          code_hash, client_id, redirect_uri, code_challenge, code_challenge_method,
          scopes, allowed_products, user_email, expires_at
        ) VALUES ($1, $2, $3, $4, 'S256', $5::text[], $6::text[], $7, $8::timestamptz)`,
-      [codeHash, oauthClient.id, redirectUri, codeChallenge, scopes, products, adminUser.email, expiresAtIso],
+      [
+        codeHash,
+        oauthClient.id,
+        redirectUri,
+        codeChallenge,
+        scopes,
+        products,
+        adminUser.email,
+        expiresAtIso,
+      ],
     );
 
     await client.query(
@@ -669,10 +688,13 @@ export async function handleOAuthAuthorizePost(
   });
 
   if (authResult.status === 'invalid_client') {
-    return new Response(renderOAuthErrorHtml('Cliente OAuth não encontrado ou redirect_uri inválido.'), {
-      status: 400,
-      headers: OAUTH_HTML_SECURITY_HEADERS,
-    });
+    return new Response(
+      renderOAuthErrorHtml('Cliente OAuth não encontrado ou redirect_uri inválido.'),
+      {
+        status: 400,
+        headers: OAUTH_HTML_SECURITY_HEADERS,
+      },
+    );
   }
 
   if (authResult.status === 'invalid_credentials' || authResult.status === 'missing_selection') {
@@ -696,9 +718,7 @@ export async function handleOAuthAuthorizePost(
           : authResult.oauthClient.allowed_products,
       allowedScopes: authResult.oauthClient.allowed_scopes,
       selectedScopes:
-        selectedScopesRaw.length > 0
-          ? selectedScopesRaw
-          : authResult.oauthClient.allowed_scopes,
+        selectedScopesRaw.length > 0 ? selectedScopesRaw : authResult.oauthClient.allowed_scopes,
       errorMessage: errMsg,
     });
     return new Response(html, {
@@ -794,7 +814,10 @@ export async function handleOAuthToken(request: Request, client: Client): Promis
     );
     const row = consumedRes.rows[0];
     if (!row) {
-      return { ok: false as const, error: 'Código de autorização inválido, expirado ou já utilizado.' };
+      return {
+        ok: false as const,
+        error: 'Código de autorização inválido, expirado ou já utilizado.',
+      };
     }
 
     const clientMatches =
@@ -844,7 +867,11 @@ export async function handleOAuthToken(request: Request, client: Client): Promis
       [
         row.client_name,
         row.client_id,
-        JSON.stringify({ userEmail: row.user_email, scopes: row.scopes, products: row.allowed_products }),
+        JSON.stringify({
+          userEmail: row.user_email,
+          scopes: row.scopes,
+          products: row.allowed_products,
+        }),
       ],
     );
 

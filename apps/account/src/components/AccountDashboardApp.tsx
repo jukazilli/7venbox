@@ -72,6 +72,7 @@ function SatorEmeraldMark() {
 export function AccountDashboardApp() {
   const ticUrl = import.meta.env.PUBLIC_TIC_URL ?? 'https://tic.satortenet.com';
   const festiUrl = import.meta.env.PUBLIC_FESTI_URL ?? 'https://festi.satortenet.com';
+  const likifyUrl = import.meta.env.PUBLIC_LIKIFY_URL ?? 'https://likify.satortenet.com';
   const hubUrl = import.meta.env.PUBLIC_HUB_URL ?? 'https://satortenet.com';
   const myfitpenpalUrl =
     import.meta.env.PUBLIC_MYFITPENPAL_URL ?? 'https://myfitpenpal.satortenet.com';
@@ -363,6 +364,27 @@ export function AccountDashboardApp() {
           </div>
           <a className="acc-btn acc-btn--primary acc-app-card__cta" href={festiUrl}>
             <span>Abrir Festi</span>
+            <AllowedIcon name="ExternalLink" size={15} />
+          </a>
+        </article>
+
+        <article className="acc-app-card" aria-labelledby="app-likify-title">
+          <div className="acc-app-card__top">
+            <span className="acc-icon-box">
+              <AllowedIcon name="Link2" size={20} />
+            </span>
+            <span className="acc-badge acc-badge--active">Ativo</span>
+          </div>
+          <div className="acc-app-card__body">
+            <h3 id="app-likify-title" className="acc-app-card__title">
+              Likify
+            </h3>
+            <p className="acc-app-card__desc">
+              QR Codes estáticos e dinâmicos, links para WhatsApp, cartões digitais e link na bio.
+            </p>
+          </div>
+          <a className="acc-btn acc-btn--primary acc-app-card__cta" href={likifyUrl}>
+            <span>Abrir Likify</span>
             <AllowedIcon name="ExternalLink" size={15} />
           </a>
         </article>

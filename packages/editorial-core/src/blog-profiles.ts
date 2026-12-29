@@ -240,24 +240,33 @@ export const BLOG_EDITORIAL_PROFILES: Readonly<Record<EditorialProductId, BlogEd
     blogUrl: 'https://likify.satortenet.com/blog',
     articleUrlPattern: 'https://likify.satortenet.com/blog/{slug}',
     trailingSlash: false,
-    blogLive: false,
+    blogLive: true,
     subjectSummary:
       'Guias sobre QR Codes estáticos e dinâmicos, cartões de visita digitais, links para WhatsApp e presença digital para pequenos negócios.',
-    targetAudience:
-      'Profissionais autônomos, empreendedores e pequenos negócios no Brasil (em homologação).',
+    targetAudience: 'Profissionais autônomos, empreendedores e pequenos negócios no Brasil.',
     allowedCategories: ['QR Code', 'Presença Digital', 'Marketing Local', 'WhatsApp', 'Links'],
     defaultCategory: 'QR Code',
-    allowedCtas: [{ href: '/gerador-de-qr-code', label: 'Gerar QR Code grátis' }],
-    defaultCtaHref: '/gerador-de-qr-code',
+    allowedCtas: [
+      { href: '/gerador-qr-code', label: 'Gerar QR Code grátis' },
+      { href: '/gerador-link-whatsapp', label: 'Gerar link para WhatsApp' },
+      { href: '/cartao-de-visita-digital', label: 'Criar cartão digital' },
+      { href: '/link-na-bio', label: 'Criar página de links' },
+    ],
+    defaultCtaHref: '/gerador-qr-code',
     defaultCtaLabel: 'Gerar QR Code grátis',
     minWords: 700,
     isYmyl: false,
     defaultAdPolicy: 'no_ads',
     editorialRules: [
-      'Produto em homologação; rascunhos permanecem internos até autorização de produção.',
+      'Guias práticos e diretos voltados a pequenos negócios, profissionais autônomos e marketing local.',
+      'Usar exclusivamente CTAs internos do Likify (/gerador-qr-code, /gerador-link-whatsapp, /cartao-de-visita-digital, /link-na-bio).',
     ],
     forbiddenTopics: ['Assuntos exclusivos de tic, myfitpenpal, festi ou rekfy.'],
-    exampleTopics: [],
+    exampleTopics: [
+      'Quando usar QR Code estático ou dinâmico em cardápios e materiais impressos',
+      'Como criar um link personalizado para WhatsApp com mensagem pronta',
+      'Como montar um cartão de visita digital com vCard que funciona em iOS e Android',
+    ],
   },
   recipme: {
     productId: 'recipme',
@@ -333,36 +342,43 @@ export function resolveCanonicalCategory(
   return null;
 }
 
-const DOMAIN_SIGNAL_PATTERNS: Readonly<Record<'tic' | 'myfitpenpal' | 'rekfy', readonly RegExp[]>> =
-  {
-    myfitpenpal: [
-      /\bcanetas?\s+emagrecedoras?\b/i,
-      /\bglp-?1\b/i,
-      /\bsemaglutida\b/i,
-      /\btirzepatida\b/i,
-      /\bliraglutida\b/i,
-      /\bozempic\b/i,
-      /\bmounjaro\b/i,
-      /\bwegovy\b/i,
-      /\bsaxenda\b/i,
-      /\bemagrecimento\s+com\s+caneta\b/i,
-    ],
-    tic: [
-      /\bescala\s+12x36\b/i,
-      /\bescala\s+6x1\b/i,
-      /\bbanco\s+de\s+horas\b/i,
-      /\bhoras?\s+extras?\s+clt\b/i,
-      /\bfolha\s+de\s+ponto\b/i,
-      /\bdias\s+uteis\s+e\s+feriados\b/i,
-    ],
-    rekfy: [
-      /\bgravador\s+de\s+tela\b/i,
-      /\bgravar\s+tela\s+online\b/i,
-      /\bescopo\s+drive\.file\b/i,
-      /\bimplantacao\s+de\s+erp\b/i,
-      /\bwebm\s+no\s+google\s+drive\b/i,
-    ],
-  };
+const DOMAIN_SIGNAL_PATTERNS: Readonly<
+  Record<'tic' | 'myfitpenpal' | 'rekfy' | 'likify', readonly RegExp[]>
+> = {
+  myfitpenpal: [
+    /\bcanetas?\s+emagrecedoras?\b/i,
+    /\bglp-?1\b/i,
+    /\bsemaglutida\b/i,
+    /\btirzepatida\b/i,
+    /\bliraglutida\b/i,
+    /\bozempic\b/i,
+    /\bmounjaro\b/i,
+    /\bwegovy\b/i,
+    /\bsaxenda\b/i,
+    /\bemagrecimento\s+com\s+caneta\b/i,
+  ],
+  tic: [
+    /\bescala\s+12x36\b/i,
+    /\bescala\s+6x1\b/i,
+    /\bbanco\s+de\s+horas\b/i,
+    /\bhoras?\s+extras?\s+clt\b/i,
+    /\bfolha\s+de\s+ponto\b/i,
+    /\bdias\s+uteis\s+e\s+feriados\b/i,
+  ],
+  rekfy: [
+    /\bgravador\s+de\s+tela\b/i,
+    /\bgravar\s+tela\s+online\b/i,
+    /\bescopo\s+drive\.file\b/i,
+    /\bimplantacao\s+de\s+erp\b/i,
+    /\bwebm\s+no\s+google\s+drive\b/i,
+  ],
+  likify: [
+    /\bqr\s*codes?\s+dinamicos?\b/i,
+    /\bcartao\s+de\s+visita\s+digital\b/i,
+    /\blink\s+na\s+bio\b/i,
+    /\bvcard\b/i,
+  ],
+};
 
 function countMatches(text: string, patterns: readonly RegExp[]): number {
   let count = 0;
@@ -375,7 +391,7 @@ function countMatches(text: string, patterns: readonly RegExp[]): number {
 }
 
 const OTHER_BLOG_EXCLUSIVE_CTA_PREFIXES: Readonly<
-  Record<'tic' | 'myfitpenpal' | 'rekfy', readonly string[]>
+  Record<'tic' | 'myfitpenpal' | 'rekfy' | 'likify', readonly string[]>
 > = {
   tic: [
     '/calculadora-de-horas',
@@ -386,6 +402,12 @@ const OTHER_BLOG_EXCLUSIVE_CTA_PREFIXES: Readonly<
   ],
   myfitpenpal: ['/#demo-interativa', '/#no-pacote', '/#preco'],
   rekfy: ['/gravar', '/#simulador', '/#comparativo'],
+  likify: [
+    '/gerador-qr-code',
+    '/gerador-link-whatsapp',
+    '/cartao-de-visita-digital',
+    '/link-na-bio',
+  ],
 };
 
 function isSafeRelativeCta(href: string): boolean {
@@ -423,10 +445,10 @@ export function validateBlogDraftRouting(input: BlogDraftRoutingInput): BlogDraf
   // Cross-blog topic contamination guardrails
   const normTitle = normalizeMatchText(input.title);
   const normCombined = normalizeMatchText(`${input.title}\n${input.markdownBody}`);
-  const liveBlogs = ['tic', 'myfitpenpal', 'rekfy'] as const;
+  const liveBlogs = ['tic', 'myfitpenpal', 'rekfy', 'likify'] as const;
 
-  if (liveBlogs.includes(input.productId as 'tic' | 'myfitpenpal' | 'rekfy')) {
-    const targetId = input.productId as 'tic' | 'myfitpenpal' | 'rekfy';
+  if (liveBlogs.includes(input.productId as 'tic' | 'myfitpenpal' | 'rekfy' | 'likify')) {
+    const targetId = input.productId as 'tic' | 'myfitpenpal' | 'rekfy' | 'likify';
     const ownMatches = countMatches(normCombined, DOMAIN_SIGNAL_PATTERNS[targetId]);
 
     for (const otherId of liveBlogs) {

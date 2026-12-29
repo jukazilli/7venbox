@@ -247,6 +247,7 @@ async function handleRatingsSummary(env: Env): Promise<Response> {
         > = {
           tic: { total: 0, media: null, minPublicCount: MIN_PUBLIC_RATING_COUNT },
           festi: { total: 0, media: null, minPublicCount: MIN_PUBLIC_RATING_COUNT },
+          likify: { total: 0, media: null, minPublicCount: MIN_PUBLIC_RATING_COUNT },
         };
 
         for (const row of res.rows) {

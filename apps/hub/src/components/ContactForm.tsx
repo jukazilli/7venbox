@@ -4,6 +4,7 @@ const TOPICS = [
   'Dúvida geral',
   'Suporte Tic',
   'Suporte Rekfy',
+  'Suporte Likify',
   'Suporte MyFitPenPal',
   'Privacidade / LGPD',
   'Parcerias',
@@ -41,7 +42,8 @@ export function ContactForm() {
       if (!response.ok || !data?.ok) {
         setState('error');
         setFeedback(
-          data?.error || 'Não foi possível enviar sua mensagem agora. Tente novamente em instantes.',
+          data?.error ||
+            'Não foi possível enviar sua mensagem agora. Tente novamente em instantes.',
         );
         return;
       }
